@@ -41,6 +41,9 @@ return [
         'client_secret' => env('ACCOUNTING_SERVICE_CLIENT_SECRET'),
         'webhook_secret' => env('ACCOUNTING_WEBHOOK_SECRET'),
         'customer_email' => env('ACCOUNTING_CUSTOMER_EMAIL', env('MAIL_FROM_ADDRESS', 'no-reply@propertytrail.co.za')),
+        // The property register (PTR-39): one OAuth client per owning company, as a JSON list of
+        // {organisation_id, company_id, client_id, client_secret, scope?}. Empty means no import.
+        'register_clients' => json_decode((string) env('ACCOUNTING_REGISTER_CLIENTS', '[]'), true) ?: [],
     ],
 
     'whatsapp' => [

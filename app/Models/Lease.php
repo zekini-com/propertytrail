@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
  * @property string $status
  * @property int|null $previous_lease_id the tenancy this one follows on the same property
  * @property \Illuminate\Support\Carbon|null $moved_out_at
+ * @property int|null $register_tenant_id the tenant Fleet Accounting's register gave for this lease
  */
 final class Lease extends Model
 {
@@ -43,6 +44,7 @@ final class Lease extends Model
         'end_date',
         'status',
         'moved_out_at',
+        'register_tenant_id',
     ];
 
     /** @return array<string, string> */
