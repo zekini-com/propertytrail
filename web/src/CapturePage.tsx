@@ -77,7 +77,11 @@ function Screen({ progress, onStop, notice, children, actions }: {
         <main className="mx-auto flex min-h-[100dvh] max-w-lg flex-col gap-3 bg-slate-50 p-4 text-slate-900">
             <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
                 <span className="truncate">{progress}</span>
-                {onStop !== undefined && <button type="button" className="shrink-0 underline" onClick={onStop}>Stop</button>}
+                <span className="flex shrink-0 gap-4">
+                    {/* A new tab, so the page and the progress here are left untouched. */}
+                    <a className="underline" href="/help/take-photos-room-by-room" target="_blank" rel="noopener noreferrer">Help</a>
+                    {onStop !== undefined && <button type="button" className="underline" onClick={onStop}>Stop</button>}
+                </span>
             </div>
             <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">{children}</div>
             {notice}
