@@ -26,6 +26,12 @@ To keep the service working and secure we use Pulse, which Zekini also operates.
 
 For security we record sign-ins, failed sign-in attempts, sign-outs and similar account events with your account number, IP address and browser details, and the IP address of each API call. These security records are kept for 90 days.
 
+## 5A. Tenant photo capture
+
+When a tenant uses a capture link to photograph a home, we process the photographs, a selfie that shows who took them, the notes and condition ratings given, the phone's location and motion sensor readings used to record where and which way each photo was taken, the phone number or notification address used for reminders, and an automated (AI) review of the photographs that flags possible concerns. Using the link means you agree to this. You are asked to keep people, documents and personal items out of every photo; a photo taken by mistake can be removed by the property's staff on request, and the removal is recorded in the audit history so the evidence trail stays intact.
+
+Photographs and the selfie are kept in private storage and can be seen only by the property's staff and the people a signed report is shared with. They are kept for the organisation's configured retention period, and signed evidence is kept as a durable record for that period.
+
 ## 6. Sharing
 
 A signed report is shared only with the parties you choose, using a private link you can revoke. We do not pass your records to third parties for advertising. Service providers used to operate the platform may process information only on our instructions.

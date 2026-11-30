@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $sort_order
  * @property string|null $capture_key
  * @property int|null $adjoins_area_room_id
+ * @property int|null $floor_level
  */
 final class AreaRoom extends Model
 {
@@ -41,6 +42,7 @@ final class AreaRoom extends Model
         'notes',
         'capture_key',
         'adjoins_area_room_id',
+        'floor_level',
     ];
 
     /** @return BelongsTo<Property, $this> */

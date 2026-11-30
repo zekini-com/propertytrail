@@ -145,12 +145,6 @@ message = 'Could not infer a precise return type for function `App\Factories\Ins
 count = 1
 
 [[issues]]
-file = "app/Factories/InspectionWriteFactory.php"
-code = "non-documented-property"
-message = 'Ambiguous property access: $id on class `App\Models\Lease`.'
-count = 1
-
-[[issues]]
 file = "app/Factories/OrganisationWriteFactory.php"
 code = "mixed-argument"
 message = 'Invalid argument type for argument #1 of `Illuminate\Support\Str::slug`: expected `string`, but found `mixed`.'
@@ -964,6 +958,42 @@ count = 1
 file = "app/Services/InspectionService.php"
 code = "property-type-coercion"
 message = 'A value of a less specific type `Carbon\CarbonInterface` is being assigned to property `$$submitted_at` (Illuminate\Support\Carbon|null).'
+count = 1
+
+[[issues]]
+file = "app/Services/LeaseLayoutService.php"
+code = "invalid-argument"
+message = '''Invalid argument type for argument #1 of `Illuminate\Database\Eloquent\Collection::map`: expected `(callable(Illuminate\Database\Eloquent\Collection<array-key, mixed>&static, array-key): array{'level': int|null, 'rooms': array<int, array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string}>})`, but found `(closure(mixed, string): array{'level': int|null, 'rooms': array<int, array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string}>})`.'''
+count = 1
+
+[[issues]]
+file = "app/Services/LeaseLayoutService.php"
+code = "invalid-argument"
+message = '''Invalid argument type for argument #1 of `Illuminate\Database\Eloquent\Collection::map`: expected `(callable(Illuminate\Database\Eloquent\Model, array-key): array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string})`, but found `(closure(App\Models\AreaRoom): array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string})`.'''
+count = 1
+
+[[issues]]
+file = "app/Services/LeaseLayoutService.php"
+code = "invalid-argument"
+message = '''Invalid argument type for argument #1 of `Illuminate\Database\Eloquent\Collection::map`: expected `(callable(Illuminate\Database\Eloquent\Model, array-key): array{'from': int, 'to': int})`, but found `(closure(App\Models\AreaRoom): array{'from': int, 'to': int})`.'''
+count = 1
+
+[[issues]]
+file = "app/Services/LeaseLayoutService.php"
+code = "invalid-argument"
+message = 'Invalid argument type for argument #1 of `Illuminate\Support\Collection::filter`: expected `(callable(Illuminate\Database\Eloquent\Model, array-key): bool)|null`, but found `(closure(App\Models\AreaRoom): bool)`.'
+count = 1
+
+[[issues]]
+file = "app/Services/LeaseLayoutService.php"
+code = "invalid-return-statement"
+message = '''Invalid return type for function `App\Services\LeaseLayoutService::sketch`: expected `array{'approximate': bool, 'floors': list<array<string, mixed>>, 'joins': list<array{'from': int, 'to': int}>}`, but found `array{'approximate': true, 'floors': array<int, mixed>, 'joins': array<int, array{'from': int, 'to': int}>}`.'''
+count = 1
+
+[[issues]]
+file = "app/Services/LeaseLayoutService.php"
+code = "possibly-invalid-argument"
+message = '''Possible argument type mismatch for argument #1 of `Illuminate\Support\Collection::groupBy`: expected `(callable(Illuminate\Database\Eloquent\Model, array-key): numeric-string|string('unknown'))|array<array-key, mixed>|string`, but possibly received `(closure(App\Models\AreaRoom): numeric-string|string('unknown'))`.'''
 count = 1
 
 [[issues]]

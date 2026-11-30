@@ -77,7 +77,11 @@ function Screen({ progress, onStop, notice, children, actions }: {
         <main className="mx-auto flex min-h-[100dvh] max-w-lg flex-col gap-3 bg-slate-50 p-4 text-slate-900">
             <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
                 <span className="truncate">{progress}</span>
-                {onStop !== undefined && <button type="button" className="shrink-0 underline" onClick={onStop}>Stop</button>}
+                <span className="flex shrink-0 gap-4">
+                    {/* A new tab, so the page and the progress here are left untouched. */}
+                    <a className="underline" href="/help/take-photos-room-by-room" target="_blank" rel="noopener noreferrer">Help</a>
+                    {onStop !== undefined && <button type="button" className="underline" onClick={onStop}>Stop</button>}
+                </span>
             </div>
             <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">{children}</div>
             {notice}
@@ -559,6 +563,16 @@ export default function CapturePage({ apiBase, token }: Props) {
                         First, a quick selfie to show who took the photos. Only the property&apos;s staff can see it.
                     </p>
                 )}
+                <p className="text-sm text-slate-500" data-testid="capture-guidance">
+                    Keep people, documents and personal items out of every photo. Took one by mistake? Tell the property&apos;s staff;
+                    they can remove it and the removal is recorded.
+                </p>
+                <p className="text-sm text-slate-500" data-testid="capture-notice">
+                    By continuing you agree that your photos, this phone&apos;s location and motion sensors, reminders and an automated
+                    review of the photos are used to record the property&apos;s condition. Only the property&apos;s staff and the people
+                    they share the report with can see them.{' '}
+                    <a className="underline" href="/privacy" target="_blank" rel="noopener noreferrer">Read the privacy notice</a>.
+                </p>
             </Screen>
         );
     }

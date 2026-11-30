@@ -22,6 +22,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property int|null $replaces_link_id
  * @property int|null $capture_issue_id
  * @property int|null $ai_review_flag_id
+ * @property int|null $capture_heading
+ * @property int|null $capture_tilt
  * @property \Illuminate\Support\Carbon|null $taken_at
  * @property-read EvidenceRecord $evidenceRecord
  * @property-read AreaRoom|null $areaRoom
@@ -50,6 +52,8 @@ final class EvidenceLink extends Model
         'capture_shot',
         'capture_issue_id',
         'ai_review_flag_id',
+        'capture_heading',
+        'capture_tilt',
     ];
 
     /** @return array<string, string> */

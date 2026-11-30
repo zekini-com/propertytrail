@@ -1,0 +1,223 @@
+openapi: 3.1.0
+info:
+  title: Fleet Accounting property register
+  version: 1.0.0
+  description: |
+    Agreed with PropertyTrail (ACC-698). Provider: Fleet Accounting. Consumer: PropertyTrail (PTR-25, PTR-39).
+    Copy of the provider's docs/contracts/property-register.openapi.yaml; the provider's copy is authoritative.
+
+    One read-only snapshot of one company's properties, units, leases and (once approved) tenants.
+    PropertyTrail never creates or edits these records.
+
+    **Access.** One OAuth `client_credentials` client per owning company. The company comes from the
+    client, never from the request. The caller holds one set of credentials per company and loops.
+    A new ability opens this route only: these clients get no access to financial data.
+
+    **Complete or error.** The snapshot is not paged. It is read in one database transaction and
+    returned whole, or the request fails. Treat a pull as complete only when ALL of these hold:
+
+    1. the HTTP status is 200 and the whole body parses as JSON;
+    2. `error` is null and `data.complete` is true;
+    3. every entry in `data.counts` equals the length of its list (a null `tenants` has a null count);
+    4. `data.company.id` is the company you expect for these credentials.
+
+    Only after a complete pull may a record that is absent be marked gone. Never mark anything gone
+    after any other outcome, and never delete on absence.
+
+    **Tenants.** The owner approved the POPIA hand-off on 2026-11-27: tenant names, email addresses
+    and phone numbers, for current and upcoming leases only. It does not cover the contacts of
+    tenants whose leases have all ended, or new consent wording. When tenants are not shared,
+    `tenants_included` is false, `tenants` is null and `counts.tenants` is null. Null means "not
+    shared", which is different from an empty list: do not mark tenants gone while it is null.
+    Properties, units and leases are returned either way.
+
+    **A tenant's absence.** When `tenants` is a list, a tenant who is no longer in it has no current
+    or future lease, or no longer exists. That alone does not mean the record was deleted. Stop
+    using the cached email and phone and remove them. Anything already inside a signed record is
+    held under PropertyTrail's retention rules.
+
+    **Identifiers.** Integers, unique per record type within Fleet Accounting. Key your links on
+    (`company.id`, record type, record id).
+
+    **Changes.** There is no `updated_since` and there are no webhooks in this version: pull the full
+    snapshot again. New optional fields may be added without a version change, so ignore unknown
+    fields. Removing or changing a field gets a new version.
+servers:
+  - url: /api/machine
+security:
+  - machine: [ ]
+paths:
+  /property-register:
+    get:
+      operationId: getPropertyRegister
+      summary: The full property register of the calling client's company
+      responses:
+        '200':
+          description: The complete snapshot.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/PropertyRegister' }
+                      error: { type: 'null' }
+        '401': { $ref: '#/components/responses/Failure' }
+        '403': { $ref: '#/components/responses/Failure' }
+        '429': { $ref: '#/components/responses/Failure' }
+        '500': { $ref: '#/components/responses/Failure' }
+components:
+  securitySchemes:
+    machine:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: /oauth/token
+          scopes: { }
+  responses:
+    Failure:
+      description: |
+        No snapshot. Mark nothing gone. A gateway or network failure may return a body that is not
+        this envelope.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Envelope'
+              - type: object
+                properties:
+                  data: { type: 'null' }
+                  error: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Envelope:
+      type: object
+      description: The zekini/api-contract response envelope. The request payload is not echoed.
+      required: [ meta, request, data, error ]
+      properties:
+        meta:
+          type: object
+          required: [ request_id, service, api_version, timestamp ]
+          properties:
+            request_id: { type: string }
+            correlation_id: { type: string }
+            parent_request_id: { type: string }
+            service: { type: string }
+            service_version: { type: string }
+            api_version: { type: string, examples: [ v1 ] }
+            timestamp: { type: string, format: date-time }
+            processing_time_ms: { type: number }
+            environment: { type: string }
+        request:
+          type: object
+          properties:
+            headers: { type: object }
+            payload: { type: object, maxProperties: 0 }
+        data: true
+        error: true
+    Error:
+      type: object
+      required: [ code, message ]
+      properties:
+        code:
+          type: string
+          examples: [ UNAUTHENTICATED, FORBIDDEN, RATE_LIMITED, SERVER_ERROR ]
+        message: { type: string }
+    PropertyRegister:
+      type: object
+      required: [ complete, as_of, company, counts, properties, units, leases, tenants_included, tenants ]
+      properties:
+        complete: { type: boolean, const: true }
+        as_of:
+          type: string
+          format: date
+          description: The business date (South African time) used to decide which tenants are listed.
+        company:
+          type: object
+          required: [ id, name ]
+          description: The owning legal entity of every record in this snapshot.
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        counts:
+          type: object
+          required: [ properties, units, leases, tenants ]
+          properties:
+            properties: { type: integer, minimum: 0 }
+            units: { type: integer, minimum: 0 }
+            leases: { type: integer, minimum: 0 }
+            tenants: { type: [ integer, 'null' ], minimum: 0 }
+        properties:
+          type: array
+          description: All of the company's properties, inactive ones included. Ordered by id.
+          items: { $ref: '#/components/schemas/Property' }
+        units:
+          type: array
+          description: All units, inactive ones included. A property may have none. Ordered by id.
+          items: { $ref: '#/components/schemas/Unit' }
+        leases:
+          type: array
+          description: All leases, ended, current and future. Ordered by id.
+          items: { $ref: '#/components/schemas/Lease' }
+        tenants_included: { type: boolean }
+        tenants:
+          type: [ array, 'null' ]
+          description: |
+            Null when `tenants_included` is false. Otherwise only tenants on at least one current or
+            future lease (`end_date` null, or on or after `as_of`). A tenant whose leases have all
+            ended is not listed. Ordered by id.
+          items: { $ref: '#/components/schemas/Tenant' }
+    Property:
+      type: object
+      required:
+        [ id, name, address, erf_number, title_deed_number, registered_owners, third_party_owner_id,
+          floor_area_sqm, is_active ]
+      properties:
+        id: { type: integer }
+        name: { type: string, description: Unique within the company. May be renamed. }
+        address: { type: [ string, 'null' ] }
+        erf_number: { type: string }
+        title_deed_number: { type: [ string, 'null' ] }
+        registered_owners: { type: [ string, 'null' ], description: Free text from the title deed. }
+        third_party_owner_id:
+          type: [ integer, 'null' ]
+          description: Set when the company manages the property for an outside owner.
+        floor_area_sqm: { type: [ number, 'null' ] }
+        is_active: { type: boolean }
+    Unit:
+      type: object
+      required: [ id, property_id, name, kind, floor_area_sqm, share_percent, is_active ]
+      properties:
+        id: { type: integer }
+        property_id: { type: integer }
+        name: { type: string, description: Unique within the property. May be renamed. }
+        kind:
+          type: string
+          enum: [ common_area, unit ]
+          description: common_area exists for sharing out costs. It does not describe physical layout.
+        floor_area_sqm: { type: [ number, 'null' ] }
+        share_percent: { type: [ number, 'null' ] }
+        is_active: { type: boolean }
+    Lease:
+      type: object
+      required: [ id, unit_id, tenant_id, start_date, end_date ]
+      description: |
+        One tenant per lease. There is no status field: a lease is future when `start_date` is after
+        `as_of`, ended when `end_date` is before `as_of`, and current otherwise.
+      properties:
+        id: { type: integer }
+        unit_id: { type: integer }
+        tenant_id: { type: integer }
+        start_date: { type: string, format: date }
+        end_date: { type: [ string, 'null' ], format: date, description: The last day. Null is open-ended. }
+    Tenant:
+      type: object
+      required: [ id, name, email, phone ]
+      description: |
+        See `tenants`. Personal information: use it only to send the tenant their capture link
+        and to identify their sign-off.
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: [ string, 'null' ] }
+        phone: { type: [ string, 'null' ], description: As captured; not guaranteed to be E.164. }
