@@ -27,6 +27,7 @@ final class CaptureLinkService
         private readonly EvidenceIngestionService $ingestion,
         private readonly CaptureRoomService $rooms,
         private readonly CaptureNoteRepository $notes,
+        private readonly CaptureLayoutNotes $layout,
     ) {}
 
     /**
@@ -174,6 +175,7 @@ final class CaptureLinkService
                 'capture_link_id' => $link->id,
                 'capture_corner' => $corner,
                 'capture_shot' => $shot,
+                ...$this->layout->orientation($data),
                 'capture_issue_id' => $issue?->id,
             ])->save();
 

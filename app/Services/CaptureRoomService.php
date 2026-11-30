@@ -20,6 +20,7 @@ final class CaptureRoomService
         private readonly AreaRoomWriteFactory $rooms,
         private readonly LeaseWriteFactory $leases,
         private readonly CaptureNeighbourService $neighbours,
+        private readonly CaptureLayoutNotes $layout,
     ) {}
 
     /**
@@ -38,6 +39,7 @@ final class CaptureRoomService
 
             if ($room !== null) {
                 $this->neighbours->note($room, $adjoins);
+                $this->layout->noteFloor($room, $data);
             }
 
             return $room?->id;
@@ -71,6 +73,7 @@ final class CaptureRoomService
             'sort_order' => $this->areas->nextSortOrder($lease->property_id),
             'capture_key' => $key,
             'adjoins_area_room_id' => $adjoins?->id,
+            'floor_level' => $this->layout->floor($data),
         ]);
 
         // With nothing listed the lease already covers every room of the unit; listing one would narrow it.
