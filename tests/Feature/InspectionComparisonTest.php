@@ -65,13 +65,15 @@ beforeEach(function (): void {
 
 it('categorises move-out items against the move-in baseline without assigning liability', function (): void {
     comparisonInspection($this, 'incoming', [
-        'Counters' => 'fair',
+        'Counters' => 'poor',
+        'Shelves' => 'fair',
         'Walls' => 'excellent',
         'Floor' => 'good',
         'Tiles' => 'good',
     ]);
     $outgoing = comparisonInspection($this, 'outgoing', [
-        'Counters' => 'fair',
+        'Counters' => 'poor',
+        'Shelves' => 'fair',
         'Walls' => 'good',
         'Floor' => 'damaged',
         'Tiles' => 'excellent',
@@ -83,6 +85,10 @@ it('categorises move-out items against the move-in baseline without assigning li
 
     expect($byItem['Counters']['category'])
         ->toBe(ComparisonService::EXISTING_DEFECT)
+        ->and($byItem['Shelves']['category'])
+        ->toBe(ComparisonService::UNCHANGED)
+        ->and($result['baseline_unsigned'])
+        ->toBeTrue()
         ->and($byItem['Walls']['category'])
         ->toBe(ComparisonService::WEAR_AND_TEAR)
         ->and($byItem['Floor']['category'])
@@ -95,7 +101,7 @@ it('categorises move-out items against the move-in baseline without assigning li
         ->not
         ->toContain('liable')
         ->and($result['evidence_gaps'])
-        ->toBe(2);
+        ->toBe(3);
 });
 
 it('never reports unrated or missing items as unchanged', function (): void {

@@ -9,6 +9,7 @@ use App\Models\Inspection;
 use App\Models\InspectionItem;
 use App\Models\InspectionReport;
 use App\Models\InspectionSection;
+use App\Models\InspectionSignature;
 use App\Support\ConditionVocabulary;
 
 /**
@@ -61,6 +62,7 @@ final class ComparisonService
      * @return array{
      *     baseline_id: int,
      *     baseline_reference: ?string,
+     *     baseline_unsigned: bool,
      *     rows: list<array{
      *         room: string, item: string, incoming: ?string, outgoing: ?string,
      *         category: string, label: string, evidence_gap: bool,
@@ -134,6 +136,10 @@ final class ComparisonService
         return [
             'baseline_id' => $baseline->id,
             'baseline_reference' => $reference,
+            'baseline_unsigned' => !$baseline
+                ->signatures()
+                ->where('party', InspectionSignature::PARTY_TENANT)
+                ->exists(),
             'rows' => $rows,
             'summary' => $summary,
             'evidence_gaps' => $gaps,
@@ -216,7 +222,7 @@ final class ComparisonService
         return match (true) {
             $before === null => self::NOT_AT_MOVE_IN,
             $after < $before => self::IMPROVED,
-            $after === $before => $before >= (int) $this->rank(ConditionVocabulary::FAIR)
+            $after === $before => $before >= (int) $this->rank(ConditionVocabulary::POOR)
                 ? self::EXISTING_DEFECT
                 : self::UNCHANGED,
             in_array($outgoing, self::DEFECT_CONDITIONS, true) => self::POTENTIAL_NEW_DAMAGE,
