@@ -113,6 +113,9 @@
             Compared with the move-in {{ $comparison['baseline_reference'] ? 'report ' . $comparison['baseline_reference'] : 'inspection #' . $comparison['baseline_id'] }}. Categories describe what the record shows;
             they do not decide who is responsible for any cost.
         </p>
+        @if ($comparison['baseline_unsigned'])
+            <p><strong>Note:</strong> the tenant did not sign the move-in record used as the baseline.</p>
+        @endif
         <table>
             <thead><tr><th>Category</th><th style="width:14%">Items</th></tr></thead>
             <tbody>
