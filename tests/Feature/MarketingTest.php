@@ -64,6 +64,22 @@ it('lists resources and serves each guide', function (): void {
     get('/resources/not-a-guide')->assertNotFound();
 });
 
+it('lists the help for tenants and staff and serves each how-to', function (): void {
+    get('/help')
+        ->assertOk()
+        ->assertSee('For tenants')
+        ->assertSee('For property staff')
+        ->assertSee('Add the page to your iPhone Home Screen')
+        ->assertSee('Move a tenant out and start the next one');
+
+    get('/help/add-to-iphone-home-screen')
+        ->assertOk()
+        ->assertSee('Add to Home Screen')
+        ->assertHeader('X-Frame-Options', 'DENY');
+
+    get('/help/not-a-how-to')->assertNotFound();
+});
+
 it('publishes the privacy notice from the repository document', function (): void {
     expect(file_get_contents(base_path(Legal::PRIVACY_FILE)))->toBeString();
 
