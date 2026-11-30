@@ -123,6 +123,7 @@ it('shows only the lease scope to a tenant with no account', function (): void {
             'tenant_name',
             'selfie_taken',
             'notifications',
+            'follow_ups',
             'areas',
             'shared_condition',
         ])

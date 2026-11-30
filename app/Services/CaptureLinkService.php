@@ -9,6 +9,7 @@ use App\Models\CaptureLink;
 use App\Models\EvidenceLink;
 use App\Models\Lease;
 use App\Repositories\CaptureNoteRepository;
+use App\Support\CaptureShot;
 use App\Support\CaptureTime;
 use App\Support\Tenancy\CurrentOrganisation;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,6 +28,7 @@ final class CaptureLinkService
         private readonly EvidenceIngestionService $ingestion,
         private readonly CaptureRoomService $rooms,
         private readonly CaptureNoteRepository $notes,
+        private readonly AiFollowUpAnswers $answers,
         private readonly CaptureLayoutNotes $layout,
     ) {}
 
@@ -149,8 +151,16 @@ final class CaptureLinkService
                 ->first();
 
             $issue = $this->notes->findIssue($link, (string) ($data['issue_key'] ?? ''));
+            // An answer to a person-approved request, for the room the request named.
+            $flag = $this->answers->forUpload($link, $areaId, $data);
+
+            if ($flag === false) {
+                return null;
+            }
 
             if ($held instanceof EvidenceLink) {
+                $this->answers->attach($held, $flag);
+
                 if ($issue !== null && $held->capture_issue_id === null) {
                     $held->forceFill(['capture_issue_id' => $issue->id])->save();
                 }
@@ -158,8 +168,8 @@ final class CaptureLinkService
                 return $held;
             }
 
-            $corner = ($data['corner'] ?? null) !== null ? (int) $data['corner'] : null;
-            $shot = ($data['shot'] ?? null) !== null ? (string) $data['shot'] : null;
+            $corner = CaptureShot::corner($data);
+            $shot = CaptureShot::kind($data);
 
             $label = $issue === null ? $this->shotLabel($shot, $corner) : 'Close-up: ' . ucfirst($issue->kind);
 
@@ -178,6 +188,7 @@ final class CaptureLinkService
                 ...$this->layout->orientation($data),
                 'capture_issue_id' => $issue?->id,
             ])->save();
+            $this->answers->attach($photo, $flag);
 
             return $photo;
         });

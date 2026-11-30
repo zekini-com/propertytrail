@@ -34,6 +34,8 @@ final class CapturePhotoRequest extends FormRequest
             'tilt' => ['sometimes', 'nullable', 'integer', 'min:-90', 'max:90'],
             'issue_key' => $roomKey,
             'taken_at' => ['sometimes', 'nullable', 'date'],
+            // Set when the photo answers a follow-up request a person approved.
+            'ai_flag_id' => ['sometimes', 'nullable', 'integer'],
         ];
     }
 }

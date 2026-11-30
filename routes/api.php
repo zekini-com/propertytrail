@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\InspectionReportController;
 use App\Http\Controllers\Api\InspectionSignatureController;
 use App\Http\Controllers\Api\InspectionTemplateController;
 use App\Http\Controllers\Api\InvitationController;
+use App\Http\Controllers\Api\LeaseAiReviewController;
 use App\Http\Controllers\Api\LeaseAreaController;
 use App\Http\Controllers\Api\LeaseCaptureLinkController;
 use App\Http\Controllers\Api\LeaseCapturePasskeyController;
@@ -191,6 +192,18 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('leases/{lease}/capture-link/send', [LeaseCaptureLinkController::class, 'send'])
             ->whereNumber('lease')
             ->middleware('throttle:6,1');
+        Route::get('leases/{lease}/ai-review', [LeaseAiReviewController::class, 'index'])->whereNumber('lease');
+        Route::post('leases/{lease}/ai-review', [LeaseAiReviewController::class, 'run'])
+            ->whereNumber('lease')
+            ->middleware('throttle:6,1');
+        Route::post('leases/{lease}/ai-review/{flag}/approve', [
+            LeaseAiReviewController::class,
+            'approve',
+        ])->whereNumber(['lease', 'flag']);
+        Route::post('leases/{lease}/ai-review/{flag}/dismiss', [
+            LeaseAiReviewController::class,
+            'dismiss',
+        ])->whereNumber(['lease', 'flag']);
         Route::get('leases/{lease}/layout', [LeaseLayoutController::class, 'show'])->whereNumber('lease');
         Route::put('leases/{lease}/layout/rooms/{room}', [LeaseLayoutController::class, 'update'])->whereNumber([
             'lease',

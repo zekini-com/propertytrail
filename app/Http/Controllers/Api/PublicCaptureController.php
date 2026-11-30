@@ -8,6 +8,7 @@ use App\Contracts\Adapters\StorageAdapterInterface;
 use App\Http\Controllers\Api\Concerns\AnswersCaptureRequests;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CapturePhotoRequest;
+use App\Models\AiReviewFlag;
 use App\Models\CaptureLink;
 use App\Models\EvidenceLink;
 use App\Models\Lease;
@@ -18,6 +19,7 @@ use App\Services\CaptureNotificationService;
 use App\Services\CapturePasskeyService;
 use App\Services\CaptureSelfieService;
 use App\Services\SharedConditionPhotoService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -94,6 +96,7 @@ final class PublicCaptureController extends Controller
                 'tenant_name' => $lease->tenant_name,
                 'selfie_taken' => $this->selfies->taken($link),
                 'notifications' => $this->notifications->state($link),
+                'follow_ups' => $this->followUps($link),
                 'areas' => $areas,
                 // Only what staff approved from an earlier tenancy, through an allow-list.
                 'shared_condition' => $this->shared->forTenant($link->lease_id),
@@ -162,6 +165,36 @@ final class PublicCaptureController extends Controller
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /**
+     * Photos a person has asked this tenant for. The AI's wording and confidence stay with staff.
+     *
+     * @return list<array{id: int, area_room_id: int|null, kind: string|null, note: string|null, answered: bool}>
+     */
+    private function followUps(CaptureLink $link): array
+    {
+        /** @var Collection<int, AiReviewFlag> $asked */
+        $asked = AiReviewFlag::query()
+            ->where('lease_id', $link->lease_id)
+            ->where('phase', $link->phase)
+            ->whereIn('status', [AiReviewFlag::STATUS_REQUESTED, AiReviewFlag::STATUS_ANSWERED])
+            ->get()
+            ->sortBy('id')
+            ->values();
+        $followUps = [];
+
+        foreach ($asked as $flag) {
+            $followUps[] = [
+                'id' => $flag->id,
+                'area_room_id' => $flag->area_room_id,
+                'kind' => $flag->request_kind,
+                'note' => $flag->request_note,
+                'answered' => $flag->status === AiReviewFlag::STATUS_ANSWERED,
+            ];
+        }
+
+        return $followUps;
     }
 
     /** @return array{id: int, taken_at: ?string} */
