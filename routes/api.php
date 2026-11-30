@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\LeaseCapturePasskeyController;
 use App\Http\Controllers\Api\LeaseCaptureSelfieController;
 use App\Http\Controllers\Api\LeaseCaptureSignOffController;
 use App\Http\Controllers\Api\LeaseController;
+use App\Http\Controllers\Api\LeaseLayoutController;
 use App\Http\Controllers\Api\LeasePhotoController;
 use App\Http\Controllers\Api\LeaseSharedPhotoController;
 use App\Http\Controllers\Api\LeaseTurnoverController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\Api\PropertyAssignmentController;
 use App\Http\Controllers\Api\PropertyController;
 use App\Http\Controllers\Api\PublicCaptureController;
 use App\Http\Controllers\Api\PublicCaptureHistoryController;
+use App\Http\Controllers\Api\PublicCaptureLayoutController;
 use App\Http\Controllers\Api\PublicCaptureNoteController;
 use App\Http\Controllers\Api\PublicCaptureNotificationController;
 use App\Http\Controllers\Api\PublicCapturePasskeyController;
@@ -55,6 +57,8 @@ Route::middleware('throttle:120,1,capture')->group(function (): void {
     Route::post('capture/photos', [PublicCaptureController::class, 'store']);
     Route::post('capture/notifications/fallback', [PublicCaptureNotificationController::class, 'fallback']);
     Route::post('capture/notes', [PublicCaptureNoteController::class, 'store']);
+    Route::get('capture/layout', [PublicCaptureLayoutController::class, 'show']);
+    Route::put('capture/layout/rooms/{room}', [PublicCaptureLayoutController::class, 'update'])->whereNumber('room');
     Route::post('capture/selfie', [PublicCaptureSelfieController::class, 'store']);
     Route::post('capture/passkey/registration-options', [PublicCapturePasskeyController::class, 'registrationOptions']);
     Route::post('capture/passkey', [PublicCapturePasskeyController::class, 'register']);
@@ -187,6 +191,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('leases/{lease}/capture-link/send', [LeaseCaptureLinkController::class, 'send'])
             ->whereNumber('lease')
             ->middleware('throttle:6,1');
+        Route::get('leases/{lease}/layout', [LeaseLayoutController::class, 'show'])->whereNumber('lease');
+        Route::put('leases/{lease}/layout/rooms/{room}', [LeaseLayoutController::class, 'update'])->whereNumber([
+            'lease',
+            'room',
+        ]);
         Route::get('leases/{lease}/capture-selfies', [LeaseCaptureSelfieController::class, 'index'])->whereNumber(
             'lease',
         );

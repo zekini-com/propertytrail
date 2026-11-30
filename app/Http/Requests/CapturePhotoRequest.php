@@ -29,6 +29,9 @@ final class CapturePhotoRequest extends FormRequest
             'adjoins_room_key' => $roomKey,
             'corner' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:99'],
             'shot' => ['sometimes', 'nullable', 'string', 'in:corner,nearest,extra,closeup'],
+            'floor_level' => ['sometimes', 'nullable', 'integer', 'min:-5', 'max:50'],
+            'heading' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:359'],
+            'tilt' => ['sometimes', 'nullable', 'integer', 'min:-90', 'max:90'],
             'issue_key' => $roomKey,
             'taken_at' => ['sometimes', 'nullable', 'date'],
         ];
