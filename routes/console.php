@@ -18,3 +18,5 @@ Schedule::call(fn() => app(EntitlementService::class)->flushOutbox())
 Schedule::command('model:prune', ['--model' => [AuthEvent::class]])->daily();
 
 Schedule::command('capture:send-reminders')->hourly()->withoutOverlapping();
+
+Schedule::command('register:import')->hourly()->withoutOverlapping();

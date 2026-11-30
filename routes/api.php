@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\OrganisationController;
 use App\Http\Controllers\Api\PilotEnquiryController;
 use App\Http\Controllers\Api\PropertyAssignmentController;
 use App\Http\Controllers\Api\PropertyController;
+use App\Http\Controllers\Api\PropertyRegisterLinkController;
 use App\Http\Controllers\Api\PublicCaptureController;
 use App\Http\Controllers\Api\PublicCaptureHistoryController;
 use App\Http\Controllers\Api\PublicCaptureLayoutController;
@@ -238,6 +239,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     });
 
     Route::middleware('property.access:update')->group(function (): void {
+        Route::post('properties/{property}/register-link', [PropertyRegisterLinkController::class, 'store']);
         Route::post('properties/{property}/rooms', [AreaRoomController::class, 'store']);
         Route::post('properties/{property}/leases', [LeaseController::class, 'store']);
         Route::put('rooms/{room}', [AreaRoomController::class, 'update']);

@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Adapters\AnthropicVisionAdapter;
 use App\Adapters\FleetAccountingAdapter;
+use App\Adapters\FleetAccountingRegisterAdapter;
 use App\Adapters\FleetPushAdapter;
 use App\Adapters\PulseAdapter;
 use App\Adapters\R2StorageAdapter;
@@ -14,6 +15,7 @@ use App\Adapters\ZekiniWhatsAppAdapter;
 use App\Contracts\Adapters\AccountingAdapterInterface;
 use App\Contracts\Adapters\AiVisionAdapterInterface;
 use App\Contracts\Adapters\MailAdapterInterface;
+use App\Contracts\Adapters\PropertyRegisterAdapterInterface;
 use App\Contracts\Adapters\PulseAdapterInterface;
 use App\Contracts\Adapters\PushAdapterInterface;
 use App\Contracts\Adapters\StorageAdapterInterface;
@@ -67,6 +69,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PulseAdapterInterface::class, PulseAdapter::class);
         $this->app->bind(PushAdapterInterface::class, FleetPushAdapter::class);
         $this->app->bind(AiVisionAdapterInterface::class, AnthropicVisionAdapter::class);
+        $this->app->bind(PropertyRegisterAdapterInterface::class, FleetAccountingRegisterAdapter::class);
 
         $this->app->singleton(OrganisationRepository::class);
         $this->app->singleton(PropertyRepository::class);
