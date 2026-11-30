@@ -75,6 +75,17 @@ describe('guided capture', () => {
         areas: [],
     };
 
+    it('shows the consent notice, photo guidance and privacy link before the first step', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: capture }), { status: 200 })));
+
+        render(<CapturePage apiBase="/api/v1" token="secret-token" />);
+        await screen.findByRole('button', { name: 'Start' });
+
+        expect(screen.getByTestId('capture-guidance').textContent).toContain('Keep people, documents and personal items out');
+        expect(screen.getByTestId('capture-notice').textContent).toContain('location and motion sensors');
+        expect(screen.getByRole('link', { name: 'Read the privacy notice' }).getAttribute('href')).toBe('/privacy');
+    });
+
     it('asks for a front-camera selfie before the first room and sends it with the token in a header', async () => {
         const posts: [string, RequestInit][] = [];
         vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {

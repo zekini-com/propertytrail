@@ -563,6 +563,16 @@ export default function CapturePage({ apiBase, token }: Props) {
                         First, a quick selfie to show who took the photos. Only the property&apos;s staff can see it.
                     </p>
                 )}
+                <p className="text-sm text-slate-500" data-testid="capture-guidance">
+                    Keep people, documents and personal items out of every photo. Took one by mistake? Tell the property&apos;s staff;
+                    they can remove it and the removal is recorded.
+                </p>
+                <p className="text-sm text-slate-500" data-testid="capture-notice">
+                    By continuing you agree that your photos, this phone&apos;s location and motion sensors, reminders and an automated
+                    review of the photos are used to record the property&apos;s condition. Only the property&apos;s staff and the people
+                    they share the report with can see them.{' '}
+                    <a className="underline" href="/privacy" target="_blank" rel="noopener noreferrer">Read the privacy notice</a>.
+                </p>
             </Screen>
         );
     }
