@@ -21,6 +21,10 @@ final class CapturePhotoRequest extends FormRequest
             'file_client_mime' => $file?->getClientMimeType(),
             'file_size' => $file?->getSize(),
             'file_error' => $file?->getError(),
+            'content_type' => $this->header('Content-Type'),
+            'content_length' => $this->header('Content-Length'),
+            'body_bytes' => strlen($this->getContent()),
+            'field_names' => array_keys($this->all()),
         ]);
 
         parent::failedValidation($validator);
