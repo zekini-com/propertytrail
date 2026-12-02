@@ -62,7 +62,21 @@ function stored(store: () => Storage, key: string, value?: string): string | nul
     }
 }
 
-const sameRoom = (name: string, other: string): boolean => name.trim().toLowerCase() === other.trim().toLowerCase();
+/** iPhone Safari refuses web push unless the page was added to the Home Screen first. */
+export function pushUnavailable(): boolean {
+    if (typeof navigator === 'undefined') {
+        return false;
+    }
+
+    const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const standalone =
+        (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+        (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches);
+
+    return iOS && !standalone;
+}
+
+const sameRoom =(name: string, other: string): boolean => name.trim().toLowerCase() === other.trim().toLowerCase();
 const roomMark = (room: RoomRef): string => room.key ?? `id:${room.id}`;
 
 /** One short request and one action, sized so a phone never has to scroll. */
@@ -580,7 +594,9 @@ export default function CapturePage({ apiBase, token }: Props) {
 
     // Reminders are asked for after the first room, once the tenant has seen what the photos involve.
     if (capture.notifications?.status === 'pending' && flow.finished.length > 0) {
-        if (notifyStep === 'whatsapp') {
+        const whatsAppOnly = pushUnavailable();
+
+        if (notifyStep === 'whatsapp' || whatsAppOnly) {
             return (
                 <Screen
                     onStop={stop}
@@ -595,7 +611,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                             >
                                 {saving ? 'Saving…' : 'Remind me on WhatsApp'}
                             </button>
-                            <button type="button" className={LINK} onClick={() => setNotifyStep('ask')}>Back</button>
+                            {!whatsAppOnly && <button type="button" className={LINK} onClick={() => setNotifyStep('ask')}>Back</button>}
                         </>
                     }
                 >

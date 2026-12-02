@@ -5,6 +5,16 @@ import { compressImage } from './compressImage';
 import SignaturePad from './SignaturePad';
 
 type Room = { name: string; condition: string | null; photo_count: number; issues: { kind: string; note: string }[] };
+type RecordItem = {
+    kind: 'meter' | 'keys' | 'inventory';
+    key: string;
+    label: string;
+    reading: string | null;
+    expected: number | null;
+    actual: number | null;
+    condition: string | null;
+    note: string | null;
+};
 type Review = {
     status: 'unsigned' | 'signed' | 'changed';
     content_hash: string;
@@ -16,9 +26,11 @@ type Review = {
     /** The number the link went to, masked, when WhatsApp can carry the copy. */
     whatsapp_to: string | null;
     rooms: Room[];
+    /** Meter readings, key counts and inventory items recorded for this capture. */
+    records?: RecordItem[];
     signed: { version: number; reference: string; signed_at: string } | null;
 };
-type Step = 'room' | 'reported' | 'identity' | 'accuracy' | 'effect' | 'comment' | 'sign' | 'selfie' | 'unlock' | 'signed';
+type Step = 'room' | 'records' | 'reported' | 'comment' | 'sign' | 'selfie' | 'unlock' | 'signed';
 
 type Props = {
     apiBase: string;
@@ -46,6 +58,11 @@ function Screen({ progress, error, children, actions }: { progress: string; erro
     );
 }
 
+/** An inventory item the tenant flagged: fewer than expected, or worse than good. */
+const flagged = (item: RecordItem): boolean =>
+    item.kind === 'inventory' &&
+    ((item.actual ?? 0) < (item.expected ?? 0) || !['excellent', 'good'].includes(item.condition ?? 'good'));
+
 const Request = ({ children }: { children: ReactNode }) => <h1 className="text-2xl font-bold">{children}</h1>;
 
 /** Review, declare, sign and confirm with a selfie: one thing per screen. */
@@ -56,6 +73,7 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
     const [comment, setComment] = useState('');
     const [signerName, setSignerName] = useState('');
     const [signature, setSignature] = useState<string | null>(null);
+    const [confirmed, setConfirmed] = useState({ identity: false, accuracy: false, effect: false });
     const [selfie, setSelfie] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -261,6 +279,9 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
     }
 
     const room = review.rooms[roomIndex];
+    const records = review.records ?? [];
+    const hasRecords = records.length > 0;
+    const flaggedItems = records.filter(flagged);
 
     if (step === 'room' && room !== undefined) {
         const last = roomIndex + 1 >= review.rooms.length;
@@ -271,7 +292,7 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                 error={error}
                 actions={
                     <>
-                        <button type="button" className={PRIMARY} onClick={() => (last ? setStep('reported') : setRoomIndex(roomIndex + 1))}>
+                        <button type="button" className={PRIMARY} onClick={() => (last ? setStep(hasRecords ? 'records' : 'reported') : setRoomIndex(roomIndex + 1))}>
                             This is right
                         </button>
                         <button type="button" className={SECONDARY} onClick={onFix}>Something is wrong or missing</button>
@@ -294,8 +315,49 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
         );
     }
 
-    if (step === 'reported') {
+    // A capture with no rooms to check goes straight on to the meters or the final question.
+    const view: Step = step === 'room' && room === undefined ? (hasRecords ? 'records' : 'reported') : step;
+
+    if (view === 'records') {
+        const meters = records.filter((item) => item.kind === 'meter');
+        const keys = records.filter((item) => item.kind === 'keys');
+
+        return (
+            <Screen
+                progress="Meters, keys and items"
+                error={error}
+                actions={
+                    <>
+                        <button type="button" className={PRIMARY} onClick={() => setStep('reported')}>This is right</button>
+                        <button type="button" className={SECONDARY} onClick={onFix}>Something is wrong or missing</button>
+                        <button type="button" className={LINK} onClick={() => { setRoomIndex(Math.max(review.rooms.length - 1, 0)); setStep('room'); }}>Back</button>
+                    </>
+                }
+            >
+                <Request>Meters, keys and items</Request>
+                {meters.map((item) => (
+                    <p key={`${item.kind}:${item.key}`}>{item.label} meter: {item.reading}</p>
+                ))}
+                {keys.map((item) => (
+                    <p key={`${item.kind}:${item.key}`}>{item.label}: {item.actual}</p>
+                ))}
+                {flaggedItems.length === 0 ? (
+                    <p className="text-sm text-slate-500">No inventory items flagged missing or damaged.</p>
+                ) : (
+                    flaggedItems.map((item) => (
+                        <p key={`${item.kind}:${item.key}`} className="text-sm">
+                            {item.label}: {(item.actual ?? 0) < (item.expected ?? 0) ? `${item.actual} of ${item.expected}` : item.condition}
+                            {item.note ? ` (${item.note})` : ''}
+                        </p>
+                    ))
+                )}
+            </Screen>
+        );
+    }
+
+    if (view === 'reported') {
         const problems = review.rooms.reduce((total, entry) => total + entry.issues.length, 0);
+        const nothingReported = problems === 0 && flaggedItems.length === 0;
 
         return (
             <Screen
@@ -303,44 +365,23 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                 error={error}
                 actions={
                     <>
-                        <button type="button" className={PRIMARY} onClick={() => setStep('identity')}>Yes, everything is reported</button>
+                        <button type="button" className={PRIMARY} onClick={() => setStep('comment')}>
+                            {nothingReported ? 'Yes, I am sure' : 'Yes, everything is reported'}
+                        </button>
                         <button type="button" className={SECONDARY} onClick={onFix}>No, I still need to report something</button>
-                        <button type="button" className={LINK} onClick={() => { setRoomIndex(Math.max(review.rooms.length - 1, 0)); setStep('room'); }}>Back</button>
+                        <button type="button" className={LINK} onClick={() => { setRoomIndex(Math.max(review.rooms.length - 1, 0)); setStep(hasRecords ? 'records' : 'room'); }}>Back</button>
                     </>
                 }
             >
                 <Request>Have you reported everything?</Request>
                 <p>
-                    {problems === 0
-                        ? 'You have not reported any damage, defects or things that do not work. That is fine if there are none.'
-                        : `You have reported ${problems} ${problems === 1 ? 'problem' : 'problems'}.`}
+                    {nothingReported
+                        ? "You haven't reported any damage or defects anywhere in the unit. Are you sure?"
+                        : problems === 0
+                          ? `You have flagged ${flaggedItems.length} ${flaggedItems.length === 1 ? 'item' : 'items'}.`
+                          : `You have reported ${problems} ${problems === 1 ? 'problem' : 'problems'}.`}
                 </p>
                 <p className="text-sm text-slate-500">Check floors, ceilings, windows, doors, taps, lights and cupboards. Problems that are not recorded now are harder to show later.</p>
-            </Screen>
-        );
-    }
-
-    if (step === 'room' || step === 'identity' || step === 'accuracy' || step === 'effect') {
-        const key = step === 'room' ? 'identity' : step;
-        const declaration = review.declarations.find((entry) => entry.key === key);
-        const next: Step = { identity: 'accuracy', accuracy: 'effect', effect: 'comment' }[key] as Step;
-        const previous: Step = { identity: 'reported', accuracy: 'identity', effect: 'accuracy' }[key] as Step;
-        const heading = { identity: 'Is this you?', accuracy: 'Is this record accurate?', effect: 'What signing means' }[key];
-
-        return (
-            <Screen
-                progress="Confirm"
-                error={error}
-                actions={
-                    <>
-                        <button type="button" className={PRIMARY} onClick={() => setStep(next)}>I confirm</button>
-                        <button type="button" className={LINK} onClick={() => setStep(previous)}>Back</button>
-                    </>
-                }
-            >
-                <Request>{heading}</Request>
-                <p>{declaration?.text}</p>
-                {key === 'identity' && <p className="text-sm text-slate-500">Not you? Stop here and tell the property&apos;s staff.</p>}
             </Screen>
         );
     }
@@ -353,7 +394,7 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                 actions={
                     <>
                         <button type="button" className={PRIMARY} onClick={() => setStep('sign')}>{comment.trim() === '' ? 'Nothing to add' : 'Next'}</button>
-                        <button type="button" className={LINK} onClick={() => setStep('effect')}>Back</button>
+                        <button type="button" className={LINK} onClick={() => setStep('reported')}>Back</button>
                     </>
                 }
             >
@@ -372,19 +413,43 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
     }
 
     if (step === 'sign') {
+        const everyDeclaration = confirmed.identity && confirmed.accuracy && confirmed.effect;
+        const titles = { identity: 'Is this you?', accuracy: 'Is this record accurate?', effect: 'What signing means' };
+
         return (
             <Screen
-                progress="Sign"
+                progress="Declarations and signature"
                 error={error}
                 actions={
                     <>
-                        <button type="button" className={PRIMARY} disabled={signature === null || signerName.trim() === ''} onClick={() => setStep('selfie')}>
+                        <button
+                            type="button"
+                            className={PRIMARY}
+                            disabled={!everyDeclaration || signature === null || signerName.trim() === ''}
+                            onClick={() => setStep('selfie')}
+                        >
                             Next
                         </button>
                         <button type="button" className={LINK} onClick={() => setStep('comment')}>Back</button>
                     </>
                 }
             >
+                <Request>Declarations</Request>
+                <div className="w-full space-y-3 text-left">
+                    {(['identity', 'accuracy', 'effect'] as const).map((key) => (
+                        <label key={key} className="flex items-start gap-3">
+                            <input
+                                type="checkbox"
+                                className="mt-1 h-5 w-5 shrink-0"
+                                aria-label={titles[key]}
+                                checked={confirmed[key]}
+                                onChange={(event) => setConfirmed((current) => ({ ...current, [key]: event.target.checked }))}
+                            />
+                            <span>{review.declarations.find((entry) => entry.key === key)?.text}</span>
+                        </label>
+                    ))}
+                </div>
+                <p className="text-sm text-slate-500">Not you? Stop here and tell the property&apos;s staff.</p>
                 <Request>Sign with your finger</Request>
                 <input
                     aria-label="Your full name"

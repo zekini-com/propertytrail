@@ -39,11 +39,45 @@ describe('tenant sign-off', () => {
         expect(screen.getByText('Have you reported everything?')).toBeTruthy();
         expect(screen.getByText('You have reported 1 problem.')).toBeTruthy();
         fireEvent.click(screen.getByText('Yes, everything is reported'));
+        fireEvent.click(screen.getByText('Nothing to add'));
+
+        const next = screen.getByText('Next') as HTMLButtonElement;
         expect(screen.getByText('I am Thandi Tenant.')).toBeTruthy();
-        fireEvent.click(screen.getByText('I confirm'));
         expect(screen.getByText('This record is accurate.')).toBeTruthy();
-        fireEvent.click(screen.getByText('I confirm'));
         expect(screen.getByText('Signing is not agreeing to pay.')).toBeTruthy();
+        expect(screen.getAllByRole('checkbox')).toHaveLength(3);
+        expect(next.disabled).toBe(true);
+    });
+
+    it('shows meters, keys and flagged items before the final question, and asks again when nothing is reported', async () => {
+        const body = review('unsigned');
+        const clean = { ...body.data, rooms: [{ name: 'Hall', condition: 'good', photo_count: 4, issues: [] }] };
+        const records = [
+            { kind: 'meter', key: 'water', label: 'Water', reading: '00123', expected: null, actual: null, condition: null, note: null },
+            { kind: 'keys', key: 'key', label: 'Keys', reading: null, expected: null, actual: 2, condition: null, note: null },
+            { kind: 'inventory', key: 'kettle', label: 'Kettle', reading: null, expected: 1, actual: 0, condition: 'good', note: null },
+        ];
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: { ...clean, records } }), { status: 200 })));
+        render(<CaptureSignOff {...props} />);
+
+        await screen.findByText('Hall');
+        fireEvent.click(screen.getByText('This is right'));
+        expect(screen.getByText('Water meter: 00123')).toBeTruthy();
+        expect(screen.getByText('Keys: 2')).toBeTruthy();
+        expect(screen.getByText('Kettle: 0 of 1')).toBeTruthy();
+        fireEvent.click(screen.getByText('This is right'));
+        expect(screen.getByText('You have flagged 1 item.')).toBeTruthy();
+    });
+
+    it('asks a specific question when no problem is reported anywhere', async () => {
+        const body = review('unsigned');
+        const clean = { ...body.data, rooms: [{ name: 'Hall', condition: 'good', photo_count: 4, issues: [] }] };
+        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ data: clean }), { status: 200 })));
+        render(<CaptureSignOff {...props} />);
+
+        await screen.findByText('Hall');
+        fireEvent.click(screen.getByText('This is right'));
+        expect(screen.getByText("You haven't reported any damage or defects anywhere in the unit. Are you sure?")).toBeTruthy();
     });
 
     it('sends the tenant back to the capture when something is wrong', async () => {
