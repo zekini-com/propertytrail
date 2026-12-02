@@ -102,6 +102,15 @@ return [
 
     'cipher' => 'AES-256-CBC',
 
+    /*
+     | Leases the capture:test-run command may copy for a fresh tenant test run.
+     | Comma-separated ids; empty means the command refuses every lease.
+     */
+    'capture_test_leases' => array_values(array_filter(array_map('intval', explode(
+        ',',
+        (string) env('CAPTURE_TEST_LEASES', ''),
+    )))),
+
     'key' => env('APP_KEY'),
 
     'previous_keys' => [
