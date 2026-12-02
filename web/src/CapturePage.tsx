@@ -37,7 +37,8 @@ const COMMON_ROOMS = [
 ];
 const SUGGESTIONS = 6;
 /** Matches ConditionVocabulary on the server. */
-const CONDITIONS = ['Excellent', 'Good', 'Fair', 'Poor', 'Damaged'];
+/** The tenant's three choices; the server's vocabulary also has excellent and damaged. */
+const CONDITIONS = ['Good', 'Fair', 'Poor'];
 const ISSUE_KINDS: { kind: IssueKind; label: string }[] = [
     { kind: 'broken', label: 'Broken' },
     { kind: 'damaged', label: 'Damaged' },
@@ -114,6 +115,8 @@ export default function CapturePage({ apiBase, token }: Props) {
     const [selfieHash, setSelfieHash] = useState<string | null>(null);
     const [toast, setToast] = useState<string | null>(null);
     const [roomCondition, setRoomCondition] = useState('Good');
+    // This visit's corner photo sizes, in KB, shown on the corner tiles.
+    const [cornerSizes, setCornerSizes] = useState<{ [corner: number]: number }>({});
     const [issueKind, setIssueKind] = useState<IssueKind | null>(null);
     const clearToast = useCallback(() => setToast(null), []);
     // This visit's phone unlock, kept only for this tab.
@@ -309,6 +312,11 @@ export default function CapturePage({ apiBase, token }: Props) {
             });
             setTaken({ id, url: URL.createObjectURL(file) });
             setError(null);
+
+            if (flow.shot === 'corner' || flow.shot === 'nearest') {
+                setCornerSizes((current) => ({ ...current, [flow.corner]: Math.max(1, Math.round(file.size / 1024)) }));
+            }
+
             setToast(
                 `${flow.shot === 'closeup' ? 'Close-up' : flow.shot === 'extra' ? 'Photo' : `Corner ${flow.corner}`} compressed (${Math.max(1, Math.round(file.size / 1024))} KB) & saved on this phone.`,
             );
@@ -427,10 +435,24 @@ export default function CapturePage({ apiBase, token }: Props) {
 
     const shoot = (shot: Shot): void => go({ step: 'camera', shot });
 
-    function chooseRoom(chosenName: string, isOutdoor: boolean): void {
+    /** Straight to the next room the property lists; the tenant names a room only when none is left. */
+    function nextRoom(base: Partial<Flow> = {}): void {
+        const finished = base.finished ?? flow.finished;
+        const listed = capture?.areas.find((area) => area.photos.length === 0 && !finished.includes(`id:${area.id}`));
+
+        if (listed === undefined) {
+            go({ ...base, step: 'name', room: null });
+            return;
+        }
+
+        chooseRoom(listed.name, false, base);
+    }
+
+    function chooseRoom(chosenName: string, isOutdoor: boolean, base: Partial<Flow> = {}): void {
+        const finished = base.finished ?? flow.finished;
         // The name of a room still waiting for photos means that room. A second "Bedroom" is a new one.
         const known = capture?.areas.find(
-            (area) => area.photos.length === 0 && sameRoom(area.name, chosenName) && !flow.finished.includes(`id:${area.id}`),
+            (area) => area.photos.length === 0 && sameRoom(area.name, chosenName) && !finished.includes(`id:${area.id}`),
         );
         const room: RoomRef = {
             id: known?.id ?? null,
@@ -444,7 +466,9 @@ export default function CapturePage({ apiBase, token }: Props) {
         setName('');
         setOutdoor(false);
         setRoomCondition('Good');
-        go({ room, corner: 1, shot: 'corner', step: flow.previous !== null ? 'walked' : 'corner' });
+        setCornerSizes({});
+        const previous = base.previous !== undefined ? base.previous : flow.previous;
+        go({ ...base, room, corner: 1, shot: 'corner', step: previous !== null ? 'walked' : 'corner' });
     }
 
     function walkedStraight(yes: boolean): void {
@@ -544,7 +568,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                 setFlow({ ...resumeAt, step: resumeStep(resumeAt.step, resumeAt.shot) });
             } else {
                 // A new phone has no saved step, so the rooms already photographed count as done.
-                go({ step: 'name', finished: photographed.map((area) => `id:${area.id}`) });
+                nextRoom({ finished: photographed.map((area) => `id:${area.id}`) });
             }
         };
 
@@ -756,7 +780,11 @@ export default function CapturePage({ apiBase, token }: Props) {
                     </>
                 }
             >
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 text-xl text-emerald-700">🔒</div>
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-700">
+                    <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                    </svg>
+                </div>
                 <Request>Lock this link to your phone?</Request>
                 <p>
                     Next time, the link asks for this phone&apos;s face, fingerprint or PIN unlock before photos can be sent. The face or
@@ -828,7 +856,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                 center
                 actions={
                     <>
-                        <button type="button" className={PRIMARY} onClick={() => go({ step: 'name' })}>I am in the next room <Chevron /></button>
+                        <button type="button" className={PRIMARY} onClick={() => nextRoom()}>I am in the next room <Chevron /></button>
                         <button type="button" className={SECONDARY} onClick={() => go({ step: 'last-check' })}>No more rooms</button>
                     </>
                 }
@@ -847,7 +875,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                 actions={
                     <>
                         <button type="button" className={PRIMARY} onClick={() => go({ step: 'anything-else' })}>No, that is everything</button>
-                        <button type="button" className={SECONDARY} onClick={() => go({ step: 'name' })}>Yes, there is another</button>
+                        <button type="button" className={SECONDARY} onClick={() => nextRoom()}>Yes, there is another</button>
                     </>
                 }
             >
@@ -1194,6 +1222,11 @@ export default function CapturePage({ apiBase, token }: Props) {
                                 Retake last photo
                             </button>
                         )}
+                        {doneCorners === 0 && (
+                            <button type="button" className="py-2 text-xs font-medium text-slate-500" onClick={() => go({ step: 'name', room: null })}>
+                                I&apos;m in a different room
+                            </button>
+                        )}
                     </div>
                 </>
             }
@@ -1237,7 +1270,10 @@ export default function CapturePage({ apiBase, token }: Props) {
                             {latest && <img src={taken.url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
                             <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">✓</span>
                             <span className="relative text-xs font-semibold">Corner {corner}</span>
-                            <span className="relative font-mono text-[10px] text-emerald-700">{latest && waiting > 0 ? 'Saved on phone' : 'Saved'}</span>
+                            <span className="relative font-mono text-[10px] text-emerald-700">
+                                {waiting > 0 ? 'Saved' : 'Synced'}
+                                {cornerSizes[corner] !== undefined ? ` · ${cornerSizes[corner]}KB` : ''}
+                            </span>
                         </div>
                     ) : (
                         <button
@@ -1255,13 +1291,13 @@ export default function CapturePage({ apiBase, token }: Props) {
             </div>
             <div className="pt-1">
                 <span className="mb-1.5 block text-[11px] font-semibold text-slate-600">Overall {room.name} Condition</span>
-                <div className="grid grid-cols-5 gap-1.5" role="group" aria-label={`What condition is ${room.name} in?`}>
+                <div className="grid grid-cols-3 gap-2" role="group" aria-label={`What condition is ${room.name} in?`}>
                     {CONDITIONS.map((condition) => (
                         <button
                             key={condition}
                             type="button"
                             aria-pressed={roomCondition === condition}
-                            className={`rounded-xl border py-2 text-[11px] font-semibold ${
+                            className={`rounded-xl border py-2 text-xs font-semibold ${
                                 roomCondition === condition ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                             }`}
                             onClick={() => setRoomCondition(condition)}
