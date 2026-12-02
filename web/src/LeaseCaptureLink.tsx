@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 
 type Status = { phase: string; expires_at: string; last_used_at: string | null; photo_count?: number; url?: string; queued?: string[] };
 type Selfie = { id: number; phase: string; taken_at: string };
+type SignOff = { id: number; phase: string; version: number; reference: string; signer_name: string; signed_at: string; comment: string | null; superseded: boolean };
 type Passkey = { phase: string; registered_at: string | null; last_used_at: string | null };
 
 type Props = {
@@ -24,6 +25,8 @@ export default function LeaseCaptureLink({ url, leaseReference, headers }: Props
     const [selfies, setSelfies] = useState<Selfie[]>([]);
     const [shown, setShown] = useState<Record<number, string>>({});
     const [passkeys, setPasskeys] = useState<Passkey[]>([]);
+    const [signOffs, setSignOffs] = useState<SignOff[]>([]);
+    const signOffsUrl = url.replace(/capture-link$/, 'capture-sign-offs');
     const selfiesUrl = url.replace(/capture-link$/, 'capture-selfies');
     const passkeysUrl = url.replace(/capture-link$/, 'capture-passkeys');
 
@@ -43,6 +46,19 @@ export default function LeaseCaptureLink({ url, leaseReference, headers }: Props
         const objectUrl = URL.createObjectURL(await response.blob());
         objectUrls.current.push(objectUrl);
         setShown((current) => ({ ...current, [id]: objectUrl }));
+    }
+
+    async function openSignOff(signOff: SignOff): Promise<void> {
+        const response = await fetch(`${signOffsUrl}/${signOff.id}/copy`, { credentials: 'same-origin', headers: headers() });
+
+        if (!response.ok) {
+            setMessage('The signed copy could not be loaded.');
+            return;
+        }
+
+        const objectUrl = URL.createObjectURL(await response.blob());
+        objectUrls.current.push(objectUrl);
+        window.open(objectUrl, '_blank');
     }
 
     async function request(target: string, init: RequestInit): Promise<unknown> {
@@ -66,6 +82,7 @@ export default function LeaseCaptureLink({ url, leaseReference, headers }: Props
             setOpen(true);
             setSelfies(((await request(selfiesUrl, { headers: headers() })) as Selfie[] | undefined) ?? []);
             setPasskeys(((await request(passkeysUrl, { headers: headers() })) as Passkey[] | undefined) ?? []);
+            setSignOffs(((await request(signOffsUrl, { headers: headers() })) as SignOff[] | undefined) ?? []);
         }
     }
 
@@ -190,6 +207,20 @@ export default function LeaseCaptureLink({ url, leaseReference, headers }: Props
                             ) : (
                                 <img src={shown[selfie.id]} alt={`Tenant ${selfie.phase} selfie`} className="max-h-48 rounded" />
                             )}
+                        </div>
+                    ))}
+                </div>
+            )}
+            {signOffs.length > 0 && (
+                <div className="space-y-1">
+                    <p>Signed records</p>
+                    {signOffs.map((signOff) => (
+                        <div key={signOff.id}>
+                            <button type="button" className="underline" onClick={() => void openSignOff(signOff)}>
+                                {signOff.phase} v{signOff.version}, signed by {signOff.signer_name}, {new Date(signOff.signed_at).toLocaleString()}
+                                {signOff.superseded ? ' (replaced)' : ''}
+                            </button>
+                            {signOff.comment !== null && <span> — {signOff.comment}</span>}
                         </div>
                     ))}
                 </div>
