@@ -365,12 +365,18 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                                     {flaggedItems.length} Flagged
                                 </span>
                             </div>
-                            {meters.map((item) => (
-                                <p key={`${item.kind}:${item.key}`} className="text-[11px] text-slate-500">{item.label} meter: {item.reading}</p>
-                            ))}
-                            {keys.map((item) => (
-                                <p key={`${item.kind}:${item.key}`} className="text-[11px] text-slate-500">{item.label}: {item.actual}</p>
-                            ))}
+                            {meters.length + keys.length > 0 && (
+                                <p className="text-[11px] text-slate-500">
+                                    {[
+                                        ...meters.map((item) => `${item.label.toLowerCase() === 'electricity' ? 'Elec' : item.label.charAt(0).toUpperCase() + item.label.slice(1)} ${item.reading}`),
+                                        ...keys.map((item) => {
+                                            const name = item.label.toLowerCase();
+
+                                            return `${item.actual} ${name}${item.actual === 1 || name.endsWith('s') ? '' : 's'}`;
+                                        }),
+                                    ].join(' · ')}
+                                </p>
+                            )}
                             {flaggedItems.map((item) => (
                                 <p key={`${item.kind}:${item.key}`} className="text-[11px] text-amber-800">
                                     {item.label}: {(item.actual ?? 0) < (item.expected ?? 0) ? `${item.actual} of ${item.expected}` : item.condition}
