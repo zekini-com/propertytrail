@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import CameraScreen from './CameraScreen';
+import CaptureInventory, { fetchInventory } from './CaptureInventory';
 import CaptureSignOff from './CaptureSignOff';
+import { CHIP, CONFIRM, FIELD, LINK, PRIMARY, Request, SECONDARY, Screen } from './captureUi';
 import { loadFlow, NEW_FLOW, newRoomKey, resumeStep, saveFlow, type Flow, type IssueKind, type RoomRef, type Shot } from './captureFlow';
 import { passkeysSupported, registerPasskey, unlockWithPasskey } from './capturePasskey';
 import { compressImage } from './compressImage';
@@ -45,10 +47,6 @@ const ROOM_STEPS = [
     'rate', 'any-issue', 'issue-kind', 'issue-note', 'issue-photo', 'issue-more',
 ];
 
-const PRIMARY = 'block w-full rounded-lg bg-slate-900 px-4 py-4 text-lg font-semibold text-white disabled:opacity-40';
-const SECONDARY = 'block w-full rounded-lg border border-slate-300 bg-white px-4 py-3';
-const LINK = 'block w-full py-2 text-sm underline';
-
 /** Browser storage can be missing or blocked; the page then simply asks again. */
 function stored(store: () => Storage, key: string, value?: string): string | null {
     try {
@@ -79,33 +77,6 @@ export function pushUnavailable(): boolean {
 const sameRoom =(name: string, other: string): boolean => name.trim().toLowerCase() === other.trim().toLowerCase();
 const roomMark = (room: RoomRef): string => room.key ?? `id:${room.id}`;
 
-/** One short request and one action, sized so a phone never has to scroll. */
-function Screen({ progress, onStop, notice, children, actions }: {
-    progress?: string;
-    onStop?: () => void;
-    notice?: ReactNode;
-    children: ReactNode;
-    actions?: ReactNode;
-}) {
-    return (
-        <main className="mx-auto flex min-h-[100dvh] max-w-lg flex-col gap-3 bg-slate-50 p-4 text-slate-900">
-            <div className="flex items-center justify-between gap-2 text-sm text-slate-500">
-                <span className="truncate">{progress}</span>
-                <span className="flex shrink-0 gap-4">
-                    {/* A new tab, so the page and the progress here are left untouched. */}
-                    <a className="underline" href="/help/take-photos-room-by-room" target="_blank" rel="noopener noreferrer">Help</a>
-                    {onStop !== undefined && <button type="button" className="underline" onClick={onStop}>Stop</button>}
-                </span>
-            </div>
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">{children}</div>
-            {notice}
-            <div className="space-y-2">{actions}</div>
-        </main>
-    );
-}
-
-const Request = ({ children }: { children: ReactNode }) => <h1 className="text-2xl font-bold">{children}</h1>;
-
 /** Where to stand and which way to aim. Hidden when the screen is too short for it. */
 function CornerPicture() {
     return (
@@ -133,6 +104,8 @@ export default function CapturePage({ apiBase, token }: Props) {
     const [note, setNote] = useState('');
     const [selfieCamera, setSelfieCamera] = useState(false);
     const [signing, setSigning] = useState(false);
+    const [inventoryItems, setInventoryItems] = useState(0);
+    const [checkingInventory, setCheckingInventory] = useState(false);
     // This visit's phone unlock, kept only for this tab.
     const unlockKey = `capture-unlock:${token}`;
     const [unlock, setUnlock] = useState<string | null>(() => stored(() => window.sessionStorage, unlockKey));
@@ -237,6 +210,19 @@ export default function CapturePage({ apiBase, token }: Props) {
 
         return () => window.removeEventListener('online', reload);
     }, [capture, load]);
+
+    // The property's inventory baseline, offered once the rooms are photographed.
+    const allRoomsDone = flow.step === 'done';
+
+    useEffect(() => {
+        if (!allRoomsDone || captureKey === null) {
+            return;
+        }
+
+        void fetchInventory(apiBase, token, unlock).then((rooms) =>
+            setInventoryItems((rooms ?? []).reduce((total, room) => total + room.items.length, 0)),
+        );
+    }, [allRoomsDone, captureKey, apiBase, token, unlock]);
 
     useEffect(() => () => {
         if (taken !== null) {
@@ -552,7 +538,7 @@ export default function CapturePage({ apiBase, token }: Props) {
             void releaseCaptures(captureKey).then(sync);
         }
     };
-    const shared = { progress, onStop: stop, notice: status };
+    const shared = { progress, onStop: stop, notice: status, queued: waiting };
 
     if (flow.step === 'intro') {
         const returning = resumeAt !== null || photographed.length > 0;
@@ -618,7 +604,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                     <Request>Your WhatsApp number</Request>
                     <p>We will remind you there until your photos are done.</p>
                     <input
-                        className="w-full rounded-lg border border-slate-300 p-3 text-lg"
+                        className={FIELD}
                         aria-label="WhatsApp number"
                         inputMode="tel"
                         maxLength={16}
@@ -733,7 +719,7 @@ export default function CapturePage({ apiBase, token }: Props) {
             >
                 <Request>Go to room {roomNumber}. What is it called?</Request>
                 <input
-                    className="w-full rounded-lg border border-slate-300 p-3 text-lg"
+                    className={FIELD}
                     aria-label="Room name"
                     maxLength={80}
                     placeholder="Room name"
@@ -749,7 +735,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                         <button
                             key={suggestion.name}
                             type="button"
-                            className="rounded-full border border-slate-300 bg-white px-3 py-1 text-sm"
+                            className={CHIP}
                             onClick={() => {
                                 setName(suggestion.name);
                                 setOutdoor(suggestion.outdoor);
@@ -829,7 +815,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                         <button
                             key={roomMark(choice)}
                             type="button"
-                            className="rounded-full border border-slate-300 bg-white px-4 py-2"
+                            className={CHIP}
                             onClick={() => go({ step: 'issue-kind', room: choice, later: true })}
                         >
                             {choice.name}
@@ -858,11 +844,32 @@ export default function CapturePage({ apiBase, token }: Props) {
             );
         }
 
+        if (checkingInventory) {
+            return (
+                <CaptureInventory
+                    apiBase={apiBase}
+                    token={token}
+                    unlock={unlock}
+                    onSaved={() => {
+                        setCheckingInventory(false);
+                        setInventoryItems(0);
+                    }}
+                    onBack={() => setCheckingInventory(false)}
+                />
+            );
+        }
+
         return (
             <Screen
                 notice={status}
+                queued={waiting}
                 actions={
                     <>
+                        {inventoryItems > 0 && (
+                            <button type="button" className={CONFIRM} onClick={() => setCheckingInventory(true)}>
+                                Check the inventory
+                            </button>
+                        )}
                         <button type="button" className={PRIMARY} disabled={waiting > 0} onClick={() => setSigning(true)}>
                             Review and sign
                         </button>
@@ -1079,7 +1086,7 @@ export default function CapturePage({ apiBase, token }: Props) {
             >
                 <Request>What is {issue.kind}?</Request>
                 <textarea
-                    className="w-full rounded-lg border border-slate-300 p-3 text-lg"
+                    className={FIELD}
                     aria-label="Describe the problem"
                     maxLength={500}
                     rows={3}
