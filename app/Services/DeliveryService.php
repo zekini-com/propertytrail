@@ -133,6 +133,36 @@ final class DeliveryService
         return $deliveries;
     }
 
+    /**
+     * Reconcile after a Redis rebuild: a delivery still pending long after it
+     * was queued lost its job, so it is failed and audited, never left silent.
+     */
+    public function failLostPending(int $olderThanMinutes = 30): int
+    {
+        $lost = Delivery::query()
+            ->allOrganisations()
+            ->where('status', Delivery::STATUS_PENDING)
+            ->where('created_at', '<', now()->subMinutes($olderThanMinutes))
+            ->get();
+
+        foreach ($lost as $delivery) {
+            $delivery->forceFill(['status' => Delivery::STATUS_FAILED, 'last_error' => 'Lost from the queue.'])->save();
+
+            $inspection = Inspection::query()->allOrganisations()->find($delivery->inspection_id);
+
+            if ($inspection !== null) {
+                $this->audit($inspection, 'delivery_failed', null, [
+                    'party' => $delivery->party,
+                    'channel' => $delivery->channel,
+                    'kind' => $delivery->kind,
+                    'error' => 'Lost from the queue.',
+                ]);
+            }
+        }
+
+        return $lost->count();
+    }
+
     private function queue(
         Inspection $inspection,
         string $party,
