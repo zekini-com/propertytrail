@@ -46,6 +46,7 @@ final class LeaseCaptureSignOffController extends Controller
                     'comment' => $signOff->comment,
                     'phone_unlocked' => $signOff->phone_unlocked,
                     'capture_selfie_id' => $signOff->capture_selfie_id,
+                    'attention' => $signOff->attentionReasons(),
                     'superseded' => $signOff->version < $newest->get($signOff->phase, 0),
                 ])->values()->all(),
             ],

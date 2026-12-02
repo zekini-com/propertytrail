@@ -35,6 +35,9 @@ describe('tenant sign-off', () => {
         expect((fetcher.mock.calls[0][1] as RequestInit & { headers: Record<string, string> }).headers['X-Capture-Token']).toBe('secret');
 
         fireEvent.click(screen.getByText('This is right'));
+        expect(screen.getByText('Have you reported everything?')).toBeTruthy();
+        expect(screen.getByText('You have reported 1 problem.')).toBeTruthy();
+        fireEvent.click(screen.getByText('Yes, everything is reported'));
         expect(screen.getByText('I am Thandi Tenant.')).toBeTruthy();
         fireEvent.click(screen.getByText('I confirm'));
         expect(screen.getByText('This record is accurate.')).toBeTruthy();

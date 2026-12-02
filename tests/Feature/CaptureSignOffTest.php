@@ -19,6 +19,8 @@ beforeEach(function (): void {
     resetTenant();
     ['organisation' => $this->organisation, 'user' => $this->user] = tenantUser('sign-off');
     app()->instance(StorageAdapterInterface::class, new FakeStorageAdapter());
+    $this->mail = Mockery::spy(MailAdapterInterface::class);
+    app()->instance(MailAdapterInterface::class, $this->mail);
 
     $this->staff = function () {
         $this->flushHeaders();
@@ -124,17 +126,6 @@ it('shows the tenant a summary to review and records the signed, hashed version 
 });
 
 it('emails the tenant their signed copy as a PDF attachment', function (): void {
-    $mail = Mockery::mock(MailAdapterInterface::class);
-    $mail
-        ->shouldReceive('send')
-        ->once()
-        ->withArgs(
-            fn(array $payload): bool => $payload['to'] === 'thandi@example.com'
-            && $payload['attachments'][0]['content_type'] === 'application/pdf'
-            && str_starts_with(base64_decode($payload['attachments'][0]['content']), '%PDF'),
-        );
-    app()->instance(MailAdapterInterface::class, $mail);
-
     ($this->tenant)()->postJson('/api/v1/capture/sign-off/email', ['email' => 'thandi@example.com'])->assertNotFound();
 
     ($this->sign)()->assertCreated();
@@ -144,6 +135,47 @@ it('emails the tenant their signed copy as a PDF attachment', function (): void 
         ->postJson('/api/v1/capture/sign-off/email', ['email' => 'thandi@example.com'])
         ->assertOk()
         ->assertJsonPath('data.sent', true);
+
+    $this->mail
+        ->shouldHaveReceived('send')
+        ->withArgs(
+            fn(array $payload): bool => $payload['to'] === 'thandi@example.com'
+            && $payload['attachments'][0]['content_type'] === 'application/pdf'
+            && str_starts_with(base64_decode($payload['attachments'][0]['content']), '%PDF'),
+        )
+        ->once();
+});
+
+it('emails staff the signed PDF and says what needs their attention', function (): void {
+    ($this->sign)(['comment' => 'The geyser drips.'])->assertCreated();
+
+    $this->mail
+        ->shouldHaveReceived('send')
+        ->withArgs(
+            fn(array $payload): bool => (
+                $payload['to'] === $this->user->email
+                && str_starts_with($payload['subject'], 'Signed, needs attention')
+                && str_contains($payload['text'], 'The tenant added a comment.')
+                && str_contains($payload['text'], 'not the landlord\'s agreement')
+                && $payload['attachments'][0]['content_type'] === 'application/pdf'
+            ),
+        )
+        ->once();
+
+    $listed = ($this->staff)()
+        ->getJson('/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs')
+        ->assertOk()
+        ->json('data');
+
+    expect($listed[0]['attention'])->toBe(['The tenant added a comment.']);
+});
+
+it('keeps a failed staff email from undoing the signature', function (): void {
+    $this->mail->shouldReceive('send')->andThrow(new RuntimeException('mail down'));
+
+    ($this->sign)()->assertCreated();
+
+    expect(CaptureSignOff::query()->allOrganisations()->count())->toBe(1);
 });
 
 it('leaves a room the tenant never captured out of the summary', function (): void {
