@@ -46,13 +46,29 @@ final class CaptureSignOffService
     }
 
     /** Signed means the latest sign-off covers exactly what is held now. */
-    public function status(?CaptureSignOff $latest, string $currentHash): string
+    /** @param array<string, mixed> $currentContent */
+    public function status(?CaptureSignOff $latest, array $currentContent): string
     {
         return match (true) {
             $latest === null => self::STATUS_UNSIGNED,
-            $latest->content_hash === $currentHash => self::STATUS_SIGNED,
+            $this->coversNow($latest, $currentContent) => self::STATUS_SIGNED,
             default => self::STATUS_CHANGED,
         };
+    }
+
+    /**
+     * Whether a sign-off, comment included, covers exactly the content held now.
+     *
+     * @param array<string, mixed> $currentContent
+     */
+    private function coversNow(CaptureSignOff $signOff, array $currentContent): bool
+    {
+        return (
+            $signOff->content_hash === $this->contents->hash($this->contents->sealed(
+                $currentContent,
+                $signOff->comment,
+            ))
+        );
     }
 
     /**
@@ -99,7 +115,7 @@ final class CaptureSignOffService
 
             $latest = $this->latest($link->lease_id, $link->phase);
 
-            if ($latest !== null && $latest->content_hash === $hash) {
+            if ($latest !== null && $this->coversNow($latest, $content)) {
                 throw new InvalidArgumentException('You have already signed this record.');
             }
 
@@ -112,6 +128,8 @@ final class CaptureSignOffService
             }
 
             $comment = trim($data['comment'] ?? '');
+            $content = $this->contents->sealed($content, $comment);
+            $hash = $this->contents->hash($content);
             $signOff = CaptureSignOff::query()->create([
                 'organisation_id' => $link->organisation_id,
                 'lease_id' => $link->lease_id,

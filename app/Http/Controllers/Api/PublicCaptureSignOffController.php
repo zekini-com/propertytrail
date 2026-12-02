@@ -49,7 +49,7 @@ final class PublicCaptureSignOffController extends Controller
 
         return $this->private([
             'data' => [
-                'status' => $this->signOffs->status($latest, $hash),
+                'status' => $this->signOffs->status($latest, $content),
                 'content_hash' => $hash,
                 'declaration_version' => CaptureDeclarations::VERSION,
                 'declarations' => CaptureDeclarations::for($content['tenant_name']),

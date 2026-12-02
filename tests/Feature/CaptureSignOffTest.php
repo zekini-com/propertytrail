@@ -6,6 +6,7 @@ use App\Contracts\Adapters\MailAdapterInterface;
 use App\Contracts\Adapters\StorageAdapterInterface;
 use App\Contracts\Adapters\WhatsAppAdapterInterface;
 use App\Models\AuditLog;
+use App\Models\CaptureCountersignature;
 use App\Models\CaptureSelfie;
 use App\Models\CaptureSignOff;
 use App\Support\CaptureDeclarations;
@@ -107,7 +108,7 @@ it('shows the tenant a summary to review and records the signed, hashed version 
         ->assertCreated()
         ->assertHeader('Cache-Control', 'no-store, private')
         ->assertJsonPath('data.version', 1)
-        ->assertJsonPath('data.content_hash', $review['content_hash']);
+        ->assertJsonPath('data.content_hash', CaptureSignOff::query()->allOrganisations()->sole()->content_hash);
 
     $signOff = CaptureSignOff::query()->allOrganisations()->sole();
 
@@ -349,7 +350,42 @@ it('lets staff answer each reported problem and countersign the same hashed reco
         ->assertOk()
         ->assertHeader('Content-Type', 'application/pdf');
 
-    expect(AuditLog::query()->where('event', 'capture_countersigned')->count())->toBe(1);
+    $countersignature = CaptureCountersignature::query()->allOrganisations()->sole();
+
+    expect(AuditLog::query()->where('event', 'capture_countersigned')->count())
+        ->toBe(1)
+        ->and($signOff->fresh()->content_hash)
+        ->toBe($signOff->content_hash)
+        ->and($countersignature->content_hash)
+        ->toBe($signOff->content_hash)
+        ->and($countersignature->responses_hash)
+        ->not
+        ->toBe($signOff->content_hash)
+        ->and(($this->review)()['status'])
+        ->toBe('signed');
+});
+
+it('binds the tenant comment into the signed hash and shows a changed comment as a changed record', function (): void {
+    $reviewed = ($this->review)()['content_hash'];
+
+    ($this->sign)(['comment' => 'The geyser drips.'])->assertCreated();
+
+    $signOff = CaptureSignOff::query()->allOrganisations()->sole();
+    $expected = hash('sha256', json_encode(
+        $signOff->content,
+        JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR,
+    ));
+
+    expect($signOff->content['comment'])
+        ->toBe('The geyser drips.')
+        ->and($signOff->content_hash)
+        ->toBe($expected)
+        ->and($signOff->content_hash)
+        ->not->toBe($reviewed);
+
+    $signOff->forceFill(['comment' => 'Nothing to report.'])->save();
+
+    expect(($this->review)()['status'])->toBe('changed');
 });
 
 it('refuses to countersign a superseded sign-off or answer a problem that is not in it', function (): void {

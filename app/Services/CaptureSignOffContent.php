@@ -143,6 +143,21 @@ final class CaptureSignOffContent
         return $summary;
     }
 
+    /**
+     * The content as signed: with the tenant's comment inside it, so the hash covers the
+     * comment too. Left unchanged when there is no comment, so such records hash as before.
+     *
+     * @param array<string, mixed> $content
+     *
+     * @return array<string, mixed>
+     */
+    public function sealed(array $content, ?string $comment): array
+    {
+        $comment = $comment === null ? '' : trim($comment);
+
+        return $comment === '' ? $content : [...$content, 'comment' => $comment];
+    }
+
     /** @param array<string, mixed> $content */
     public function hash(array $content): string
     {
