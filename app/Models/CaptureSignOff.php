@@ -74,6 +74,35 @@ final class CaptureSignOff extends Model
         );
     }
 
+    /**
+     * Why staff should look at this record: the tenant wrote a comment, or reported problems.
+     * A signature records the tenant's own observations; it never means the landlord agrees.
+     *
+     * @return list<string>
+     */
+    public function attentionReasons(): array
+    {
+        $reasons = [];
+
+        if ($this->comment !== null && trim($this->comment) !== '') {
+            $reasons[] = 'The tenant added a comment.';
+        }
+
+        $problems = 0;
+
+        foreach ((array) ($this->content['rooms'] ?? []) as $room) {
+            $problems += count((array) ($room['issues'] ?? []));
+        }
+
+        if ($problems > 0) {
+            $reasons[] = $problems === 1
+                ? 'The tenant reported 1 problem.'
+                : "The tenant reported {$problems} problems.";
+        }
+
+        return $reasons;
+    }
+
     /** @return array<string, string> */
     protected function casts(): array
     {

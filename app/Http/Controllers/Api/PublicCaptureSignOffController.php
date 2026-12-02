@@ -13,6 +13,7 @@ use App\Services\CaptureLinkService;
 use App\Services\CaptureSignOffContent;
 use App\Services\CaptureSignOffCopy;
 use App\Services\CaptureSignOffService;
+use App\Services\CaptureSignOffStaffNotice;
 use App\Support\CaptureDeclarations;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ final class PublicCaptureSignOffController extends Controller
         private readonly CaptureSignOffService $signOffs,
         private readonly CaptureSignOffCopy $copies,
         private readonly CaptureSignOffContent $contents,
+        private readonly CaptureSignOffStaffNotice $staffNotice,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -98,6 +100,8 @@ final class PublicCaptureSignOffController extends Controller
         } catch (InvalidArgumentException $exception) {
             return $this->refuse($exception->getMessage());
         }
+
+        $this->staffNotice->send($signOff);
 
         return $this->private([
             'data' => [

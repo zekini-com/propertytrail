@@ -14,7 +14,7 @@ type Review = {
     rooms: Room[];
     signed: { version: number; reference: string; signed_at: string } | null;
 };
-type Step = 'room' | 'identity' | 'accuracy' | 'comment' | 'sign' | 'selfie' | 'unlock' | 'signed';
+type Step = 'room' | 'reported' | 'identity' | 'accuracy' | 'comment' | 'sign' | 'selfie' | 'unlock' | 'signed';
 
 type Props = {
     apiBase: string;
@@ -233,7 +233,7 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                 error={error}
                 actions={
                     <>
-                        <button type="button" className={PRIMARY} onClick={() => (last ? setStep('identity') : setRoomIndex(roomIndex + 1))}>
+                        <button type="button" className={PRIMARY} onClick={() => (last ? setStep('reported') : setRoomIndex(roomIndex + 1))}>
                             This is right
                         </button>
                         <button type="button" className={SECONDARY} onClick={onFix}>Something is wrong or missing</button>
@@ -256,6 +256,32 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
         );
     }
 
+    if (step === 'reported') {
+        const problems = review.rooms.reduce((total, entry) => total + entry.issues.length, 0);
+
+        return (
+            <Screen
+                progress="Before you sign"
+                error={error}
+                actions={
+                    <>
+                        <button type="button" className={PRIMARY} onClick={() => setStep('identity')}>Yes, everything is reported</button>
+                        <button type="button" className={SECONDARY} onClick={onFix}>No, I still need to report something</button>
+                        <button type="button" className={LINK} onClick={() => { setRoomIndex(Math.max(review.rooms.length - 1, 0)); setStep('room'); }}>Back</button>
+                    </>
+                }
+            >
+                <Request>Have you reported everything?</Request>
+                <p>
+                    {problems === 0
+                        ? 'You have not reported any damage, defects or things that do not work. That is fine if there are none.'
+                        : `You have reported ${problems} ${problems === 1 ? 'problem' : 'problems'}.`}
+                </p>
+                <p className="text-sm text-slate-500">Check floors, ceilings, windows, doors, taps, lights and cupboards. Problems that are not recorded now are harder to show later.</p>
+            </Screen>
+        );
+    }
+
     if (step === 'room' || step === 'identity' || step === 'accuracy') {
         const declaration = review.declarations.find((entry) => entry.key === (step === 'accuracy' ? 'accuracy' : 'identity'));
         const next: Step = step === 'accuracy' ? 'comment' : 'accuracy';
@@ -267,7 +293,7 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                 actions={
                     <>
                         <button type="button" className={PRIMARY} onClick={() => setStep(next)}>I confirm</button>
-                        <button type="button" className={LINK} onClick={step === 'accuracy' ? () => setStep('identity') : onBack}>Back</button>
+                        <button type="button" className={LINK} onClick={() => setStep(step === 'accuracy' ? 'identity' : 'reported')}>Back</button>
                     </>
                 }
             >
