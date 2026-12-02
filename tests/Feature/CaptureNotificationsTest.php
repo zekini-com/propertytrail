@@ -110,7 +110,23 @@ it('asks for notifications through a Push-hosted link and refuses photos until t
         ->assertJsonPath('data.notifications.status', 'pending')
         ->assertJsonPath('data.notifications.opt_in_url', 'https://push.test/o/CODE');
 
-    ($this->upload)()->assertConflict()->assertJsonPath('notifications_required', true);
+    // The first room is saved before reminders are asked for; a third room is refused until they are on.
+    ($this->upload)()->assertCreated();
+    ($this->tenant)()
+        ->post('/api/v1/capture/photos', [
+            'room_key' => 'kitchen',
+            'room_name' => 'Kitchen',
+            'file' => UploadedFile::fake()->image('kitchen.jpg', 10, 10),
+        ])
+        ->assertCreated();
+    ($this->tenant)()
+        ->post('/api/v1/capture/photos', [
+            'room_key' => 'lounge',
+            'room_name' => 'Lounge',
+            'file' => UploadedFile::fake()->image('lounge.jpg', 10, 10),
+        ])
+        ->assertConflict()
+        ->assertJsonPath('notifications_required', true);
 
     Http::assertSent(
         static fn(Request $request): bool => (

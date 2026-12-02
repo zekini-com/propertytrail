@@ -98,6 +98,7 @@ function CornerPicture() {
         <svg viewBox="0 0 100 80" className="h-24 text-slate-700 [@media(max-height:600px)]:hidden" aria-hidden="true">
             <rect x="4" y="4" width="92" height="72" fill="none" stroke="currentColor" strokeWidth="2" />
             <circle cx="14" cy="66" r="6" fill="currentColor" />
+            <text x="26" y="70" fontSize="9" fill="currentColor">You</text>
             <path d="M22 60 L80 18 M80 18 L66 20 M80 18 L74 31" fill="none" stroke="currentColor" strokeWidth="3" />
         </svg>
     );
@@ -577,7 +578,8 @@ export default function CapturePage({ apiBase, token }: Props) {
         );
     }
 
-    if (capture.notifications?.status === 'pending') {
+    // Reminders are asked for after the first room, once the tenant has seen what the photos involve.
+    if (capture.notifications?.status === 'pending' && flow.finished.length > 0) {
         if (notifyStep === 'whatsapp') {
             return (
                 <Screen
@@ -629,7 +631,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                 }
             >
                 <Request>Turn on notifications</Request>
-                <p>We remind you until every room is photographed. Keep this page open and come back here after.</p>
+                <p>Your first room is saved. We remind you until every room is photographed. Keep this page open and come back here after.</p>
                 <p className="text-sm text-slate-500">
                     On an iPhone, the next page shows you how to add it to your Home Screen first. Said no by mistake? Turn
                     notifications back on in your browser&apos;s settings.
@@ -661,7 +663,10 @@ export default function CapturePage({ apiBase, token }: Props) {
                 }
             >
                 <Request>Take a selfie</Request>
-                <p>It shows who took these photos. Only the property&apos;s staff can see it.</p>
+                <p>It shows who took these photos, so the record is trusted if there is ever a dispute.</p>
+                <p className="text-sm text-slate-500">
+                    Only the property&apos;s staff can see it. It is not on your copy of the record and it is not used for anything else.
+                </p>
             </Screen>
         );
     }
@@ -878,7 +883,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                 instruction={
                     flow.shot === 'closeup'
                         ? flow.issue?.kind === 'missing' ? 'Photograph where it should be.' : 'Take a close-up of the problem.'
-                        : flow.shot === 'extra' ? 'Photograph the ceiling, the floor or a close-up.' : `Corner ${flow.corner}: aim at the opposite corner.`
+                        : flow.shot === 'extra' ? 'Photograph the ceiling, the floor or a close-up.' : `Corner ${flow.corner}: aim at the opposite walls.`
                 }
                 onPhoto={(file) => void save(file)}
                 onCancel={() => go(flow.shot === 'closeup' ? { step: 'issue-photo' } : { step: 'corner', shot: 'corner' })}
@@ -997,6 +1002,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                 }
             >
                 <Request>Is anything broken, damaged or missing?</Request>
+                <p className="text-sm text-slate-500">Check the floors, ceilings, windows and taps too.</p>
             </Screen>
         );
     }
@@ -1118,8 +1124,9 @@ export default function CapturePage({ apiBase, token }: Props) {
                 </>
             }
         >
-            <Request>Stand in corner {flow.corner} and take a photo of the opposite corner.</Request>
+            <Request>Stand in corner {flow.corner} and photograph the opposite walls.</Request>
             <CornerPicture />
+            <p className="text-sm text-slate-500">You do not need to photograph the floor or the ceiling.</p>
         </Screen>
     );
 }

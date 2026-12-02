@@ -111,7 +111,7 @@ describe('guided capture', () => {
         expect((init.body as FormData).get('file')).toBeInstanceOf(File);
     });
 
-    it('asks for notifications before the selfie and offers WhatsApp reminders instead', async () => {
+    it('asks for notifications only after the first room, and offers WhatsApp reminders instead', async () => {
         const posts: [string, RequestInit][] = [];
         vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
             if (init?.method === 'POST') {
@@ -120,12 +120,17 @@ describe('guided capture', () => {
             }
 
             return new Response(JSON.stringify({
-                data: { ...capture, selfie_taken: false, notifications: { required: true, status: 'pending', opt_in_url: 'https://push.test/o/CODE' } },
+                data: {
+                    ...capture,
+                    selfie_taken: false,
+                    areas: [{ id: 9, name: 'Hall', photos: [{ id: 1 }] }],
+                    notifications: { required: true, status: 'pending', opt_in_url: 'https://push.test/o/CODE' },
+                },
             }), { status: 200 });
         }));
 
         render(<CapturePage apiBase="/api/v1" token="secret-token" />);
-        fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
         expect(screen.getByRole('heading', { name: 'Turn on notifications' })).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Turn on notifications' }).getAttribute('href')).toBe('https://push.test/o/CODE');
 

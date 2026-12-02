@@ -11,8 +11,8 @@ use App\Jobs\SendCaptureLinkJob;
 use App\Models\CaptureLink;
 use App\Models\Delivery;
 use App\Models\Lease;
-use App\Models\Organisation;
 use App\Repositories\LeaseRepository;
+use App\Services\CaptureLinkChannels;
 use App\Services\CaptureLinkService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
@@ -25,6 +25,7 @@ final class LeaseCaptureLinkController extends Controller
     public function __construct(
         private readonly LeaseRepository $leases,
         private readonly CaptureLinkService $links,
+        private readonly CaptureLinkChannels $channelsFor,
     ) {}
 
     public function show(int $lease): JsonResponse
@@ -68,7 +69,7 @@ final class LeaseCaptureLinkController extends Controller
             return $model;
         }
 
-        $channels = $this->channels($model, $request->validated('email'), $request->validated('phone'));
+        $channels = $this->channelsFor->for($model, $request->validated('email'), $request->validated('phone'));
 
         if ($channels === []) {
             return response()->json([
@@ -84,6 +85,11 @@ final class LeaseCaptureLinkController extends Controller
             . $issued['link']->expires_at->toDateString()
             . ').';
         $queued = [];
+
+        $issued['link']->forceFill([
+            'sent_email' => $channels[Delivery::CHANNEL_MAIL] ?? null,
+            'sent_phone' => $channels[Delivery::CHANNEL_WHATSAPP] ?? null,
+        ])->save();
 
         foreach ($channels as $channel => $recipient) {
             try {
@@ -111,25 +117,6 @@ final class LeaseCaptureLinkController extends Controller
         }
 
         return response()->json(['data' => ['revoked' => $this->links->revoke($model, $this->userId())]]);
-    }
-
-    /** @return array<string, string> channel => recipient */
-    private function channels(Lease $lease, mixed $email, mixed $phone): array
-    {
-        $channels = [];
-
-        if (is_string($email) && $email !== '') {
-            $channels[Delivery::CHANNEL_MAIL] = $email;
-        }
-
-        $whatsApp =
-            (Organisation::query()->find($lease->organisation_id)?->settings['delivery']['whatsapp'] ?? false) === true;
-
-        if (is_string($phone) && $phone !== '' && $whatsApp) {
-            $channels[Delivery::CHANNEL_WHATSAPP] = $phone;
-        }
-
-        return $channels;
     }
 
     /** @return array{phase: string, expires_at: string, last_used_at: ?string} */

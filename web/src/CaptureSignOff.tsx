@@ -11,6 +11,10 @@ type Review = {
     declaration_version: string;
     declarations: { key: string; text: string }[];
     tenant_name: string;
+    /** The address staff sent the link to, to prefill the copy. */
+    email: string | null;
+    /** The number the link went to, masked, when WhatsApp can carry the copy. */
+    whatsapp_to: string | null;
     rooms: Room[];
     signed: { version: number; reference: string; signed_at: string } | null;
 };
@@ -58,6 +62,7 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
     const [asking, setAsking] = useState(false);
     const [address, setAddress] = useState('');
     const [sentTo, setSentTo] = useState<string | null>(null);
+    const [whatsAppSent, setWhatsAppSent] = useState(false);
 
     const headers = useCallback(
         (current: string | null): Record<string, string> => ({
@@ -81,6 +86,7 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
             setError(null);
             setReview(payload.data);
             setSignerName((current) => (current === '' ? payload.data!.tenant_name : current));
+            setAddress((current) => (current === '' ? (payload.data!.email ?? '') : current));
             setStep(payload.data.status === 'signed' ? 'signed' : 'room');
             setRoomIndex(0);
         } catch {
@@ -177,6 +183,31 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
         }
     }
 
+    async function whatsAppCopy(): Promise<void> {
+        setBusy(true);
+        setError(null);
+
+        try {
+            const response = await fetch(`${apiBase}/capture/sign-off/whatsapp`, {
+                method: 'POST',
+                credentials: 'omit',
+                headers: headers(unlock),
+            });
+            const payload = (await response.json().catch(() => null)) as { message?: string } | null;
+
+            if (!response.ok) {
+                setError(payload?.message ?? 'We could not send the WhatsApp message. Try email instead.');
+                return;
+            }
+
+            setWhatsAppSent(true);
+        } catch {
+            setError('We could not send the WhatsApp message. Check your connection and try again.');
+        } finally {
+            setBusy(false);
+        }
+    }
+
     if (review === null) {
         return (
             <Screen progress="Sign off" error={error} actions={<button type="button" className={LINK} onClick={onBack}>Back</button>}>
@@ -201,11 +232,17 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                                 {sentTo === null ? 'Email me a copy' : 'Email it to another address'}
                             </button>
                         )}
+                        {Boolean(review.whatsapp_to) && !whatsAppSent && (
+                            <button type="button" className={SECONDARY} disabled={busy} onClick={() => void whatsAppCopy()}>
+                                WhatsApp me a copy ({review.whatsapp_to})
+                            </button>
+                        )}
                         <button type="button" className={LINK} onClick={onBack}>Back</button>
                     </>
                 }
             >
                 <Request>Signed. Thank you.</Request>
+                {whatsAppSent && <p role="status" className="text-sm text-green-700">Sent on WhatsApp to {review.whatsapp_to}.</p>}
                 <p>Reference {review.signed.reference}</p>
                 <p className="text-sm text-slate-500">Signed {new Date(review.signed.signed_at).toLocaleString()}.</p>
                 {sentTo !== null && <p role="status" className="text-sm text-green-700">Sent to {sentTo}.</p>}

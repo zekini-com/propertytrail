@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 use App\Contracts\Adapters\MailAdapterInterface;
 use App\Contracts\Adapters\StorageAdapterInterface;
+use App\Contracts\Adapters\WhatsAppAdapterInterface;
 use App\Models\AuditLog;
 use App\Models\CaptureSelfie;
 use App\Models\CaptureSignOff;
 use App\Support\CaptureDeclarations;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\URL;
 use Tests\Support\FakeStorageAdapter;
 
 use function Pest\Laravel\actingAs;
@@ -145,6 +148,53 @@ it('emails the tenant their signed copy as a PDF attachment', function (): void 
             && str_starts_with(base64_decode($payload['attachments'][0]['content']), '%PDF'),
         )
         ->once();
+});
+
+it('prefills the email staff entered and offers the copy on WhatsApp to the number the link went to', function (): void {
+    Bus::fake();
+    $this->organisation->forceFill(['settings' => ['delivery' => ['whatsapp' => true]]])->save();
+    $whatsApp = Mockery::spy(WhatsAppAdapterInterface::class);
+    app()->instance(WhatsAppAdapterInterface::class, $whatsApp);
+
+    $url = ($this->staff)()
+        ->postJson('/api/v1/leases/' . $this->lease['id'] . '/capture-link/send', [
+            'phase' => 'incoming',
+            'email' => 'thandi@example.com',
+            'phone' => '+27764861545',
+        ])
+        ->assertCreated()
+        ->json('data.url');
+    $this->token = (string) parse_url((string) $url, PHP_URL_FRAGMENT);
+
+    ($this->tenant)()->postJson('/api/v1/capture/sign-off/whatsapp')->assertNotFound();
+
+    ($this->sign)()->assertCreated();
+
+    $review = ($this->review)();
+    expect($review['email'])->toBe('thandi@example.com')->and($review['whatsapp_to'])->toBe('•••• 1545');
+
+    ($this->tenant)()->postJson('/api/v1/capture/sign-off/whatsapp')->assertOk()->assertJsonPath('data.sent', true);
+
+    $whatsApp
+        ->shouldHaveReceived('sendMessage')
+        ->withArgs(
+            fn(string $key, string $to, string $message): bool => $to === '+27764861545'
+            && str_contains($message, '/capture/sign-off/shared/'),
+        )
+        ->once();
+
+    $signed = CaptureSignOff::query()->allOrganisations()->sole();
+    $shared = URL::temporarySignedRoute('capture.sign-off.shared-copy', now()->addDay(), ['signOff' => $signed->id]);
+
+    $this->getJson($shared)->assertOk()->assertHeader('Content-Type', 'application/pdf');
+    $this->getJson('/api/v1/capture/sign-off/shared/' . $signed->id)->assertForbidden();
+});
+
+it('does not offer WhatsApp when no number was sent or the organisation has it off', function (): void {
+    ($this->sign)()->assertCreated();
+
+    expect(($this->review)()['whatsapp_to'])->toBeNull();
+    ($this->tenant)()->postJson('/api/v1/capture/sign-off/whatsapp')->assertUnprocessable();
 });
 
 it('emails staff the signed PDF and says what needs their attention', function (): void {

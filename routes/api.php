@@ -39,6 +39,7 @@ use App\Http\Controllers\Api\PublicCapturePasskeyController;
 use App\Http\Controllers\Api\PublicCaptureSelfieController;
 use App\Http\Controllers\Api\PublicCaptureSharedPhotoController;
 use App\Http\Controllers\Api\PublicCaptureSignOffController;
+use App\Http\Controllers\Api\PublicCaptureSignOffShareController;
 use App\Http\Controllers\Api\PublicSigningController;
 use App\Http\Controllers\Api\RoomReorganiseController;
 use App\Http\Controllers\Api\SiteController;
@@ -71,6 +72,13 @@ Route::middleware('throttle:120,1,capture')->group(function (): void {
     Route::post('capture/sign-off', [PublicCaptureSignOffController::class, 'store']);
     Route::get('capture/sign-off/copy', [PublicCaptureSignOffController::class, 'copy']);
     Route::post('capture/sign-off/email', [PublicCaptureSignOffController::class, 'email'])->middleware('throttle:5,1');
+    Route::post('capture/sign-off/whatsapp', [PublicCaptureSignOffShareController::class, 'whatsApp'])->middleware(
+        'throttle:5,1',
+    );
+    Route::get('capture/sign-off/shared/{signOff}', [PublicCaptureSignOffShareController::class, 'sharedCopy'])
+        ->whereNumber('signOff')
+        ->middleware('signed')
+        ->name('capture.sign-off.shared-copy');
     Route::get('capture/history', [PublicCaptureHistoryController::class, 'index']);
     Route::get('capture/shared-photos/{shared}', [PublicCaptureSharedPhotoController::class, 'photo'])->whereNumber(
         'shared',

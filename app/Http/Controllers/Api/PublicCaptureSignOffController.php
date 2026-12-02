@@ -54,6 +54,8 @@ final class PublicCaptureSignOffController extends Controller
                 'declaration_version' => CaptureDeclarations::VERSION,
                 'declarations' => CaptureDeclarations::for($content['tenant_name']),
                 'tenant_name' => $content['tenant_name'],
+                'email' => $link->sent_email,
+                'whatsapp_to' => $link->canWhatsApp() ? $link->maskedPhone() : null,
                 'rooms' => $this->contents->summary($content['rooms']),
                 'signed' => $latest === null
                     ? null
