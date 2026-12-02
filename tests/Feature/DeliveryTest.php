@@ -180,3 +180,30 @@ it('retries a failing send, then marks it failed and audits it, without undoing 
         ->assertOk()
         ->assertJsonPath('data.0.status', 'failed');
 });
+
+it('fails a delivery whose job was lost from the queue and leaves recent and sent ones alone', function (): void {
+    $make = fn(string $status, string $key) => Delivery::query()->create([
+        'organisation_id' => $this->organisation->id,
+        'inspection_id' => $this->inspection->id,
+        'party' => 'tenant',
+        'kind' => Delivery::KIND_SIGNING_LINK,
+        'channel' => Delivery::CHANNEL_MAIL,
+        'recipient' => 'tom@example.com',
+        'idempotency_key' => $key,
+        'status' => $status,
+    ]);
+    $lost = $make(Delivery::STATUS_PENDING, 'lost');
+    $recent = $make(Delivery::STATUS_PENDING, 'recent');
+    $sent = $make(Delivery::STATUS_SENT, 'sent');
+    Delivery::query()->allOrganisations()->whereKey([$lost->id, $sent->id])->update(['created_at' => now()->subHour()]);
+
+    expect(app(\App\Services\DeliveryService::class)->failLostPending())->toBe(1);
+
+    expect($lost->refresh()->status)
+        ->toBe('failed')
+        ->and($recent->refresh()->status)
+        ->toBe('pending')
+        ->and($sent->refresh()->status)
+        ->toBe('sent');
+    expect(AuditLog::query()->where('event', 'delivery_failed')->count())->toBe(1);
+});

@@ -2,6 +2,7 @@
 
 use App\Models\AuthEvent;
 use App\Services\Billing\EntitlementService;
+use App\Services\DeliveryService;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
@@ -13,6 +14,11 @@ Artisan::command('inspire', function () {
 Schedule::call(fn() => app(EntitlementService::class)->flushOutbox())
     ->name('fleet-accounting-flush-billing-outbox')
     ->everyFiveMinutes()
+    ->withoutOverlapping();
+
+Schedule::call(fn() => app(DeliveryService::class)->failLostPending())
+    ->name('fail-lost-pending-deliveries')
+    ->everyFifteenMinutes()
     ->withoutOverlapping();
 
 Schedule::command('model:prune', ['--model' => [AuthEvent::class]])->daily();
