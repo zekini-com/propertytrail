@@ -144,6 +144,29 @@ describe('guided capture', () => {
         expect(JSON.parse(init.body as string)).toEqual({ phone: '+27821234567' });
     });
 
+    it('offers only WhatsApp reminders on iPhone Safari outside the Home Screen app', async () => {
+        vi.stubGlobal('navigator', {
+            ...navigator,
+            userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Safari/604.1',
+            standalone: false,
+        });
+        vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({
+            data: {
+                ...capture,
+                selfie_taken: false,
+                areas: [{ id: 9, name: 'Hall', photos: [{ id: 1 }] }],
+                notifications: { required: true, status: 'pending', opt_in_url: 'https://push.test/o/CODE' },
+            },
+        }), { status: 200 })));
+
+        render(<CapturePage apiBase="/api/v1" token="secret-token" />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+
+        expect(screen.getByRole('heading', { name: 'Your WhatsApp number' })).toBeTruthy();
+        expect(screen.queryByRole('link', { name: 'Turn on notifications' })).toBeNull();
+        expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+    });
+
     it('walks from a named room through its corners and uploads them with the new room details', async () => {
         const uploads: FormData[] = [];
         vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) => {
