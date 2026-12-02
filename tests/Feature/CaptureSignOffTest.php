@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Adapters\MailAdapterInterface;
 use App\Contracts\Adapters\StorageAdapterInterface;
 use App\Models\AuditLog;
 use App\Models\CaptureSelfie;
@@ -120,6 +121,29 @@ it('shows the tenant a summary to review and records the signed, hashed version 
         ->toBe('signed');
 
     ($this->sign)()->assertUnprocessable()->assertJsonPath('message', 'You have already signed this record.');
+});
+
+it('emails the tenant their signed copy as a PDF attachment', function (): void {
+    $mail = Mockery::mock(MailAdapterInterface::class);
+    $mail
+        ->shouldReceive('send')
+        ->once()
+        ->withArgs(
+            fn(array $payload): bool => $payload['to'] === 'thandi@example.com'
+            && $payload['attachments'][0]['content_type'] === 'application/pdf'
+            && str_starts_with(base64_decode($payload['attachments'][0]['content']), '%PDF'),
+        );
+    app()->instance(MailAdapterInterface::class, $mail);
+
+    ($this->tenant)()->postJson('/api/v1/capture/sign-off/email', ['email' => 'thandi@example.com'])->assertNotFound();
+
+    ($this->sign)()->assertCreated();
+
+    ($this->tenant)()->postJson('/api/v1/capture/sign-off/email', ['email' => 'nope'])->assertUnprocessable();
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/sign-off/email', ['email' => 'thandi@example.com'])
+        ->assertOk()
+        ->assertJsonPath('data.sent', true);
 });
 
 it('leaves a room the tenant never captured out of the summary', function (): void {
