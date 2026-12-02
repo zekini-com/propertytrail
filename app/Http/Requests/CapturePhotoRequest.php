@@ -4,10 +4,28 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Log;
 
 final class CapturePhotoRequest extends FormRequest
 {
+    /** Records why a phone's photo was refused: the failed fields and the file's type and size, never its content. */
+    protected function failedValidation(Validator $validator): void
+    {
+        $file = $this->file('file');
+
+        Log::warning('Capture photo refused.', [
+            'errors' => $validator->errors()->toArray(),
+            'file_mime' => $file?->getMimeType(),
+            'file_client_mime' => $file?->getClientMimeType(),
+            'file_size' => $file?->getSize(),
+            'file_error' => $file?->getError(),
+        ]);
+
+        parent::failedValidation($validator);
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {
