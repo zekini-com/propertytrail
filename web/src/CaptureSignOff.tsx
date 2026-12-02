@@ -147,21 +147,32 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
     }
 
     async function download(): Promise<void> {
+        // Opened before the fetch, while the tap still counts, so iPhone Safari shows the PDF in its own tab and this page stays put.
+        const tab = window.open('', '_blank');
+
         try {
             const response = await fetch(`${apiBase}/capture/sign-off/copy`, { credentials: 'omit', headers: headers(unlock) });
 
             if (!response.ok) {
+                tab?.close();
                 setError('Your copy could not be downloaded. Try again.');
                 return;
             }
 
             const url = URL.createObjectURL(await response.blob());
-            const anchor = document.createElement('a');
-            anchor.href = url;
-            anchor.download = `${review?.signed?.reference ?? 'sign-off'}.pdf`;
-            anchor.click();
-            URL.revokeObjectURL(url);
+
+            if (tab !== null) {
+                tab.location.href = url;
+            } else {
+                const anchor = document.createElement('a');
+                anchor.href = url;
+                anchor.download = `${review?.signed?.reference ?? 'sign-off'}.pdf`;
+                anchor.click();
+            }
+
+            window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
         } catch {
+            tab?.close();
             setError('Your copy could not be downloaded. Check your connection.');
         }
     }
