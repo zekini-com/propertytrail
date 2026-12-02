@@ -1,9 +1,10 @@
 import { Button } from '@zekini/ui';
 import { useEffect, useRef, useState } from 'react';
+import LeaseCountersign, { type SignOffIssue } from './LeaseCountersign';
 
 type Status = { phase: string; expires_at: string; last_used_at: string | null; photo_count?: number; url?: string; queued?: string[] };
 type Selfie = { id: number; phase: string; taken_at: string };
-type SignOff = { id: number; phase: string; version: number; reference: string; signer_name: string; signed_at: string; comment: string | null; attention: string[]; superseded: boolean };
+type SignOff = { id: number; phase: string; version: number; reference: string; signer_name: string; signed_at: string; comment: string | null; attention: string[]; superseded: boolean; issues: SignOffIssue[]; countersigned_at: string | null; countersigned_by: string | null };
 type Passkey = { phase: string; registered_at: string | null; last_used_at: string | null };
 
 type Props = {
@@ -224,6 +225,15 @@ export default function LeaseCaptureLink({ url, leaseReference, headers }: Props
                                 <p className="text-sm text-amber-700">Needs attention: {signOff.attention.join(' ')} Signed by the tenant for their own observations; not agreed by the landlord.</p>
                             )}
                             {signOff.comment !== null && <p className="text-sm">Tenant comment: {signOff.comment}</p>}
+                            <LeaseCountersign
+                                signOffUrl={`${signOffsUrl}/${signOff.id}`}
+                                issues={signOff.issues}
+                                countersignedAt={signOff.countersigned_at}
+                                countersignedBy={signOff.countersigned_by}
+                                superseded={signOff.superseded}
+                                headers={headers}
+                                onChange={(landlord) => setSignOffs((current) => current.map((held) => (held.id === signOff.id ? { ...held, ...landlord } : held)))}
+                            />
                         </div>
                     ))}
                 </div>

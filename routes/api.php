@@ -233,6 +233,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
             LeaseCaptureSignOffController::class,
             'copy',
         ])->whereNumber(['lease', 'signOff']);
+        Route::put('leases/{lease}/capture-sign-offs/{signOff}/issues/{issue}', [
+            LeaseCaptureSignOffController::class,
+            'respond',
+        ])->whereNumber(['lease', 'signOff'])->where('issue', '[0-9]+:[0-9]+');
+        Route::post('leases/{lease}/capture-sign-offs/{signOff}/countersign', [
+            LeaseCaptureSignOffController::class,
+            'countersign',
+        ])->whereNumber(['lease', 'signOff']);
         Route::get('leases/{lease}/capture-passkeys', [LeaseCapturePasskeyController::class, 'index'])->whereNumber(
             'lease',
         );
