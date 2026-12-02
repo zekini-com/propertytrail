@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Contracts\Adapters\MailAdapterInterface;
 use App\Http\Controllers\Api\Concerns\AnswersCaptureRequests;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CaptureSignOffRequest;
@@ -18,6 +19,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 /** The tenant reviews what they captured, declares it is them and it is accurate, and signs. */
 final class PublicCaptureSignOffController extends Controller
@@ -123,5 +125,42 @@ final class PublicCaptureSignOffController extends Controller
         }
 
         return $this->copies->download($latest);
+    }
+
+    /** Emails the tenant their own copy, to an address they type. */
+    public function email(Request $request, MailAdapterInterface $mail): JsonResponse
+    {
+        $link = $this->unlockedLink($request, $this->links);
+
+        if (!$link instanceof CaptureLink) {
+            return $link;
+        }
+
+        $address = $request->validate(['email' => ['required', 'email:rfc', 'max:190']])['email'];
+        $latest = $this->signOffs->latest($link->lease_id, $link->phase);
+
+        if ($latest === null) {
+            return response()->json(['message' => 'Nothing has been signed yet.'], Response::HTTP_NOT_FOUND);
+        }
+
+        try {
+            $mail->send([
+                'idempotency_key' => 'signoff-copy-' . $latest->id . '-' . sha1(strtolower($address)),
+                'to' => $address,
+                'subject' => 'Your signed record ' . $latest->reference(),
+                'text' => 'Your signed record is attached. Reference ' . $latest->reference() . '.',
+                'attachments' => [[
+                    'filename' => $latest->reference() . '.pdf',
+                    'content_type' => 'application/pdf',
+                    'content' => base64_encode($this->copies->render($latest)),
+                ]],
+            ]);
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return $this->refuse('We could not send the email. Check the address and try again.');
+        }
+
+        return $this->private(['data' => ['sent' => true]]);
     }
 }

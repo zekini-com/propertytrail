@@ -55,6 +55,9 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
     const [selfie, setSelfie] = useState<File | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
+    const [asking, setAsking] = useState(false);
+    const [address, setAddress] = useState('');
+    const [sentTo, setSentTo] = useState<string | null>(null);
 
     const headers = useCallback(
         (current: string | null): Record<string, string> => ({
@@ -146,34 +149,30 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
         }
     }
 
-    async function download(): Promise<void> {
-        // Opened before the fetch, while the tap still counts, so iPhone Safari shows the PDF in its own tab and this page stays put.
-        const tab = window.open('', '_blank');
+    async function emailCopy(): Promise<void> {
+        setBusy(true);
+        setError(null);
 
         try {
-            const response = await fetch(`${apiBase}/capture/sign-off/copy`, { credentials: 'omit', headers: headers(unlock) });
+            const response = await fetch(`${apiBase}/capture/sign-off/email`, {
+                method: 'POST',
+                credentials: 'omit',
+                headers: { ...headers(unlock), 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email: address.trim() }),
+            });
+            const payload = (await response.json().catch(() => null)) as { message?: string } | null;
 
             if (!response.ok) {
-                tab?.close();
-                setError('Your copy could not be downloaded. Try again.');
+                setError(payload?.message ?? 'We could not send the email. Check the address and try again.');
                 return;
             }
 
-            const url = URL.createObjectURL(await response.blob());
-
-            if (tab !== null) {
-                tab.location.href = url;
-            } else {
-                const anchor = document.createElement('a');
-                anchor.href = url;
-                anchor.download = `${review?.signed?.reference ?? 'sign-off'}.pdf`;
-                anchor.click();
-            }
-
-            window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+            setSentTo(address.trim());
+            setAsking(false);
         } catch {
-            tab?.close();
-            setError('Your copy could not be downloaded. Check your connection.');
+            setError('We could not send the email. Check your connection and try again.');
+        } finally {
+            setBusy(false);
         }
     }
 
@@ -192,7 +191,15 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                 error={error}
                 actions={
                     <>
-                        <button type="button" className={PRIMARY} onClick={() => void download()}>Download your copy</button>
+                        {asking ? (
+                            <button type="button" className={PRIMARY} disabled={busy || address.trim() === ''} onClick={() => void emailCopy()}>
+                                {busy ? 'Sending…' : 'Send my copy'}
+                            </button>
+                        ) : (
+                            <button type="button" className={sentTo === null ? PRIMARY : SECONDARY} onClick={() => setAsking(true)}>
+                                {sentTo === null ? 'Email me a copy' : 'Email it to another address'}
+                            </button>
+                        )}
                         <button type="button" className={LINK} onClick={onBack}>Back</button>
                     </>
                 }
@@ -200,6 +207,17 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                 <Request>Signed. Thank you.</Request>
                 <p>Reference {review.signed.reference}</p>
                 <p className="text-sm text-slate-500">Signed {new Date(review.signed.signed_at).toLocaleString()}.</p>
+                {sentTo !== null && <p role="status" className="text-sm text-green-700">Sent to {sentTo}.</p>}
+                {asking && (
+                    <input
+                        type="email"
+                        autoComplete="email"
+                        aria-label="Your email address"
+                        className="w-full rounded border border-slate-300 p-2"
+                        value={address}
+                        onChange={(event) => setAddress(event.target.value)}
+                    />
+                )}
             </Screen>
         );
     }

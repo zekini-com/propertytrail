@@ -50,13 +50,25 @@ describe('tenant sign-off', () => {
         expect(onFix).toHaveBeenCalled();
     });
 
-    it('offers the copy once the current record is signed', async () => {
+    it('emails the copy to the address the tenant types instead of downloading it', async () => {
         const signed = { version: 1, reference: 'SO-7-incoming-v1-aaaaaaaa', signed_at: '2026-11-27T08:00:00Z' };
-        vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(review('signed', signed)), { status: 200 })));
+        const fetcher = vi
+            .fn()
+            .mockResolvedValueOnce(new Response(JSON.stringify(review('signed', signed)), { status: 200 }))
+            .mockResolvedValueOnce(new Response(JSON.stringify({ data: { sent: true } }), { status: 200 }));
+        vi.stubGlobal('fetch', fetcher);
         render(<CaptureSignOff {...props} />);
 
         expect(await screen.findByText('Signed. Thank you.')).toBeTruthy();
         expect(screen.getByText('Reference SO-7-incoming-v1-aaaaaaaa')).toBeTruthy();
-        expect(screen.getByText('Download your copy')).toBeTruthy();
+        expect(screen.queryByText('Download your copy')).toBeNull();
+
+        fireEvent.click(screen.getByText('Email me a copy'));
+        fireEvent.change(screen.getByLabelText('Your email address'), { target: { value: 'thandi@example.com' } });
+        fireEvent.click(screen.getByText('Send my copy'));
+
+        expect(await screen.findByText('Sent to thandi@example.com.')).toBeTruthy();
+        expect(fetcher.mock.calls[1][0]).toBe('/api/v1/capture/sign-off/email');
+        expect(JSON.parse((fetcher.mock.calls[1][1] as RequestInit).body as string)).toEqual({ email: 'thandi@example.com' });
     });
 });

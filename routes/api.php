@@ -70,6 +70,7 @@ Route::middleware('throttle:120,1,capture')->group(function (): void {
     Route::get('capture/sign-off', [PublicCaptureSignOffController::class, 'show']);
     Route::post('capture/sign-off', [PublicCaptureSignOffController::class, 'store']);
     Route::get('capture/sign-off/copy', [PublicCaptureSignOffController::class, 'copy']);
+    Route::post('capture/sign-off/email', [PublicCaptureSignOffController::class, 'email'])->middleware('throttle:5,1');
     Route::get('capture/history', [PublicCaptureHistoryController::class, 'index']);
     Route::get('capture/shared-photos/{shared}', [PublicCaptureSharedPhotoController::class, 'photo'])->whereNumber(
         'shared',
