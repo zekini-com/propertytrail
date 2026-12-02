@@ -27,6 +27,8 @@ export default function LeaseCaptureLink({ url, leaseReference, headers }: Props
     const [shown, setShown] = useState<Record<number, string>>({});
     const [passkeys, setPasskeys] = useState<Passkey[]>([]);
     const [signOffs, setSignOffs] = useState<SignOff[]>([]);
+    // The signed record open in the full-screen staff review.
+    const [reviewing, setReviewing] = useState<number | null>(null);
     const signOffsUrl = url.replace(/capture-link$/, 'capture-sign-offs');
     const selfiesUrl = url.replace(/capture-link$/, 'capture-selfies');
     const passkeysUrl = url.replace(/capture-link$/, 'capture-passkeys');
@@ -216,7 +218,40 @@ export default function LeaseCaptureLink({ url, leaseReference, headers }: Props
                 <div className="space-y-1">
                     <p>Signed records</p>
                     {signOffs.map((signOff) => (
-                        <div key={signOff.id} className="rounded-2xl bg-slate-100 p-3 font-sans">
+                        <div key={signOff.id} className="flex flex-wrap items-center gap-2">
+                            <span>
+                                {signOff.phase} v{signOff.version}, signed by {signOff.signer_name}, {new Date(signOff.signed_at).toLocaleString()}
+                                {signOff.superseded ? ' (replaced)' : signOff.countersigned_at !== null ? ' · countersigned' : ''}
+                            </span>
+                            {signOff.attention.length + signOff.issues.filter((issue) => issue.response === null).length > 0 && signOff.countersigned_at === null && !signOff.superseded && (
+                                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">Needs attention</span>
+                            )}
+                            <button type="button" className="underline" onClick={() => setReviewing(signOff.id)}>
+                                {signOff.countersigned_at === null && !signOff.superseded ? 'Review & countersign' : 'View record'}
+                            </button>
+                        </div>
+                    ))}
+                </div>
+            )}
+            {signOffs
+                .filter((signOff) => signOff.id === reviewing)
+                .map((signOff) => (
+                    <div key={signOff.id} role="dialog" aria-modal="true" aria-label="Signed record" className="fixed inset-0 z-50 overflow-y-auto bg-slate-100 font-sans">
+                        <div className="sticky top-0 z-10 border-b border-slate-800 bg-slate-900 text-white shadow-md">
+                            <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+                                <div className="flex items-center gap-3">
+                                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 font-bold">PT</div>
+                                    <div>
+                                        <p className="text-sm font-semibold">Staff &amp; countersignature</p>
+                                        <p className="text-[11px] text-slate-400">{leaseReference}</p>
+                                    </div>
+                                </div>
+                                <button type="button" className="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-semibold hover:bg-slate-700" onClick={() => setReviewing(null)}>
+                                    Close
+                                </button>
+                            </div>
+                        </div>
+                        <div className="mx-auto max-w-7xl px-4 py-6">
                             <LeaseCountersign
                                 signOffUrl={`${signOffsUrl}/${signOff.id}`}
                                 phase={`${signOff.phase} v${signOff.version}`}
@@ -237,9 +272,8 @@ export default function LeaseCaptureLink({ url, leaseReference, headers }: Props
                                 onChange={(landlord) => setSignOffs((current) => current.map((held) => (held.id === signOff.id ? { ...held, ...landlord } : held)))}
                             />
                         </div>
-                    ))}
-                </div>
-            )}
+                    </div>
+                ))}
             {passkeys.map((passkey) => (
                 <p key={passkey.phase}>
                     The tenant locked the {passkey.phase} link to their phone&apos;s unlock.{' '}

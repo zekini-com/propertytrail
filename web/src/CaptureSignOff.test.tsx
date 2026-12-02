@@ -61,8 +61,7 @@ describe('tenant sign-off', () => {
         render(<CaptureSignOff {...props} />);
 
         await screen.findByText('Hall');
-        expect(screen.getByText('Water meter: 00123')).toBeTruthy();
-        expect(screen.getByText('Keys: 2')).toBeTruthy();
+        expect(screen.getByText('Water 00123 · 2 keys')).toBeTruthy();
         expect(screen.getByText('Kettle: 0 of 1')).toBeTruthy();
         expect(screen.getByText('You have flagged 1 item.')).toBeTruthy();
     });
