@@ -30,9 +30,11 @@ use App\Http\Controllers\Api\OrganisationController;
 use App\Http\Controllers\Api\PilotEnquiryController;
 use App\Http\Controllers\Api\PropertyAssignmentController;
 use App\Http\Controllers\Api\PropertyController;
+use App\Http\Controllers\Api\PropertyInventoryItemController;
 use App\Http\Controllers\Api\PropertyRegisterLinkController;
 use App\Http\Controllers\Api\PublicCaptureController;
 use App\Http\Controllers\Api\PublicCaptureHistoryController;
+use App\Http\Controllers\Api\PublicCaptureInventoryChecklistController;
 use App\Http\Controllers\Api\PublicCaptureLayoutController;
 use App\Http\Controllers\Api\PublicCaptureNoteController;
 use App\Http\Controllers\Api\PublicCaptureNotificationController;
@@ -64,6 +66,8 @@ Route::middleware('throttle:120,1,capture')->group(function (): void {
     Route::post('capture/notes', [PublicCaptureNoteController::class, 'store']);
     Route::get('capture/records', [PublicCaptureRecordItemController::class, 'index']);
     Route::post('capture/records', [PublicCaptureRecordItemController::class, 'store']);
+    Route::get('capture/inventory-checklist', [PublicCaptureInventoryChecklistController::class, 'show']);
+    Route::post('capture/inventory-checklist', [PublicCaptureInventoryChecklistController::class, 'store']);
     Route::get('capture/layout', [PublicCaptureLayoutController::class, 'show']);
     Route::put('capture/layout/rooms/{room}', [PublicCaptureLayoutController::class, 'update'])->whereNumber('room');
     Route::post('capture/selfie', [PublicCaptureSelfieController::class, 'store']);
@@ -137,6 +141,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
     Route::middleware('property.access:view')->group(function (): void {
         Route::get('properties/{property}/rooms', [AreaRoomController::class, 'index']);
+        Route::get('properties/{property}/inventory-items', [PropertyInventoryItemController::class, 'index']);
         Route::get('properties/{property}/leases', [LeaseController::class, 'index']);
         Route::get('properties/{property}/lease-photos', [LeasePhotoController::class, 'index']);
         Route::get('evidence/{evidence}', [EvidenceController::class, 'show'])->whereNumber('evidence');
@@ -273,6 +278,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::middleware('property.access:update')->group(function (): void {
         Route::post('properties/{property}/register-link', [PropertyRegisterLinkController::class, 'store']);
         Route::post('properties/{property}/rooms', [AreaRoomController::class, 'store']);
+        Route::post('properties/{property}/inventory-items', [PropertyInventoryItemController::class, 'store']);
+        Route::delete('properties/{property}/inventory-items/{item}', [
+            PropertyInventoryItemController::class,
+            'destroy',
+        ])->whereNumber('item');
         Route::post('properties/{property}/leases', [LeaseController::class, 'store']);
         Route::put('rooms/{room}', [AreaRoomController::class, 'update']);
         Route::put('leases/{lease}/areas', [LeaseAreaController::class, 'update'])->whereNumber('lease');

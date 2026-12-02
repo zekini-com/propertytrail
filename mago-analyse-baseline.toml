@@ -349,6 +349,30 @@ message = 'Ambiguous property access: $name on class `App\Models\Property`.'
 count = 1
 
 [[issues]]
+file = "app/Http/Controllers/Api/PublicCaptureInventoryChecklistController.php"
+code = "invalid-iterator"
+message = "The expression provided to `foreach` is not iterable. It resolved to type `mixed`, which is not iterable."
+count = 1
+
+[[issues]]
+file = "app/Http/Controllers/Api/PublicCaptureInventoryChecklistController.php"
+code = "less-specific-nested-argument-type"
+message = '''Argument type mismatch for argument #3 of `App\Services\CaptureInventoryChecklistService::save`: expected `array<int, array{'note'?: null|string, 'status': string}>`, but provided type `array<int, array{'note': mixed, 'status': mixed}>` is less specific.'''
+count = 1
+
+[[issues]]
+file = "app/Http/Controllers/Api/PublicCaptureInventoryChecklistController.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 2
+
+[[issues]]
+file = "app/Http/Controllers/Api/PublicCaptureInventoryChecklistController.php"
+code = "mixed-assignment"
+message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
+count = 1
+
+[[issues]]
 file = "app/Http/Controllers/Api/PublicCaptureSignOffController.php"
 code = "impossible-nonnull-entry-check"
 message = "Impossible `isset` check on key `'records'` accessed on `array{'lease_id': int, 'phase': string, 'property_name': string, 'rooms': list<array{'condition': null|string, 'id': int, 'issues': list<array{'kind': string, 'note': string, 'photos': list<string>}>, 'name': string, 'photos': list<string>}>, 'tenant_name': string}`."
@@ -979,6 +1003,12 @@ message = "Invalid left operand: type `mixed` cannot be reliably used in string 
 count = 1
 
 [[issues]]
+file = "app/Services/CaptureInventoryChecklistService.php"
+code = "less-specific-return-statement"
+message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\PropertyInventoryItem>` for function `App\Services\CaptureInventoryChecklistService::baseline`.'
+count = 1
+
+[[issues]]
 file = "app/Services/CaptureIssueHistory.php"
 code = "docblock-type-mismatch"
 message = "Docblock type mismatch for variable `$entry`."
@@ -1199,6 +1229,48 @@ file = "app/Services/DeliveryService.php"
 code = "implicit-to-string-cast"
 message = 'Implicit conversion to `string` for right operand via `Ramsey\Uuid\UuidInterface::__toString()`.'
 count = 1
+
+[[issues]]
+file = "app/Services/DeliveryService.php"
+code = "invalid-iterator"
+message = "The expression provided to `foreach` is not iterable. It resolved to type `mixed`, which is not iterable."
+count = 1
+
+[[issues]]
+file = "app/Services/DeliveryService.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `App\Services\DeliveryService::audit`: expected `App\Models\Inspection`, but found `nonnull`.'
+count = 1
+
+[[issues]]
+file = "app/Services/DeliveryService.php"
+code = "mixed-assignment"
+message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
+count = 3
+
+[[issues]]
+file = "app/Services/DeliveryService.php"
+code = "mixed-method-access"
+message = "Attempting to access a method on a non-object type (`mixed`)."
+count = 7
+
+[[issues]]
+file = "app/Services/DeliveryService.php"
+code = "mixed-property-access"
+message = "Attempting to access a property on a non-object type (`mixed`)."
+count = 4
+
+[[issues]]
+file = "app/Services/DeliveryService.php"
+code = "mixed-return-statement"
+message = 'Could not infer a precise return type for function `App\Services\DeliveryService::failLostPending`. Saw type `mixed`.'
+count = 1
+
+[[issues]]
+file = "app/Services/DeliveryService.php"
+code = "non-documented-method"
+message = 'Ambiguous method call to `allorganisations` on class `Illuminate\Database\Eloquent\Builder`.'
+count = 2
 
 [[issues]]
 file = "app/Services/EvidenceIngestionService.php"
