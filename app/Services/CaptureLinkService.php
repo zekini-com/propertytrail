@@ -9,6 +9,7 @@ use App\Models\CaptureLink;
 use App\Models\EvidenceLink;
 use App\Models\Lease;
 use App\Repositories\CaptureNoteRepository;
+use App\Support\CaptureExtraPrompts;
 use App\Support\CaptureShot;
 use App\Support\CaptureTime;
 use App\Support\Tenancy\CurrentOrganisation;
@@ -171,7 +172,8 @@ final class CaptureLinkService
             $corner = CaptureShot::corner($data);
             $shot = CaptureShot::kind($data);
 
-            $label = $issue === null ? $this->shotLabel($shot, $corner) : 'Close-up: ' . ucfirst($issue->kind);
+            $detail = CaptureShot::detail($data);
+            $label = $issue === null ? $this->shotLabel($shot, $corner, $detail) : 'Close-up: ' . ucfirst($issue->kind);
 
             $record = $this->ingestion->ingest($file, Lease::class, $link->lease_id, $label, [
                 'phase' => $link->phase,
@@ -196,9 +198,10 @@ final class CaptureLinkService
         return $captured;
     }
 
-    private function shotLabel(?string $shot, ?int $corner): ?string
+    private function shotLabel(?string $shot, ?int $corner, ?string $detail = null): ?string
     {
         return match (true) {
+            $shot === 'detail' && $detail !== null => 'Detail: ' . CaptureExtraPrompts::label($detail),
             $shot === 'extra' => 'Extra photo',
             $corner === null => null,
             $shot === 'nearest' => "Corner {$corner} (nearest spot)",

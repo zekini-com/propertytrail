@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Support\CaptureExtraPrompts;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\Rule;
 
 final class CapturePhotoRequest extends FormRequest
 {
@@ -50,7 +52,9 @@ final class CapturePhotoRequest extends FormRequest
             'adjoins_area_room_id' => ['sometimes', 'nullable', 'integer'],
             'adjoins_room_key' => $roomKey,
             'corner' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:99'],
-            'shot' => ['sometimes', 'nullable', 'string', 'in:corner,nearest,extra,closeup'],
+            'shot' => ['sometimes', 'nullable', 'string', 'in:corner,nearest,extra,closeup,detail'],
+            // Which optional extra prompt a "detail" photo answers: floor, ceiling, cupboards and so on.
+            'detail' => ['sometimes', 'nullable', 'string', Rule::in(CaptureExtraPrompts::keys())],
             'floor_level' => ['sometimes', 'nullable', 'integer', 'min:-5', 'max:50'],
             'heading' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:359'],
             'tilt' => ['sometimes', 'nullable', 'integer', 'min:-90', 'max:90'],

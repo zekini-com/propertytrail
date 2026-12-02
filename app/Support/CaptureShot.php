@@ -18,4 +18,10 @@ final class CaptureShot
     {
         return ($data['shot'] ?? null) !== null ? (string) $data['shot'] : null;
     }
+
+    /** @param array<string, mixed> $data validated capture fields */
+    public static function detail(array $data): ?string
+    {
+        return ($data['detail'] ?? null) !== null ? (string) $data['detail'] : null;
+    }
 }
