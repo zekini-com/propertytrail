@@ -116,6 +116,7 @@ it('shows only the lease scope to a tenant with no account', function (): void {
         ->toBe([
             'capture_key',
             'property_name',
+            'landlord_name',
             'phase',
             'expires_at',
             'passkey_registered',
@@ -127,7 +128,9 @@ it('shows only the lease scope to a tenant with no account', function (): void {
             'areas',
             'shared_condition',
         ])
-        ->and($data['areas'])
+        ->and(array_map(static fn(array $area): array => array_diff_key($area, [
+            'extra_prompts' => true,
+        ]), $data['areas']))
         ->toBe([['id' => $this->room['id'], 'name' => 'Kitchen', 'photos' => []]]);
 
     $staffPhoto = EvidenceLink::query()->allOrganisations()->sole();

@@ -35,13 +35,13 @@ describe('tenant sign-off', () => {
         expect(screen.getByText('damaged: Cracked tile')).toBeTruthy();
         expect((fetcher.mock.calls[0][1] as RequestInit & { headers: Record<string, string> }).headers['X-Capture-Token']).toBe('secret');
 
-        fireEvent.click(screen.getByText('This is right'));
-        expect(screen.getByText('Have you reported everything?')).toBeTruthy();
         expect(screen.getByText('You have reported 1 problem.')).toBeTruthy();
-        fireEvent.click(screen.getByText('Yes, everything is reported'));
-        fireEvent.click(screen.getByText('Nothing to add'));
+        const proceed = screen.getByRole('button', { name: 'Proceed to Declarations & Sign →' }) as HTMLButtonElement;
+        expect(proceed.disabled).toBe(true);
+        fireEvent.click(screen.getByLabelText('Yes, I have reported every room, meter and defect.'));
+        fireEvent.click(proceed);
 
-        const next = screen.getByText('Next') as HTMLButtonElement;
+        const next = screen.getByRole('button', { name: 'Sign & Seal Record' }) as HTMLButtonElement;
         expect(screen.getByText('I am Thandi Tenant.')).toBeTruthy();
         expect(screen.getByText('This record is accurate.')).toBeTruthy();
         expect(screen.getByText('Signing is not agreeing to pay.')).toBeTruthy();
@@ -61,11 +61,9 @@ describe('tenant sign-off', () => {
         render(<CaptureSignOff {...props} />);
 
         await screen.findByText('Hall');
-        fireEvent.click(screen.getByText('This is right'));
         expect(screen.getByText('Water meter: 00123')).toBeTruthy();
         expect(screen.getByText('Keys: 2')).toBeTruthy();
         expect(screen.getByText('Kettle: 0 of 1')).toBeTruthy();
-        fireEvent.click(screen.getByText('This is right'));
         expect(screen.getByText('You have flagged 1 item.')).toBeTruthy();
     });
 
@@ -76,7 +74,6 @@ describe('tenant sign-off', () => {
         render(<CaptureSignOff {...props} />);
 
         await screen.findByText('Hall');
-        fireEvent.click(screen.getByText('This is right'));
         expect(screen.getByText("You haven't reported any damage or defects anywhere in the unit. Are you sure?")).toBeTruthy();
     });
 

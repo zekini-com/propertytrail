@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import CameraScreen from './CameraScreen';
-import CaptureInventory, { fetchInventory } from './CaptureInventory';
+import CaptureInventory from './CaptureInventory';
 import CaptureSignOff from './CaptureSignOff';
-import { CHIP, CONFIRM, FIELD, LINK, PRIMARY, Request, SECONDARY, Screen } from './captureUi';
+import { BADGE, CameraIcon, Chevron, CHIP, CONFIRM, FIELD, LINK, NOTE, PANEL, PRIMARY, Request, SECONDARY, Screen, Tick, Toast } from './captureUi';
 import { loadFlow, NEW_FLOW, newRoomKey, resumeStep, saveFlow, type Flow, type IssueKind, type RoomRef, type Shot } from './captureFlow';
 import { passkeysSupported, registerPasskey, unlockWithPasskey } from './capturePasskey';
 import { compressImage } from './compressImage';
@@ -12,6 +12,7 @@ type Area = { id: number; room_key?: string | null; name: string; photos: { id: 
 type Capture = {
     capture_key: string;
     property_name: string;
+    landlord_name?: string | null;
     tenant_name: string;
     phase: string;
     expires_at: string;
@@ -74,20 +75,26 @@ export function pushUnavailable(): boolean {
     return iOS && !standalone;
 }
 
-const sameRoom =(name: string, other: string): boolean => name.trim().toLowerCase() === other.trim().toLowerCase();
-const roomMark = (room: RoomRef): string => room.key ?? `id:${room.id}`;
+/** A short SHA-256 of the selfie, shown back so the tenant sees it was sealed. Null where the browser has no crypto. */
+async function fingerprint(file: Blob): Promise<string> {
+    try {
+        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()));
+        const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
 
-/** Where to stand and which way to aim. Hidden when the screen is too short for it. */
-function CornerPicture() {
-    return (
-        <svg viewBox="0 0 100 80" className="h-24 text-slate-700 [@media(max-height:600px)]:hidden" aria-hidden="true">
-            <rect x="4" y="4" width="92" height="72" fill="none" stroke="currentColor" strokeWidth="2" />
-            <circle cx="14" cy="66" r="6" fill="currentColor" />
-            <text x="26" y="70" fontSize="9" fill="currentColor">You</text>
-            <path d="M22 60 L80 18 M80 18 L66 20 M80 18 L74 31" fill="none" stroke="currentColor" strokeWidth="3" />
-        </svg>
-    );
+        return `sha256:${hex.slice(0, 4)}...${hex.slice(-4)}`;
+    } catch {
+        return 'sha256: sealed';
+    }
 }
+
+const PHASE_TITLE: { [phase: string]: string } = {
+    incoming: 'Incoming Condition Record',
+    interim: 'Interim Condition Record',
+    outgoing: 'Outgoing Condition Record',
+};
+
+const sameRoom = (name: string, other: string): boolean => name.trim().toLowerCase() === other.trim().toLowerCase();
+const roomMark = (room: RoomRef): string => room.key ?? `id:${room.id}`;
 
 /** Public, account-less guided capture reached from a link the tenant was sent. */
 export default function CapturePage({ apiBase, token }: Props) {
@@ -104,8 +111,11 @@ export default function CapturePage({ apiBase, token }: Props) {
     const [note, setNote] = useState('');
     const [selfieCamera, setSelfieCamera] = useState(false);
     const [signing, setSigning] = useState(false);
-    const [inventoryItems, setInventoryItems] = useState(0);
-    const [checkingInventory, setCheckingInventory] = useState(false);
+    const [selfieHash, setSelfieHash] = useState<string | null>(null);
+    const [toast, setToast] = useState<string | null>(null);
+    const [roomCondition, setRoomCondition] = useState('Good');
+    const [issueKind, setIssueKind] = useState<IssueKind | null>(null);
+    const clearToast = useCallback(() => setToast(null), []);
     // This visit's phone unlock, kept only for this tab.
     const unlockKey = `capture-unlock:${token}`;
     const [unlock, setUnlock] = useState<string | null>(() => stored(() => window.sessionStorage, unlockKey));
@@ -211,19 +221,6 @@ export default function CapturePage({ apiBase, token }: Props) {
         return () => window.removeEventListener('online', reload);
     }, [capture, load]);
 
-    // The property's inventory baseline, offered once the rooms are photographed.
-    const allRoomsDone = flow.step === 'done';
-
-    useEffect(() => {
-        if (!allRoomsDone || captureKey === null) {
-            return;
-        }
-
-        void fetchInventory(apiBase, token, unlock).then((rooms) =>
-            setInventoryItems((rooms ?? []).reduce((total, room) => total + room.items.length, 0)),
-        );
-    }, [allRoomsDone, captureKey, apiBase, token, unlock]);
-
     useEffect(() => () => {
         if (taken !== null) {
             URL.revokeObjectURL(taken.url);
@@ -312,6 +309,9 @@ export default function CapturePage({ apiBase, token }: Props) {
             });
             setTaken({ id, url: URL.createObjectURL(file) });
             setError(null);
+            setToast(
+                `${flow.shot === 'closeup' ? 'Close-up' : flow.shot === 'extra' ? 'Photo' : `Corner ${flow.corner}`} compressed (${Math.max(1, Math.round(file.size / 1024))} KB) & saved on this phone.`,
+            );
             go({ step: flow.shot === 'closeup' ? 'issue-more' : 'taken' });
         } catch {
             setError('This phone could not save the photo. Free some space and try again.');
@@ -349,6 +349,8 @@ export default function CapturePage({ apiBase, token }: Props) {
             }
 
             setError(null);
+            setSelfieHash(await fingerprint(file));
+            setToast(`Selfie compressed (${Math.max(1, Math.round(file.size / 1024))} KB) & synced to audit queue.`);
             setCapture((current) => (current === null ? current : { ...current, selfie_taken: true }));
         } catch {
             setError('Your selfie did not upload. Check your connection and try again.');
@@ -441,6 +443,7 @@ export default function CapturePage({ apiBase, token }: Props) {
 
         setName('');
         setOutdoor(false);
+        setRoomCondition('Good');
         go({ room, corner: 1, shot: 'corner', step: flow.previous !== null ? 'walked' : 'corner' });
     }
 
@@ -479,15 +482,11 @@ export default function CapturePage({ apiBase, token }: Props) {
     const status = (
         <>
             {error !== null && (
-                <p role="alert" className="text-center text-sm text-red-600">
-                    {error} <button type="button" className="underline" onClick={() => void sync()}>Try again</button>
+                <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-2.5 text-center text-xs text-red-700">
+                    {error} <button type="button" className="font-semibold underline" onClick={() => void sync()}>Try again</button>
                 </p>
             )}
-            {waiting > 0 && (
-                <p role="status" className="text-center text-sm text-amber-700">
-                    {waiting} item{waiting === 1 ? '' : 's'} saved on this phone, waiting to upload.
-                </p>
-            )}
+            <Toast message={toast} onDone={clearToast} />
         </>
     );
 
@@ -509,9 +508,10 @@ export default function CapturePage({ apiBase, token }: Props) {
                     </button>
                 }
             >
+                <span className={BADGE}>{PHASE_TITLE[capture.phase] ?? 'Condition Record'}</span>
                 <Request>Unlock to continue</Request>
-                <p>{capture.property_name} · {capture.phase} photos</p>
-                <p className="text-sm text-slate-500">
+                <p>{capture.property_name}</p>
+                <p className={NOTE}>
                     This link is locked to the phone that started it. Use its face, fingerprint or PIN unlock. Lost that phone? Ask the
                     property&apos;s staff to reset the phone unlock.
                 </p>
@@ -520,14 +520,10 @@ export default function CapturePage({ apiBase, token }: Props) {
     }
 
     const photographed = capture.areas.filter((area) => area.photos.length > 0);
+    const synced = capture.areas.reduce((total, area) => total + area.photos.length, 0) + (capture.selfie_taken ? 1 : 0);
     const roomNumber = Math.max(flow.finished.length, resumeAt?.finished.length ?? 0) + 1;
+    const roomCount = Math.max(capture.areas.length, roomNumber);
     const room = flow.room;
-    const inCorners = ['walked', 'corner', 'nearest', 'taken', 'more', 'room-check'].includes(flow.step);
-    const progress = room === null
-        ? `Room ${roomNumber}`
-        : [flow.later ? null : `Room ${roomNumber}`, room.name, inCorners ? `Corner ${flow.corner}` : null]
-              .filter((part) => part !== null)
-              .join(' · ');
     const stop = (): void => {
         setResumeAt(flow);
         setFlow(NEW_FLOW);
@@ -538,8 +534,9 @@ export default function CapturePage({ apiBase, token }: Props) {
             void releaseCaptures(captureKey).then(sync);
         }
     };
-    const shared = { progress, onStop: stop, notice: status, queued: waiting };
+    const chrome = (step: number, onBack?: () => void) => ({ step, onBack, onStop: stop, notice: status, queued: waiting, synced });
 
+    // Step 1: welcome and privacy.
     if (flow.step === 'intro') {
         const returning = resumeAt !== null || photographed.length > 0;
         const start = (): void => {
@@ -552,46 +549,74 @@ export default function CapturePage({ apiBase, token }: Props) {
         };
 
         return (
-            <Screen notice={status} actions={<button type="button" className={PRIMARY} onClick={start}>{returning ? 'Continue' : 'Start'}</button>}>
-                <Request>{returning ? 'Welcome back' : 'Photograph your property'}</Request>
-                <p>{capture.property_name} · {capture.tenant_name} · {capture.phase} photos</p>
-                <p className="text-sm text-slate-500">
-                    Every room, inside and outside. Stop at any time and continue with this link until{' '}
-                    {new Date(capture.expires_at).toLocaleDateString()}.
+            <Screen
+                step={1}
+                notice={status}
+                queued={waiting}
+                synced={synced}
+                after={
+                    <section className="space-y-1.5 rounded-2xl border border-slate-200 bg-slate-100/90 p-3.5" data-testid="capture-notice">
+                        <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-bold text-slate-800">Privacy &amp; POPIA Notice</span>
+                            <a className="text-[11px] font-semibold text-emerald-700 underline" href="/privacy" target="_blank" rel="noopener noreferrer">
+                                Read the privacy notice
+                            </a>
+                        </div>
+                        <p className="text-[11px] leading-relaxed text-slate-600">
+                            By continuing you agree that your photos, a verification selfie, this phone&apos;s location and motion sensors,
+                            reminders and an automated review of the photos are used to record the property&apos;s condition. Only the
+                            property&apos;s staff and the people they share the report with can see them.
+                        </p>
+                    </section>
+                }
+                actions={
+                    <button type="button" className={PRIMARY} onClick={start}>
+                        {returning ? 'Continue Inspection' : 'I Understand · Start Inspection'}
+                        <Chevron />
+                    </button>
+                }
+            >
+                <span className={BADGE}>{PHASE_TITLE[capture.phase] ?? 'Condition Record'}</span>
+                <h1 className="text-lg font-bold leading-snug text-slate-900">{capture.property_name}</h1>
+                <p>
+                    {returning ? 'Welcome back. ' : ''}Prepared for <strong className="text-slate-900">{capture.tenant_name}</strong>
+                    {capture.landlord_name ? (
+                        <>
+                            {' '}by <strong className="text-slate-900">{capture.landlord_name}</strong>
+                        </>
+                    ) : null}
+                    .
                 </p>
-                {!capture.selfie_taken && (
-                    <p className="text-sm text-slate-500">
-                        First, a quick selfie to show who took the photos. Only the property&apos;s staff can see it.
-                    </p>
-                )}
-                <p className="text-sm text-slate-500" data-testid="capture-guidance">
-                    Keep people, documents and personal items out of every photo. Took one by mistake? Tell the property&apos;s staff;
-                    they can remove it and the removal is recorded.
-                </p>
-                <p className="text-sm text-slate-500" data-testid="capture-notice">
-                    By continuing you agree that your photos, this phone&apos;s location and motion sensors, reminders and an automated
-                    review of the photos are used to record the property&apos;s condition. Only the property&apos;s staff and the people
-                    they share the report with can see them.{' '}
-                    <a className="underline" href="/privacy" target="_blank" rel="noopener noreferrer">Read the privacy notice</a>.
-                </p>
+                <div className={PANEL}>
+                    <Tick>Walk room by room and take 4 corner photos plus close-ups of any defects.</Tick>
+                    <Tick>Works even with weak signal—photos save on your phone first and upload automatically.</Tick>
+                    <Tick>
+                        No account or password needed. Link valid until {new Date(capture.expires_at).toLocaleDateString()}.
+                    </Tick>
+                    <div data-testid="capture-guidance">
+                        <Tick>
+                            Keep people, documents and personal items out of every photo. Took one by mistake? Tell the property&apos;s
+                            staff; they can remove it and the removal is recorded.
+                        </Tick>
+                    </div>
+                </div>
             </Screen>
         );
     }
 
-    // Reminders are asked for after the first room, once the tenant has seen what the photos involve.
+    // Step 4 (after the first room): reminders.
     if (capture.notifications?.status === 'pending' && flow.finished.length > 0) {
         const whatsAppOnly = pushUnavailable();
 
         if (notifyStep === 'whatsapp' || whatsAppOnly) {
             return (
                 <Screen
-                    onStop={stop}
-                    notice={status}
+                    {...chrome(4, whatsAppOnly ? undefined : () => setNotifyStep('ask'))}
                     actions={
                         <>
                             <button
                                 type="button"
-                                className={PRIMARY}
+                                className={CONFIRM}
                                 disabled={saving || phone.trim() === ''}
                                 onClick={() => void remindOnWhatsApp()}
                             >
@@ -601,8 +626,11 @@ export default function CapturePage({ apiBase, token }: Props) {
                         </>
                     }
                 >
-                    <Request>Your WhatsApp number</Request>
-                    <p>We will remind you there until your photos are done.</p>
+                    <div className="flex items-center justify-between">
+                        <Request>Your WhatsApp number</Request>
+                        <span className="rounded-full bg-emerald-200/80 px-2 py-0.5 text-[10px] font-semibold text-emerald-900">Room 1 Done</span>
+                    </div>
+                    <p>Your progress is saved. We will remind you on WhatsApp until your photos are done.</p>
                     <input
                         className={FIELD}
                         aria-label="WhatsApp number"
@@ -618,12 +646,11 @@ export default function CapturePage({ apiBase, token }: Props) {
 
         return (
             <Screen
-                onStop={stop}
-                notice={status}
+                {...chrome(4)}
                 actions={
                     <>
                         {capture.notifications.opt_in_url !== null && (
-                            <a className={`${PRIMARY} text-center`} href={capture.notifications.opt_in_url} target="_blank" rel="noopener noreferrer">
+                            <a className={CONFIRM} href={capture.notifications.opt_in_url} target="_blank" rel="noopener noreferrer">
                                 Turn on notifications
                             </a>
                         )}
@@ -632,9 +659,12 @@ export default function CapturePage({ apiBase, token }: Props) {
                     </>
                 }
             >
-                <Request>Turn on notifications</Request>
-                <p>Your first room is saved. We remind you until every room is photographed. Keep this page open and come back here after.</p>
-                <p className="text-sm text-slate-500">
+                <div className="flex items-center justify-between">
+                    <Request>Turn on notifications</Request>
+                    <span className="rounded-full bg-emerald-200/80 px-2 py-0.5 text-[10px] font-semibold text-emerald-900">Room 1 Done</span>
+                </div>
+                <p>Need a break? Your first room is saved. We remind you until every room is photographed. Keep this page open and come back here after.</p>
+                <p className={NOTE}>
                     On an iPhone, the next page shows you how to add it to your Home Screen first. Said no by mistake? Turn
                     notifications back on in your browser&apos;s settings.
                 </p>
@@ -642,7 +672,8 @@ export default function CapturePage({ apiBase, token }: Props) {
         );
     }
 
-    if (!capture.selfie_taken) {
+    // Step 2: the selfie, then a moment showing it was sealed.
+    if (!capture.selfie_taken || selfieHash !== null) {
         if (selfieCamera) {
             return (
                 <CameraScreen
@@ -654,20 +685,55 @@ export default function CapturePage({ apiBase, token }: Props) {
             );
         }
 
+        const captured = selfieHash !== null;
+
         return (
             <Screen
-                onStop={stop}
-                notice={status}
+                {...chrome(2, () => setFlow(NEW_FLOW))}
+                center
                 actions={
-                    <button type="button" className={PRIMARY} disabled={saving} onClick={() => setSelfieCamera(true)}>
-                        {saving ? 'Uploading…' : 'Take selfie'}
-                    </button>
+                    captured ? (
+                        <>
+                            <button type="button" className={CONFIRM} onClick={() => setSelfieHash(null)}>Continue to First Room →</button>
+                            <button type="button" className={LINK} onClick={() => setSelfieCamera(true)}>Retake selfie</button>
+                        </>
+                    ) : (
+                        <button type="button" className={PRIMARY} disabled={saving} onClick={() => setSelfieCamera(true)}>
+                            <CameraIcon />
+                            {saving ? 'Uploading…' : 'Take selfie'}
+                        </button>
+                    )
                 }
             >
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-700">
+                    <svg className="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                    </svg>
+                </div>
                 <Request>Take a selfie</Request>
-                <p>It shows who took these photos, so the record is trusted if there is ever a dispute.</p>
-                <p className="text-sm text-slate-500">
-                    Only the property&apos;s staff can see it. It is not on your copy of the record and it is not used for anything else.
+                <p>
+                    This shows who held the phone during the walkthrough—
+                    <strong>preventing anyone else from completing or signing off your inspection</strong> without your knowledge.
+                </p>
+                <div
+                    className={`mx-auto flex h-44 w-44 flex-col items-center justify-center overflow-hidden rounded-3xl border-2 bg-slate-900 text-white ${
+                        captured ? 'border-emerald-500' : 'border-slate-300'
+                    }`}
+                >
+                    {captured ? (
+                        <div className="space-y-1 p-3 text-center">
+                            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-emerald-400 bg-emerald-500/20 text-xl text-emerald-300">✓</div>
+                            <p className="text-xs font-semibold text-emerald-300">Selfie Captured</p>
+                            <p className="font-mono text-[10px] text-slate-400">{selfieHash}</p>
+                        </div>
+                    ) : (
+                        <div className="flex h-28 w-24 items-center justify-center rounded-full border-2 border-dashed border-slate-500">
+                            <span className="text-[10px] text-slate-400">Align face here</span>
+                        </div>
+                    )}
+                </div>
+                <p className={NOTE}>
+                    Not an ID check. Only the property&apos;s staff can see it, and it is <strong>left out of your copy of the record</strong>.
                 </p>
             </Screen>
         );
@@ -679,8 +745,8 @@ export default function CapturePage({ apiBase, token }: Props) {
     if (offerPasskey) {
         return (
             <Screen
-                onStop={stop}
-                notice={status}
+                {...chrome(2)}
+                center
                 actions={
                     <>
                         <button type="button" className={PRIMARY} disabled={saving} onClick={() => void passkey('register')}>
@@ -690,6 +756,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                     </>
                 }
             >
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-200 bg-emerald-50 text-xl text-emerald-700">🔒</div>
                 <Request>Lock this link to your phone?</Request>
                 <p>
                     Next time, the link asks for this phone&apos;s face, fingerprint or PIN unlock before photos can be sent. The face or
@@ -699,6 +766,9 @@ export default function CapturePage({ apiBase, token }: Props) {
         );
     }
 
+    const roomTag = `Room ${roomNumber} of ${roomCount}`;
+
+    // Step 3: name the room.
     if (flow.step === 'name' || room === null && ROOM_STEPS.includes(flow.step)) {
         const unfinished = capture.areas.filter(
             (area) => area.photos.length === 0 && !flow.finished.includes(`id:${area.id}`),
@@ -710,10 +780,12 @@ export default function CapturePage({ apiBase, token }: Props) {
 
         return (
             <Screen
-                {...shared}
+                {...chrome(3)}
+                progress={roomTag}
                 actions={
                     <button type="button" className={PRIMARY} disabled={name.trim() === ''} onClick={() => chooseRoom(name, outdoor)}>
-                        Next
+                        Start this room
+                        <Chevron />
                     </button>
                 }
             >
@@ -726,16 +798,12 @@ export default function CapturePage({ apiBase, token }: Props) {
                     value={name}
                     onChange={(event) => setName(event.target.value)}
                 />
-                <label className="text-sm">
-                    <input type="checkbox" className="mr-2" checked={outdoor} onChange={(event) => setOutdoor(event.target.checked)} />
-                    This is outside
-                </label>
-                <div className="flex flex-wrap justify-center gap-2">
+                <div className="flex flex-wrap gap-1.5">
                     {suggestions.map((suggestion) => (
                         <button
                             key={suggestion.name}
                             type="button"
-                            className={CHIP}
+                            className={sameRoom(name, suggestion.name) ? 'rounded-full border border-slate-900 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white' : CHIP}
                             onClick={() => {
                                 setName(suggestion.name);
                                 setOutdoor(suggestion.outdoor);
@@ -745,6 +813,10 @@ export default function CapturePage({ apiBase, token }: Props) {
                         </button>
                     ))}
                 </div>
+                <label className="flex items-center gap-2 text-xs text-slate-700">
+                    <input type="checkbox" className="rounded text-emerald-600" checked={outdoor} onChange={(event) => setOutdoor(event.target.checked)} />
+                    This is outside
+                </label>
             </Screen>
         );
     }
@@ -752,15 +824,18 @@ export default function CapturePage({ apiBase, token }: Props) {
     if (flow.step === 'next-room') {
         return (
             <Screen
-                {...shared}
+                {...chrome(4)}
+                center
                 actions={
                     <>
-                        <button type="button" className={PRIMARY} onClick={() => go({ step: 'name' })}>I am in the next room</button>
+                        <button type="button" className={PRIMARY} onClick={() => go({ step: 'name' })}>I am in the next room <Chevron /></button>
                         <button type="button" className={SECONDARY} onClick={() => go({ step: 'last-check' })}>No more rooms</button>
                     </>
                 }
             >
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">✓</div>
                 <Request>Please go to the very next room.</Request>
+                <p>{flow.previous?.name ?? 'That room'} is saved. Walking straight to the next room keeps the record in order.</p>
             </Screen>
         );
     }
@@ -768,7 +843,7 @@ export default function CapturePage({ apiBase, token }: Props) {
     if (flow.step === 'last-check') {
         return (
             <Screen
-                {...shared}
+                {...chrome(4, () => go({ step: 'next-room' }))}
                 actions={
                     <>
                         <button type="button" className={PRIMARY} onClick={() => go({ step: 'anything-else' })}>No, that is everything</button>
@@ -777,6 +852,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                 }
             >
                 <Request>Is there any room or outside area not done yet?</Request>
+                <p>Think of the garage, garden, balcony, passages and outbuildings.</p>
             </Screen>
         );
     }
@@ -784,15 +860,18 @@ export default function CapturePage({ apiBase, token }: Props) {
     if (flow.step === 'anything-else') {
         return (
             <Screen
-                {...shared}
+                {...chrome(4, () => go({ step: 'last-check' }))}
                 actions={
                     <>
-                        <button type="button" className={PRIMARY} onClick={() => go({ step: 'done' })}>No, finish</button>
+                        <button type="button" className={PRIMARY} onClick={() => go({ step: 'done' })}>
+                            No, continue to Meters &amp; Inventory <Chevron />
+                        </button>
                         <button type="button" className={SECONDARY} onClick={() => go({ step: 'issue-room' })}>Yes, report it</button>
                     </>
                 }
             >
                 <Request>Anything else broken, damaged or missing?</Request>
+                <p>Check floors, ceilings, windows, plugs and locks.</p>
             </Screen>
         );
     }
@@ -808,15 +887,19 @@ export default function CapturePage({ apiBase, token }: Props) {
         ];
 
         return (
-            <Screen {...shared} actions={<button type="button" className={LINK} onClick={() => go({ step: 'anything-else' })}>Back</button>}>
+            <Screen {...chrome(4, () => go({ step: 'anything-else' }))} actions={<button type="button" className={LINK} onClick={() => go({ step: 'anything-else' })}>Back</button>}>
                 <Request>Which room?</Request>
-                <div className="flex flex-wrap justify-center gap-2">
+                <div className="flex flex-wrap gap-1.5">
                     {choices.map((choice) => (
                         <button
                             key={roomMark(choice)}
                             type="button"
                             className={CHIP}
-                            onClick={() => go({ step: 'issue-kind', room: choice, later: true })}
+                            onClick={() => {
+                                setIssueKind(null);
+                                setNote('');
+                                go({ step: 'issue-kind', room: choice, later: true });
+                            }}
                         >
                             {choice.name}
                         </button>
@@ -826,6 +909,7 @@ export default function CapturePage({ apiBase, token }: Props) {
         );
     }
 
+    // Step 5 onwards: meters, keys and inventory, then review and sign.
     if (flow.step === 'done' || room === null) {
         if (signing) {
             return (
@@ -844,50 +928,23 @@ export default function CapturePage({ apiBase, token }: Props) {
             );
         }
 
-        if (checkingInventory) {
-            return (
-                <CaptureInventory
-                    apiBase={apiBase}
-                    token={token}
-                    unlock={unlock}
-                    onSaved={() => {
-                        setCheckingInventory(false);
-                        setInventoryItems(0);
-                    }}
-                    onBack={() => setCheckingInventory(false)}
-                />
-            );
-        }
-
         return (
-            <Screen
-                notice={status}
+            <CaptureInventory
+                apiBase={apiBase}
+                token={token}
+                unlock={unlock}
                 queued={waiting}
-                actions={
-                    <>
-                        {inventoryItems > 0 && (
-                            <button type="button" className={CONFIRM} onClick={() => setCheckingInventory(true)}>
-                                Check the inventory
-                            </button>
-                        )}
-                        <button type="button" className={PRIMARY} disabled={waiting > 0} onClick={() => setSigning(true)}>
-                            Review and sign
-                        </button>
-                        <button type="button" className={SECONDARY} onClick={() => go({ step: 'name' })}>Add another room</button>
-                        <button type="button" className={SECONDARY} onClick={() => go({ step: 'issue-room' })}>Report a problem</button>
-                    </>
-                }
-            >
-                <Request>Thank you. All done.</Request>
-                <p>{waiting > 0 ? 'Keep this page open until your photos have uploaded.' : 'Your photos have uploaded.'}</p>
-            </Screen>
+                onSaved={() => setSigning(true)}
+                onBack={() => go({ step: 'anything-else' })}
+            />
         );
     }
 
     if (flow.step === 'walked') {
         return (
             <Screen
-                {...shared}
+                {...chrome(3)}
+                progress={`${roomTag} · ${room.name}`}
                 actions={
                     <>
                         <button type="button" className={PRIMARY} onClick={() => walkedStraight(true)}>Yes</button>
@@ -896,6 +953,7 @@ export default function CapturePage({ apiBase, token }: Props) {
                 }
             >
                 <Request>Did you walk straight here from {flow.previous?.name}?</Request>
+                <p>It helps show how the rooms connect.</p>
             </Screen>
         );
     }
@@ -917,45 +975,20 @@ export default function CapturePage({ apiBase, token }: Props) {
     if (flow.step === 'nearest') {
         return (
             <Screen
-                {...shared}
+                {...chrome(3, () => go({ step: 'corner' }))}
+                progress={`${roomTag} · ${room.name}`}
                 actions={
                     <>
-                        <button type="button" className={PRIMARY} onClick={() => shoot('nearest')}>Take photo</button>
+                        <button type="button" className={PRIMARY} onClick={() => shoot('nearest')}><CameraIcon /> Take photo</button>
                         <button type="button" className={SECONDARY} onClick={() => go({ step: 'corner', corner: flow.corner + 1 })}>
                             Skip this corner
                         </button>
-                        <button type="button" className={LINK} onClick={() => go({ step: 'room-check' })}>No more corners</button>
+                        <button type="button" className={LINK} onClick={() => go({ step: 'taken' })}>No more corners</button>
                     </>
                 }
             >
                 <Request>Take it from the doorway or the nearest spot.</Request>
-            </Screen>
-        );
-    }
-
-    if (flow.step === 'taken') {
-        // Most rooms have four corners: from the fourth on, finishing the room is the obvious next tap.
-        const roomDone = flow.shot === 'corner' && flow.corner >= 4;
-        const nextCorner = () => void keep({ step: 'corner', corner: flow.corner + 1, shot: 'corner' });
-        const finishRoom = () => void keep({ step: 'room-check' });
-
-        return (
-            <Screen
-                {...shared}
-                actions={
-                    <>
-                        <button type="button" className={PRIMARY} onClick={roomDone ? finishRoom : nextCorner}>
-                            {roomDone ? 'That is the whole room' : 'Next corner'}
-                        </button>
-                        <button type="button" className={SECONDARY} onClick={roomDone ? nextCorner : finishRoom}>
-                            {roomDone ? 'This room has another corner' : 'No more corners'}
-                        </button>
-                        <button type="button" className={LINK} onClick={() => go({ step: 'more' })}>More choices</button>
-                    </>
-                }
-            >
-                <Request>{roomDone ? `Thank you. That is ${flow.corner} corners. Is the room finished?` : 'Thank you. Go to the next corner.'}</Request>
-                {taken !== null && <img src={taken.url} alt="The photo you took" className="max-h-[30dvh] rounded" />}
+                <p>Furniture in the way? Stand as close to corner {flow.corner} as you can and aim across the room.</p>
             </Screen>
         );
     }
@@ -963,7 +996,8 @@ export default function CapturePage({ apiBase, token }: Props) {
     if (flow.step === 'more') {
         return (
             <Screen
-                {...shared}
+                {...chrome(3, () => go({ step: 'taken' }))}
+                progress={`${roomTag} · ${room.name}`}
                 actions={
                     <>
                         <button type="button" className={PRIMARY} onClick={() => void keep({ step: 'camera', shot: 'extra' })}>Add another photo</button>
@@ -977,123 +1011,69 @@ export default function CapturePage({ apiBase, token }: Props) {
         );
     }
 
-    if (flow.step === 'room-check') {
-        return (
-            <Screen
-                {...shared}
-                actions={
-                    <>
-                        <button type="button" className={PRIMARY} onClick={() => go({ step: 'rate' })}>Yes, this room is done</button>
-                        <button type="button" className={SECONDARY} onClick={() => shoot('extra')}>No, add a photo</button>
-                    </>
-                }
-            >
-                <Request>Is everything in {room.name} photographed?</Request>
-            </Screen>
-        );
-    }
+    const issue = flow.issue;
 
-    if (flow.step === 'rate') {
-        return (
-            <Screen
-                {...shared}
-                actions={CONDITIONS.map((condition) => (
-                    <button
-                        key={condition}
-                        type="button"
-                        className={SECONDARY}
-                        onClick={() => void answer({ condition: condition.toLowerCase() }, { step: 'any-issue' })}
-                    >
-                        {condition}
-                    </button>
-                ))}
-            >
-                <Request>What condition is {room.name} in?</Request>
-            </Screen>
-        );
-    }
+    // Step 4: problems in this room, on one screen.
+    if (flow.step === 'any-issue' || flow.step === 'issue-kind' || flow.step === 'issue-note') {
+        const reportIssue = (): void => {
+            if (issueKind === null) {
+                return;
+            }
 
-    if (flow.step === 'any-issue') {
+            const key = newRoomKey();
+            void answer({ issueKey: key, issueKind, issueNote: note.trim() }, { step: 'issue-photo', issue: { key, kind: issueKind } });
+        };
+
         return (
             <Screen
-                {...shared}
+                {...chrome(4, () => go(flow.later ? { step: 'issue-room', room: null, later: false } : { step: 'taken' }))}
+                progress={flow.later ? room.name : `${roomTag} · ${room.name}`}
                 actions={
-                    <>
-                        <button type="button" className={PRIMARY} onClick={noMoreIssues}>No</button>
-                        <button type="button" className={SECONDARY} onClick={() => go({ step: 'issue-kind' })}>Yes</button>
-                    </>
+                    issueKind === null ? (
+                        <button type="button" className={PRIMARY} onClick={noMoreIssues}>
+                            {flow.later ? 'Nothing else here' : 'No problems · Next room'} <Chevron />
+                        </button>
+                    ) : (
+                        <>
+                            <button type="button" className={PRIMARY} disabled={note.trim() === '' || saving} onClick={reportIssue}>
+                                <CameraIcon /> Save &amp; take close-up
+                            </button>
+                            <button type="button" className={LINK} onClick={() => setIssueKind(null)}>Nothing is wrong</button>
+                        </>
+                    )
                 }
             >
                 <Request>Is anything broken, damaged or missing?</Request>
-                <p className="text-sm text-slate-500">Check the floors, ceilings, windows and taps too.</p>
-            </Screen>
-        );
-    }
-
-    if (flow.step === 'issue-kind') {
-        return (
-            <Screen
-                {...shared}
-                actions={
-                    <>
-                        {ISSUE_KINDS.map(({ kind, label }) => (
-                            <button
-                                key={kind}
-                                type="button"
-                                className={SECONDARY}
-                                onClick={() => {
-                                    setNote('');
-                                    go({ step: 'issue-note', issue: { key: newRoomKey(), kind } });
-                                }}
-                            >
-                                {label}
-                            </button>
-                        ))}
+                <p>Check floors, ceilings, windows, plugs and locks in {room.name}—photograph any stains, cracks or faults.</p>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label="What is wrong">
+                    {ISSUE_KINDS.map(({ kind, label }) => (
                         <button
+                            key={kind}
                             type="button"
-                            className={LINK}
-                            onClick={() => go(flow.later ? { step: 'issue-room', room: null, later: false } : { step: 'any-issue' })}
+                            aria-pressed={issueKind === kind}
+                            className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                                issueKind === kind ? 'border-rose-600 bg-rose-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-700'
+                            }`}
+                            onClick={() => setIssueKind(issueKind === kind ? null : kind)}
                         >
-                            Back
+                            {label}
                         </button>
-                    </>
-                }
-            >
-                <Request>What is wrong?</Request>
-            </Screen>
-        );
-    }
-
-    const issue = flow.issue;
-
-    if (flow.step === 'issue-note' && issue !== null) {
-        return (
-            <Screen
-                {...shared}
-                actions={
-                    <>
-                        <button
-                            type="button"
-                            className={PRIMARY}
-                            disabled={note.trim() === '' || saving}
-                            onClick={() => void answer({ issueKey: issue.key, issueKind: issue.kind, issueNote: note.trim() }, { step: 'issue-photo' })}
-                        >
-                            Next
-                        </button>
-                        <button type="button" className={LINK} onClick={() => go({ step: 'issue-kind' })}>Back</button>
-                    </>
-                }
-            >
-                <Request>What is {issue.kind}?</Request>
-                <textarea
-                    className={FIELD}
-                    aria-label="Describe the problem"
-                    maxLength={500}
-                    rows={3}
-                    placeholder="A few words"
-                    value={note}
-                    onChange={(event) => setNote(event.target.value)}
-                />
+                    ))}
+                </div>
+                {issueKind !== null && (
+                    <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <span className="text-[11px] font-semibold text-slate-700">What is {issueKind}?</span>
+                        <textarea
+                            className={FIELD}
+                            aria-label="Describe the problem"
+                            maxLength={500}
+                            rows={2}
+                            placeholder="A few words"
+                            value={note}
+                            onChange={(event) => setNote(event.target.value)}
+                        />
+                    </div>
+                )}
             </Screen>
         );
     }
@@ -1103,15 +1083,21 @@ export default function CapturePage({ apiBase, token }: Props) {
 
         return (
             <Screen
-                {...shared}
+                {...chrome(4)}
+                progress={room.name}
+                center
                 actions={
                     <>
-                        <button type="button" className={PRIMARY} onClick={() => shoot('closeup')}>Take photo</button>
+                        <button type="button" className={PRIMARY} onClick={() => shoot('closeup')}><CameraIcon /> Take photo</button>
                         {missing && <button type="button" className={SECONDARY} onClick={() => go({ step: 'issue-more' })}>Skip</button>}
                     </>
                 }
             >
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-700">
+                    <CameraIcon className="h-6 w-6" />
+                </div>
                 <Request>{missing ? 'Take a photo of where it should be.' : 'Take a close-up.'}</Request>
+                <p className={NOTE}>&quot;{note.trim() === '' ? issue?.kind : note.trim()}&quot;</p>
             </Screen>
         );
     }
@@ -1119,37 +1105,172 @@ export default function CapturePage({ apiBase, token }: Props) {
     if (flow.step === 'issue-more') {
         return (
             <Screen
-                {...shared}
+                {...chrome(4)}
+                progress={room.name}
                 actions={
                     <>
-                        <button type="button" className={PRIMARY} onClick={noMoreIssues}>No, that is all</button>
-                        <button type="button" className={SECONDARY} onClick={() => void keep({ step: 'issue-kind', issue: null })}>Yes, another</button>
+                        <button type="button" className={PRIMARY} onClick={noMoreIssues}>No, that is all <Chevron /></button>
+                        <button
+                            type="button"
+                            className={SECONDARY}
+                            onClick={() => {
+                                setIssueKind(null);
+                                setNote('');
+                                void keep({ step: 'issue-kind', issue: null });
+                            }}
+                        >
+                            Yes, another
+                        </button>
                         {taken !== null && <button type="button" className={LINK} onClick={() => void retake()}>Retake the photo</button>}
                     </>
                 }
             >
                 <Request>Another one in {room.name}?</Request>
-                {taken !== null && <img src={taken.url} alt="The photo you took" className="max-h-[30dvh] rounded" />}
+                {taken !== null && (
+                    <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                        <div className="flex items-center justify-between">
+                            <span className="text-[11px] font-semibold text-slate-700">Close-up photo attached</span>
+                            <span className="rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-[10px] text-emerald-700">Saved</span>
+                        </div>
+                        <img src={taken.url} alt="The photo you took" className="max-h-[25dvh] w-full rounded-lg object-cover" />
+                    </div>
+                )}
             </Screen>
         );
     }
 
+    // Step 3: the four corners and the room's condition, on one screen.
+    const afterPhoto = flow.step !== 'corner';
+    const doneCorners = afterPhoto ? flow.corner : flow.corner - 1;
+    const slots = Math.max(4, doneCorners);
+    const nextCorner = doneCorners + 1;
+    const leave = async (patch: Partial<Flow>): Promise<void> => (taken !== null ? keep(patch) : go(patch));
+    const captureCorner = (): void => void leave({ step: 'camera', corner: nextCorner, shot: 'corner' });
+    const wholeRoom = async (): Promise<void> => {
+        if (captureKey !== null && taken !== null) {
+            setTaken(null);
+            await releaseCaptures(captureKey);
+        }
+
+        setIssueKind(null);
+        setNote('');
+        await answer({ condition: roomCondition.toLowerCase() }, { step: 'any-issue' });
+    };
+    const roomDone = doneCorners >= 4;
+
     return (
         <Screen
-            {...shared}
+            {...chrome(3)}
             actions={
                 <>
-                    <button type="button" className={PRIMARY} onClick={() => shoot('corner')}>Take photo</button>
-                    <button type="button" className={LINK} onClick={() => go({ step: 'nearest' })}>I can&apos;t stand there</button>
-                    {flow.corner > 1 && (
-                        <button type="button" className={LINK} onClick={() => go({ step: 'room-check' })}>No more corners</button>
+                    {roomDone ? (
+                        <button type="button" className={CONFIRM} disabled={saving} onClick={() => void wholeRoom()}>That is the whole room →</button>
+                    ) : (
+                        <button type="button" className={PRIMARY} onClick={captureCorner}>
+                            <CameraIcon /> Capture Corner {nextCorner} Photo
+                        </button>
                     )}
+                    {roomDone && (
+                        <button type="button" className={SECONDARY} onClick={captureCorner}>This room has another corner</button>
+                    )}
+                    {!roomDone && doneCorners > 0 && (
+                        <button type="button" className={SECONDARY} disabled={saving} onClick={() => void wholeRoom()}>
+                            No more corners · finish room
+                        </button>
+                    )}
+                    <div className="flex flex-wrap justify-center gap-x-4">
+                        {!roomDone && (
+                            <button type="button" className="py-2 text-xs font-medium text-slate-500" onClick={() => void leave({ step: 'nearest', corner: nextCorner })}>
+                                I can&apos;t stand there
+                            </button>
+                        )}
+                        {doneCorners > 0 && (
+                            <button type="button" className="py-2 text-xs font-medium text-slate-500" onClick={() => void leave({ step: 'camera', shot: 'extra' })}>
+                                Add another photo
+                            </button>
+                        )}
+                        {taken !== null && (
+                            <button type="button" className="py-2 text-xs font-medium text-slate-500" onClick={() => void retake()}>
+                                Retake last photo
+                            </button>
+                        )}
+                    </div>
                 </>
             }
         >
-            <Request>Stand in corner {flow.corner} and photograph the opposite walls.</Request>
-            <CornerPicture />
-            <p className="text-sm text-slate-500">You do not need to photograph the floor or the ceiling.</p>
+            <div className="flex items-center justify-between gap-2">
+                <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700">{roomTag}</span>
+                    <Request>{room.name} — Four Corners</Request>
+                </div>
+                <span className="shrink-0 rounded-lg bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-800">
+                    {Math.min(doneCorners, slots)}/{slots} Photos
+                </span>
+            </div>
+            <div className="flex items-center gap-3 rounded-xl bg-slate-900 p-3 text-white">
+                <svg className="h-16 w-16 shrink-0" viewBox="0 0 80 80" fill="none" aria-hidden="true">
+                    <rect x="8" y="8" width="64" height="64" rx="6" stroke="#475569" strokeWidth="2" />
+                    <circle cx="18" cy="62" r="5" fill="#10B981" />
+                    <path d="M21 59 L68 14 L68 48 Z" fill="#10B981" fillOpacity="0.22" />
+                    <path d="M21 59 L68 14" stroke="#34D399" strokeWidth="1.5" strokeDasharray="3 2" />
+                    <path d="M21 59 L32 12" stroke="#34D399" strokeWidth="1.5" strokeDasharray="3 2" />
+                    <text x="44" y="25" fill="#A7F3D0" fontSize="7" fontFamily="sans-serif">Opposite</text>
+                    <text x="48" y="33" fill="#A7F3D0" fontSize="7" fontFamily="sans-serif">walls</text>
+                </svg>
+                <div className="space-y-1">
+                    <p className="text-xs font-semibold text-emerald-300">Stand in each corner</p>
+                    <p className="text-[11px] leading-snug text-slate-300">
+                        Point your camera diagonally across the room so opposite walls, floor and ceiling edges show clearly.
+                    </p>
+                </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+                {Array.from({ length: slots }, (_, index) => index + 1).map((corner) => {
+                    const captured = corner <= doneCorners;
+                    const latest = captured && corner === doneCorners && taken !== null;
+
+                    return captured ? (
+                        <div
+                            key={corner}
+                            className="relative flex h-24 flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 border-emerald-500 bg-emerald-50/60 p-2.5 text-emerald-900"
+                        >
+                            {latest && <img src={taken.url} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />}
+                            <span className="relative flex h-6 w-6 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">✓</span>
+                            <span className="relative text-xs font-semibold">Corner {corner}</span>
+                            <span className="relative font-mono text-[10px] text-emerald-700">{latest && waiting > 0 ? 'Saved on phone' : 'Saved'}</span>
+                        </div>
+                    ) : (
+                        <button
+                            key={corner}
+                            type="button"
+                            disabled={corner !== nextCorner}
+                            onClick={captureCorner}
+                            className="flex h-24 flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-2.5 text-slate-600 transition hover:bg-slate-100 disabled:opacity-60"
+                        >
+                            <CameraIcon className="h-5 w-5 text-slate-400" />
+                            <span className="text-xs font-semibold">Tap Corner {corner}</span>
+                        </button>
+                    );
+                })}
+            </div>
+            <div className="pt-1">
+                <span className="mb-1.5 block text-[11px] font-semibold text-slate-600">Overall {room.name} Condition</span>
+                <div className="grid grid-cols-5 gap-1.5" role="group" aria-label={`What condition is ${room.name} in?`}>
+                    {CONDITIONS.map((condition) => (
+                        <button
+                            key={condition}
+                            type="button"
+                            aria-pressed={roomCondition === condition}
+                            className={`rounded-xl border py-2 text-[11px] font-semibold ${
+                                roomCondition === condition ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                            }`}
+                            onClick={() => setRoomCondition(condition)}
+                        >
+                            {condition}
+                        </button>
+                    ))}
+                </div>
+            </div>
         </Screen>
     );
 }

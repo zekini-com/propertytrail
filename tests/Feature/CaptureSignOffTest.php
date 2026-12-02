@@ -340,7 +340,8 @@ it('lets staff answer each reported problem and countersign the same hashed reco
     ($this->staff)()
         ->postJson($base . '/countersign', ['signer_name' => 'Pat Landlord', 'signature' => $this->signature])
         ->assertCreated()
-        ->assertJsonPath('data.countersigned_by', 'Pat Landlord');
+        ->assertJsonPath('data.countersigned_by', 'Pat Landlord')
+        ->assertJsonPath('data.countersign_hash', fn(mixed $hash): bool => is_string($hash) && strlen($hash) === 64);
 
     ($this->staff)()
         ->putJson($base . '/issues/' . $issue['key'], ['response' => 'acknowledged'])

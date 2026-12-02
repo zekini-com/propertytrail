@@ -79,7 +79,7 @@ describe('guided capture', () => {
         vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ data: capture }), { status: 200 })));
 
         render(<CapturePage apiBase="/api/v1" token="secret-token" />);
-        await screen.findByRole('button', { name: 'Start' });
+        await screen.findByRole('button', { name: 'I Understand · Start Inspection' });
 
         expect(screen.getByTestId('capture-guidance').textContent).toContain('Keep people, documents and personal items out');
         expect(screen.getByTestId('capture-notice').textContent).toContain('location and motion sensors');
@@ -98,12 +98,14 @@ describe('guided capture', () => {
         }));
 
         render(<CapturePage apiBase="/api/v1" token="secret-token" />);
-        fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'I Understand · Start Inspection' }));
         fireEvent.click(screen.getByRole('button', { name: 'Take selfie' }));
         const input = screen.getByLabelText('Open phone camera');
         expect(input.getAttribute('capture')).toBe('user');
         fireEvent.change(input, { target: { files: [new File(['me'], 'me.jpg', { type: 'image/jpeg' })] } });
 
+        expect(await screen.findByText('Selfie Captured')).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: 'Continue to First Room →' }));
         await screen.findByRole('heading', { name: 'Go to room 1. What is it called?' });
         const [[target, init]] = posts;
         expect(target).toBe('/api/v1/capture/selfie');
@@ -130,7 +132,7 @@ describe('guided capture', () => {
         }));
 
         render(<CapturePage apiBase="/api/v1" token="secret-token" />);
-        fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Continue Inspection' }));
         expect(screen.getByRole('heading', { name: 'Turn on notifications' })).toBeTruthy();
         expect(screen.getByRole('link', { name: 'Turn on notifications' }).getAttribute('href')).toBe('https://push.test/o/CODE');
 
@@ -160,7 +162,7 @@ describe('guided capture', () => {
         }), { status: 200 })));
 
         render(<CapturePage apiBase="/api/v1" token="secret-token" />);
-        fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Continue Inspection' }));
 
         expect(screen.getByRole('heading', { name: 'Your WhatsApp number' })).toBeTruthy();
         expect(screen.queryByRole('link', { name: 'Turn on notifications' })).toBeNull();
@@ -181,18 +183,22 @@ describe('guided capture', () => {
         const click = (name: string): void => void fireEvent.click(screen.getByRole('button', { name }));
 
         render(<CapturePage apiBase="/api/v1" token="secret-token" />);
-        fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'I Understand · Start Inspection' }));
         click('Garden');
-        click('Next');
-        click('Take photo');
+        click('Start this room');
+        click('Capture Corner 1 Photo');
         fireEvent.change(screen.getByLabelText('Open phone camera'), {
             target: { files: [new File(['photo'], 'a.jpg', { type: 'image/jpeg' })] },
         });
-        await screen.findByRole('heading', { name: 'Thank you. Go to the next corner.' });
+        await screen.findByRole('button', { name: 'Capture Corner 2 Photo' });
+        expect(screen.getByRole('heading', { name: 'Garden — Four Corners' })).toBeTruthy();
+        expect(screen.getByText('1/4 Photos')).toBeTruthy();
         expect(uploads).toHaveLength(0);
 
-        click('No more corners');
-        await waitFor(() => expect(uploads).toHaveLength(1));
+        click('Fair');
+        click('No more corners · finish room');
+        await screen.findByRole('heading', { name: 'Is anything broken, damaged or missing?' });
+        await waitFor(() => expect(uploads).toHaveLength(2));
         expect(Object.fromEntries(['room_name', 'room_outdoor', 'corner', 'shot'].map((key) => [key, uploads[0].get(key)]))).toEqual({
             room_name: 'Garden',
             room_outdoor: '1',
@@ -200,13 +206,9 @@ describe('guided capture', () => {
             shot: 'corner',
         });
 
-        click('Yes, this room is done');
-        click('Fair');
-        await screen.findByRole('heading', { name: 'Is anything broken, damaged or missing?' });
-        click('Yes');
         click('Broken');
         fireEvent.change(screen.getByLabelText('Describe the problem'), { target: { value: 'Gate latch' } });
-        click('Next');
+        click('Save & take close-up');
         await screen.findByRole('heading', { name: 'Take a close-up.' });
         expect(screen.queryByRole('button', { name: 'Skip' })).toBeNull();
         click('Take photo');
@@ -227,10 +229,10 @@ describe('guided capture', () => {
         // A reload comes back to the same step.
         cleanup();
         render(<CapturePage apiBase="/api/v1" token="secret-token" />);
-        fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'Continue Inspection' }));
         click('I am in the next room');
         click('Kitchen');
-        click('Next');
+        click('Start this room');
         expect(screen.getByRole('heading', { name: 'Did you walk straight here from Garden?' })).toBeTruthy();
     });
 
@@ -244,22 +246,19 @@ describe('guided capture', () => {
         const click = (name: string): void => void fireEvent.click(screen.getByRole('button', { name }));
 
         render(<CapturePage apiBase="/api/v1" token="secret-token" />);
-        fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'I Understand · Start Inspection' }));
         click('Garden');
-        click('Next');
+        click('Start this room');
 
         for (const corner of [1, 2, 3, 4]) {
-            click('Take photo');
+            click(`Capture Corner ${corner} Photo`);
             fireEvent.change(screen.getByLabelText('Open phone camera'), {
                 target: { files: [new File([`photo${corner}`], `${corner}.jpg`, { type: 'image/jpeg' })] },
             });
-            await screen.findByRole('button', { name: corner < 4 ? 'Next corner' : 'That is the whole room' });
-
-            if (corner < 4) {
-                click('Next corner');
-            }
+            await screen.findByRole('button', { name: corner < 4 ? `Capture Corner ${corner + 1} Photo` : 'That is the whole room →' });
         }
 
+        expect(screen.getByText('4/4 Photos')).toBeTruthy();
         expect(screen.getByRole('button', { name: 'This room has another corner' })).toBeTruthy();
     });
 });
@@ -315,7 +314,7 @@ describe('phone unlock', () => {
         stubCredentials({ create });
 
         render(<CapturePage apiBase="/api/v1" token="secret-token" />);
-        fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+        fireEvent.click(await screen.findByRole('button', { name: 'I Understand · Start Inspection' }));
         fireEvent.click(screen.getByRole('button', { name: 'Lock it to this phone' }));
 
         await screen.findByRole('heading', { name: 'Go to room 1. What is it called?' });
@@ -353,7 +352,7 @@ describe('phone unlock', () => {
         render(<CapturePage apiBase="/api/v1" token="secret-token" />);
         fireEvent.click(await screen.findByRole('button', { name: 'Unlock with this phone' }));
 
-        await screen.findByRole('button', { name: 'Start' });
+        await screen.findByRole('button', { name: 'I Understand · Start Inspection' });
         expect((loads.at(-1)?.headers as Record<string, string>)['X-Capture-Unlock']).toBe('unlock-2');
     });
 });
