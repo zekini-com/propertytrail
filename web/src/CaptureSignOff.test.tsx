@@ -10,6 +10,7 @@ const review = (status: string, signed: object | null = null) => ({
         declarations: [
             { key: 'identity', text: 'I am Thandi Tenant.' },
             { key: 'accuracy', text: 'This record is accurate.' },
+            { key: 'effect', text: 'Signing is not agreeing to pay.' },
         ],
         tenant_name: 'Thandi Tenant',
         rooms: [{ name: 'Hall', condition: 'good', photo_count: 4, issues: [{ kind: 'damaged', note: 'Cracked tile' }] }],
@@ -41,6 +42,8 @@ describe('tenant sign-off', () => {
         expect(screen.getByText('I am Thandi Tenant.')).toBeTruthy();
         fireEvent.click(screen.getByText('I confirm'));
         expect(screen.getByText('This record is accurate.')).toBeTruthy();
+        fireEvent.click(screen.getByText('I confirm'));
+        expect(screen.getByText('Signing is not agreeing to pay.')).toBeTruthy();
     });
 
     it('sends the tenant back to the capture when something is wrong', async () => {

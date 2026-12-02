@@ -18,6 +18,7 @@ final class CaptureSignOffRequest extends FormRequest
             'declaration_version' => ['required', 'string', 'max:32'],
             'confirm_identity' => ['accepted'],
             'confirm_accuracy' => ['accepted'],
+            'confirm_effect' => ['accepted'],
             'comment' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'selfie' => [
                 'required',
