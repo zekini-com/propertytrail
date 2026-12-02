@@ -243,14 +243,26 @@ count = 1
 [[issues]]
 file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
 code = "mixed-argument"
+message = 'Invalid argument type for argument #4 of `App\Services\CaptureIssueProgressService::advance`: expected `null|string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
+code = "mixed-argument"
 message = 'Invalid argument type for argument #5 of `App\Services\CaptureCountersignService::respond`: expected `int|null`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #5 of `App\Services\CaptureIssueProgressService::advance`: expected `int|null`, but found `mixed`.'
 count = 1
 
 [[issues]]
 file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
 code = "mixed-property-access"
 message = "Attempting to access a property on a non-object type (`mixed`)."
-count = 2
+count = 3
 
 [[issues]]
 file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
@@ -1000,6 +1012,18 @@ count = 1
 file = "app/Services/CaptureNotificationService.php"
 code = "mixed-return-statement"
 message = 'Could not infer a precise return type for function `App\Services\CaptureNotificationService::reminder`. Saw type `mixed`.'
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureRecordCompleteness.php"
+code = "invalid-type-cast"
+message = "Casting `mixed` to `array`."
+count = 4
+
+[[issues]]
+file = "app/Services/CaptureRecordCompleteness.php"
+code = "mixed-assignment"
+message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
 count = 1
 
 [[issues]]

@@ -375,3 +375,60 @@ it('refuses to countersign a superseded sign-off or answer a problem that is not
         ->assertUnprocessable()
         ->assertJsonPath('message', 'That problem is not in this record.');
 });
+
+it('shows staff how complete a record is and tracks each acknowledged problem to verified', function (): void {
+    ($this->tenant)()
+        ->post('/api/v1/capture/notes', [
+            ...$this->hall,
+            'issue_key' => 'tap',
+            'issue_kind' => 'broken',
+            'issue_note' => 'Tap will not close.',
+        ])
+        ->assertCreated();
+    ($this->sign)()->assertCreated();
+
+    $signOff = CaptureSignOff::query()->allOrganisations()->sole();
+    $base = '/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs/' . $signOff->id;
+    $key = ($this->staff)()
+        ->getJson('/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs')
+        ->assertOk()
+        ->assertJsonPath('data.0.completeness.rooms', 1)
+        ->assertJsonPath('data.0.completeness.photos', 1)
+        ->assertJsonPath('data.0.completeness.problems', 1)
+        ->assertJsonPath('data.0.completeness.reviewed', false)
+        ->assertJsonPath('data.0.completeness.tenant_signed', true)
+        ->assertJsonPath('data.0.completeness.landlord_pending', true)
+        ->assertJsonPath('data.0.issues.0.status', 'reported')
+        ->json('data.0.issues.0.key');
+
+    ($this->staff)()
+        ->putJson($base . '/issues/' . $key . '/status', ['status' => 'assigned'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Acknowledge the problem before you track the work on it.');
+
+    ($this->staff)()->putJson($base . '/issues/' . $key, ['response' => 'acknowledged'])->assertOk();
+    ($this->staff)()
+        ->postJson($base . '/countersign', ['signer_name' => 'Pat Landlord', 'signature' => $this->signature])
+        ->assertCreated()
+        ->assertJsonPath('data.completeness.landlord_pending', false)
+        ->assertJsonPath('data.issues.0.status', 'acknowledged');
+
+    ($this->staff)()
+        ->putJson($base . '/issues/' . $key . '/status', ['status' => 'resolved'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'The next step for this problem is assigned.');
+
+    foreach (['assigned', 'resolved', 'verified'] as $step) {
+        ($this->staff)()
+            ->putJson($base . '/issues/' . $key . '/status', ['status' => $step])
+            ->assertOk()
+            ->assertJsonPath('data.issues.0.status', $step);
+    }
+
+    ($this->staff)()
+        ->putJson($base . '/issues/' . $key . '/status', ['status' => 'verified'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'This problem is already verified.');
+
+    expect(AuditLog::query()->where('event', 'capture_issue_progressed')->count())->toBe(3);
+});
