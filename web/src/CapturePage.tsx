@@ -906,20 +906,27 @@ export default function CapturePage({ apiBase, token }: Props) {
     }
 
     if (flow.step === 'taken') {
+        // Most rooms have four corners: from the fourth on, finishing the room is the obvious next tap.
+        const roomDone = flow.shot === 'corner' && flow.corner >= 4;
+        const nextCorner = () => void keep({ step: 'corner', corner: flow.corner + 1, shot: 'corner' });
+        const finishRoom = () => void keep({ step: 'room-check' });
+
         return (
             <Screen
                 {...shared}
                 actions={
                     <>
-                        <button type="button" className={PRIMARY} onClick={() => void keep({ step: 'corner', corner: flow.corner + 1, shot: 'corner' })}>
-                            Next corner
+                        <button type="button" className={PRIMARY} onClick={roomDone ? finishRoom : nextCorner}>
+                            {roomDone ? 'That is the whole room' : 'Next corner'}
                         </button>
-                        <button type="button" className={SECONDARY} onClick={() => void keep({ step: 'room-check' })}>No more corners</button>
+                        <button type="button" className={SECONDARY} onClick={roomDone ? nextCorner : finishRoom}>
+                            {roomDone ? 'This room has another corner' : 'No more corners'}
+                        </button>
                         <button type="button" className={LINK} onClick={() => go({ step: 'more' })}>More choices</button>
                     </>
                 }
             >
-                <Request>Thank you. Go to the next corner.</Request>
+                <Request>{roomDone ? `Thank you. That is ${flow.corner} corners. Is the room finished?` : 'Thank you. Go to the next corner.'}</Request>
                 {taken !== null && <img src={taken.url} alt="The photo you took" className="max-h-[30dvh] rounded" />}
             </Screen>
         );
