@@ -159,7 +159,9 @@ export type PendingCapture = {
     issueKey?: string | null;
     /** A rating or a reported problem. An entry has either this or a photo. */
     note?: CaptureNote;
-    file?: Blob;
+    /** The photo's bytes and type, kept as plain data because Safari can lose a Blob read back from IndexedDB. */
+    fileData?: ArrayBuffer;
+    fileType?: string;
     fileName?: string;
     createdAt: string;
 };
@@ -168,8 +170,29 @@ export type CaptureNote =
     | { condition: string }
     | { issueKey: string; issueKind: string; issueNote: string };
 
-export async function queueCapture(input: Omit<PendingCapture, 'id' | 'createdAt'>): Promise<string> {
-    const capture: PendingCapture = { ...input, id: newId(), createdAt: new Date().toISOString() };
+function readBytes(blob: Blob): Promise<ArrayBuffer> {
+    if (typeof blob.arrayBuffer === 'function') {
+        return blob.arrayBuffer();
+    }
+
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result as ArrayBuffer);
+        reader.onerror = () => reject(reader.error);
+        reader.readAsArrayBuffer(blob);
+    });
+}
+
+export async function queueCapture(
+    input: Omit<PendingCapture, 'id' | 'createdAt' | 'fileData' | 'fileType'> & { file?: Blob },
+): Promise<string> {
+    const { file, ...rest } = input;
+    const capture: PendingCapture = {
+        ...rest,
+        ...(file === undefined ? {} : { fileData: await readBytes(file), fileType: file.type }),
+        id: newId(),
+        createdAt: new Date().toISOString(),
+    };
 
     await backend.put('captures', capture.id, capture);
 
@@ -259,8 +282,8 @@ export async function flushCaptures(
 function captureForm(capture: PendingCapture): FormData {
     const form = new FormData();
 
-    if (capture.file !== undefined) {
-        form.append('file', capture.file, capture.fileName);
+    if (capture.fileData !== undefined) {
+        form.append('file', new Blob([capture.fileData], { type: capture.fileType ?? 'image/jpeg' }), capture.fileName);
     }
 
     form.append('taken_at', capture.createdAt);
