@@ -63,13 +63,20 @@ final class CaptureSignOffContent
 
         foreach ($this->areas->coveredByLease($lease) as $area) {
             $id = (int) $area->getKey();
-            $rooms[] = [
+            $room = [
                 'id' => $id,
                 'name' => (string) $area->getAttribute('name'),
                 'condition' => $conditions[$id] ?? null,
                 'photos' => $this->sorted($hashes[$id][0] ?? []),
                 'issues' => $issues[$id] ?? [],
             ];
+
+            // A room this tenant never captured, such as one another tenant added, is not theirs to confirm.
+            if ($room['photos'] === [] && $room['condition'] === null && $room['issues'] === []) {
+                continue;
+            }
+
+            $rooms[] = $room;
         }
 
         return [
