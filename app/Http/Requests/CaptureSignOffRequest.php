@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Models\CaptureSignOff;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 final class CaptureSignOffRequest extends FormRequest
 {
@@ -20,6 +22,10 @@ final class CaptureSignOffRequest extends FormRequest
             'confirm_accuracy' => ['accepted'],
             'confirm_effect' => ['accepted'],
             'comment' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            // Agrees with the recorded condition, agrees with comments, or disputes findings.
+            'position' => ['sometimes', 'nullable', 'string', Rule::in(CaptureSignOff::POSITIONS)],
+            'disputed_issues' => ['sometimes', 'array', 'max:50'],
+            'disputed_issues.*' => ['string', 'max:40'],
             'selfie' => [
                 'required',
                 'file',

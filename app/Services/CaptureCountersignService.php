@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use App\Models\CaptureCountersignature;
+use App\Models\CaptureIssueEvent;
 use App\Models\CaptureIssueResponse;
 use App\Models\CaptureSignOff;
 use App\Support\SignatureImage;
@@ -20,6 +21,20 @@ use InvalidArgumentException;
  */
 final class CaptureCountersignService
 {
+    /** @var array<string, string> the history entry each staff answer adds */
+    private const HISTORY_EVENTS = [
+        CaptureIssueResponse::ACKNOWLEDGED => CaptureIssueEvent::STAFF_ACCEPTED,
+        CaptureIssueResponse::PRE_EXISTING => CaptureIssueEvent::STAFF_PRE_EXISTING,
+        CaptureIssueResponse::DISPUTED => CaptureIssueEvent::STAFF_DISPUTED,
+        CaptureIssueResponse::INFO_REQUESTED => CaptureIssueEvent::INFO_REQUESTED,
+        CaptureIssueResponse::REPAIR_PLANNED => CaptureIssueEvent::REPAIR_PLANNED,
+        CaptureIssueResponse::REPAIR_COMPLETED => CaptureIssueEvent::REPAIR_COMPLETED,
+    ];
+
+    public function __construct(
+        private readonly CaptureIssueHistory $history,
+    ) {}
+
     /**
      * The problems in a signed record, each with a stable key (room id and position in that room).
      *
@@ -74,7 +89,9 @@ final class CaptureCountersignService
         ?int $userId,
     ): CaptureIssueResponse {
         if (!in_array($response, CaptureIssueResponse::RESPONSES, true)) {
-            throw new InvalidArgumentException('Choose acknowledged, pre-existing or disputed.');
+            throw new InvalidArgumentException(
+                'Choose accepted, pre-existing, disputed, more information, planned repair or repair completed.',
+            );
         }
 
         $note = $note === null ? null : trim($note);
@@ -82,6 +99,10 @@ final class CaptureCountersignService
 
         if ($response === CaptureIssueResponse::DISPUTED && $note === null) {
             throw new InvalidArgumentException('Say why you dispute this problem.');
+        }
+
+        if ($response === CaptureIssueResponse::INFO_REQUESTED && $note === null) {
+            throw new InvalidArgumentException('Say what more information you need.');
         }
 
         if (!in_array($issueKey, array_column($this->issues($signOff), 'key'), true)) {
@@ -103,6 +124,15 @@ final class CaptureCountersignService
                 'responded_at' => now(),
             ]);
 
+            $this->history->record(
+                $signOff,
+                $issueKey,
+                self::HISTORY_EVENTS[$response],
+                CaptureIssueEvent::ACTOR_STAFF,
+                $userId,
+                $note,
+            );
+
             $this->audit($signOff, 'capture_issue_responded', $userId, [
                 'issue_key' => $issueKey,
                 'response' => $response,
@@ -110,6 +140,48 @@ final class CaptureCountersignService
 
             return $held;
         });
+    }
+
+    /**
+     * Staff confirm they have read what the tenant wrote or disputed. It does not agree with it:
+     * it only unlocks the countersignature, and both positions stay in the history.
+     *
+     * @throws InvalidArgumentException with the reason to show staff
+     */
+    public function acknowledgeTenantNote(CaptureSignOff $signOff, ?string $note, ?int $userId): void
+    {
+        $note = $note === null ? null : trim($note);
+        $note = $note === '' ? null : $note;
+
+        DB::transaction(function () use ($signOff, $note, $userId): void {
+            $this->assertOpen($signOff);
+
+            if (!$signOff->hasTenantNote()) {
+                throw new InvalidArgumentException('The tenant added nothing to acknowledge.');
+            }
+
+            if ($this->history->hasRecordEvent($signOff, CaptureIssueEvent::TENANT_NOTE_ACKNOWLEDGED)) {
+                return;
+            }
+
+            $this->history->record(
+                $signOff,
+                null,
+                CaptureIssueEvent::TENANT_NOTE_ACKNOWLEDGED,
+                CaptureIssueEvent::ACTOR_STAFF,
+                $userId,
+                $note,
+            );
+
+            $this->audit($signOff, 'capture_tenant_note_acknowledged', $userId, []);
+        });
+    }
+
+    /** Whether the tenant's comment or dispute still waits for staff to acknowledge it. */
+    public function awaitingTenantNoteAcknowledgement(CaptureSignOff $signOff): bool
+    {
+        return $signOff->hasTenantNote()
+        && !$this->history->hasRecordEvent($signOff, CaptureIssueEvent::TENANT_NOTE_ACKNOWLEDGED);
     }
 
     /** @throws InvalidArgumentException with the reason to show staff */
@@ -124,6 +196,20 @@ final class CaptureCountersignService
         /** @var CaptureCountersignature */
         return DB::transaction(function () use ($signOff, $signerName, $signature, $userId): CaptureCountersignature {
             $this->assertOpen($signOff);
+
+            if ($this->awaitingTenantNoteAcknowledgement($signOff)) {
+                throw new InvalidArgumentException(
+                    $signOff->position() === CaptureSignOff::POSITION_DISPUTES
+                        ? 'The tenant disputes this record. Acknowledge their dispute before you countersign.'
+                        : 'The tenant added a comment. Acknowledge it before you countersign.',
+                );
+            }
+
+            $pending = $this->responses($signOff)->where('response', CaptureIssueResponse::INFO_REQUESTED)->count();
+
+            if ($pending > 0) {
+                throw new InvalidArgumentException('You asked for more information on a problem. Answer it first.');
+            }
 
             $missing = count($this->unanswered($signOff));
 

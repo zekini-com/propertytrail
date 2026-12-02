@@ -19,7 +19,7 @@
 </style>
 </head>
 <body>
-<h1>Tenant sign-off</h1>
+<h1>{{ $countersignature === null ? 'Tenant sign-off' : 'Final countersigned inspection record' }}</h1>
 <p class="muted">
     {{ $signOff->content['property_name'] ?? '' }} &middot; {{ ucfirst($signOff->phase) }} &middot;
     Reference {{ $reference }} &middot; Version {{ $signOff->version }}
@@ -46,9 +46,17 @@
     Phone unlock at signing: {{ $signOff->phone_unlocked ? 'yes' : 'no' }}
 </div>
 
-@if ($signOff->comment !== null)
-    <h2>Tenant's comment</h2>
-    <p>{{ $signOff->comment }}</p>
+@if ($signOff->comment !== null || $signOff->position() === 'disputes')
+    <h2>Tenant's position</h2>
+    <p>
+        <strong>{{ match ($signOff->position()) { 'disputes' => 'The tenant disputes one or more findings.', 'agrees_with_comments' => 'The tenant agrees, with comments.', default => 'The tenant agrees with the recorded condition.' } }}</strong>
+    </p>
+    @if ($signOff->position() === 'disputes' && $signOff->disputedIssueKeys() !== [])
+        <p class="muted">Disputed: {{ implode(', ', array_map(fn ($key) => collect($issues)->firstWhere('key', $key)['note'] ?? $key, $signOff->disputedIssueKeys())) }}</p>
+    @endif
+    @if ($signOff->comment !== null)
+        <p>{{ $signOff->comment }}</p>
+    @endif
 @endif
 
 <h2>What was signed</h2>
@@ -104,7 +112,7 @@
                 <td>{{ $issue['room'] }}</td>
                 <td>{{ ucfirst($issue['kind']) }}: {{ $issue['note'] }}</td>
                 <td>
-                    {{ match ($answer?->response) { 'acknowledged' => 'Acknowledged', 'pre_existing' => 'Pre-existing', 'disputed' => 'Disputed', default => 'No response' } }}
+                    {{ match ($answer?->response) { 'acknowledged' => 'Accepted', 'pre_existing' => 'Pre-existing', 'disputed' => 'Disputed', 'info_requested' => 'More information requested', 'repair_planned' => 'Repair planned', 'repair_completed' => 'Repair completed', default => 'No response' } }}
                     @if ($answer?->note !== null) &mdash; {{ $answer->note }} @endif
                 </td>
             </tr>

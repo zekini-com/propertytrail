@@ -147,15 +147,26 @@ final class CaptureSignOffContent
      * The content as signed: with the tenant's comment inside it, so the hash covers the
      * comment too. Left unchanged when there is no comment, so such records hash as before.
      *
+     * A dispute is sealed in too, with the findings the tenant named, so it can never be
+     * detached from the signature. Agreeing, with or without comments, adds nothing more.
+     *
      * @param array<string, mixed> $content
+     * @param list<string> $disputedIssues
      *
      * @return array<string, mixed>
      */
-    public function sealed(array $content, ?string $comment): array
+    public function sealed(array $content, ?string $comment, bool $disputes = false, array $disputedIssues = []): array
     {
         $comment = $comment === null ? '' : trim($comment);
+        $sealed = $comment === '' ? $content : [...$content, 'comment' => $comment];
 
-        return $comment === '' ? $content : [...$content, 'comment' => $comment];
+        if (!$disputes) {
+            return $sealed;
+        }
+
+        sort($disputedIssues);
+
+        return [...$sealed, 'position' => 'disputes', 'disputed_issues' => array_values($disputedIssues)];
     }
 
     /** @param array<string, mixed> $content */
