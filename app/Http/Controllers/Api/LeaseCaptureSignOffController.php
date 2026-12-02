@@ -226,6 +226,8 @@ final class LeaseCaptureSignOffController extends Controller
             ),
             'countersigned_at' => $countersignature?->signed_at->toIso8601String(),
             'countersigned_by' => $countersignature?->signer_name,
+            // Stage 2 of the chain: the hash the countersignature sealed over the tenant's hash and staff's answers.
+            'countersign_hash' => $countersignature?->responses_hash,
         ];
     }
 

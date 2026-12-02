@@ -34,11 +34,19 @@ describe('inventory checklist', () => {
         expect(screen.getAllByText('✓ Present · Good')).toHaveLength(2);
 
         fireEvent.click(screen.getByLabelText('Fridge: ✓ Present · Good'));
-        fireEvent.click(screen.getByRole('button', { name: /Save · 1 flagged/ }));
+        fireEvent.change(screen.getByLabelText('Water Meter reading'), { target: { value: '00418' } });
+        fireEvent.click(screen.getByLabelText('One more key'));
+        fireEvent.click(screen.getByLabelText('One more key'));
+        fireEvent.click(screen.getByRole('button', { name: /Review Complete Record · 1 flagged/ }));
 
         await waitFor(() => expect(onSaved).toHaveBeenCalled());
 
-        const post = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST');
-        expect(JSON.parse(String(post?.[1]?.body))).toEqual({ flags: [{ item_id: 10, status: 'missing', note: null }] });
+        const posts = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST').map(([url, init]) => [url, JSON.parse(String(init?.body))]);
+        expect(posts).toEqual([
+            ['/api/v1/capture/records', { kind: 'meter', item_key: 'meter-water', label: 'water', reading: '00418' }],
+            ['/api/v1/capture/records', { kind: 'keys', item_key: 'keys-key', label: 'key', actual_quantity: 2 }],
+            ['/api/v1/capture/records', { kind: 'keys', item_key: 'keys-remote', label: 'remote', actual_quantity: 0 }],
+            ['/api/v1/capture/inventory-checklist', { flags: [{ item_id: 10, status: 'missing', note: null }] }],
+        ]);
     });
 });

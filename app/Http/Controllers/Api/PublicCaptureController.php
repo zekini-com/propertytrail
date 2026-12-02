@@ -12,6 +12,7 @@ use App\Models\AiReviewFlag;
 use App\Models\CaptureLink;
 use App\Models\EvidenceLink;
 use App\Models\Lease;
+use App\Models\Organisation;
 use App\Models\Property;
 use App\Repositories\AreaRoomRepository;
 use App\Services\CaptureLinkService;
@@ -58,6 +59,7 @@ final class PublicCaptureController extends Controller
         $header = [
             'capture_key' => $link->lease_id . ':' . $link->phase,
             'property_name' => Property::query()->findOrFail($lease->property_id)->name,
+            'landlord_name' => Organisation::query()->find($lease->organisation_id)?->name,
             'phase' => $link->phase,
             'expires_at' => $link->expires_at->toIso8601String(),
             'passkey_registered' => $this->passkeys->registered($link),

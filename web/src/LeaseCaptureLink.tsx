@@ -1,10 +1,10 @@
 import { Button } from '@zekini/ui';
 import { useEffect, useRef, useState } from 'react';
-import LeaseCountersign, { type SignOffIssue } from './LeaseCountersign';
+import LeaseCountersign, { type Completeness, type SignOffIssue } from './LeaseCountersign';
 
 type Status = { phase: string; expires_at: string; last_used_at: string | null; photo_count?: number; url?: string; queued?: string[] };
 type Selfie = { id: number; phase: string; taken_at: string };
-type SignOff = { id: number; phase: string; version: number; reference: string; signer_name: string; signed_at: string; comment: string | null; attention: string[]; superseded: boolean; issues: SignOffIssue[]; countersigned_at: string | null; countersigned_by: string | null };
+type SignOff = { id: number; phase: string; version: number; reference: string; signer_name: string; signed_at: string; content_hash: string; comment: string | null; attention: string[]; superseded: boolean; completeness?: Completeness; issues: SignOffIssue[]; countersigned_at: string | null; countersigned_by: string | null; countersign_hash?: string | null };
 type Passkey = { phase: string; registered_at: string | null; last_used_at: string | null };
 
 type Props = {
@@ -216,21 +216,23 @@ export default function LeaseCaptureLink({ url, leaseReference, headers }: Props
                 <div className="space-y-1">
                     <p>Signed records</p>
                     {signOffs.map((signOff) => (
-                        <div key={signOff.id}>
-                            <button type="button" className="underline" onClick={() => void openSignOff(signOff)}>
-                                {signOff.phase} v{signOff.version}, signed by {signOff.signer_name}, {new Date(signOff.signed_at).toLocaleString()}
-                                {signOff.superseded ? ' (replaced)' : ''}
-                            </button>
-                            {signOff.attention.length > 0 && (
-                                <p className="text-sm text-amber-700">Needs attention: {signOff.attention.join(' ')} Signed by the tenant for their own observations; not agreed by the landlord.</p>
-                            )}
-                            {signOff.comment !== null && <p className="text-sm">Tenant comment: {signOff.comment}</p>}
+                        <div key={signOff.id} className="rounded-2xl bg-slate-100 p-3 font-sans">
                             <LeaseCountersign
                                 signOffUrl={`${signOffsUrl}/${signOff.id}`}
+                                phase={`${signOff.phase} v${signOff.version}`}
+                                reference={signOff.reference}
+                                signerName={signOff.signer_name}
+                                signedAt={signOff.signed_at}
+                                contentHash={signOff.content_hash}
+                                comment={signOff.comment}
+                                attention={signOff.attention}
+                                completeness={signOff.completeness}
                                 issues={signOff.issues}
                                 countersignedAt={signOff.countersigned_at}
                                 countersignedBy={signOff.countersigned_by}
+                                countersignHash={signOff.countersign_hash}
                                 superseded={signOff.superseded}
+                                onOpenCopy={() => void openSignOff(signOff)}
                                 headers={headers}
                                 onChange={(landlord) => setSignOffs((current) => current.map((held) => (held.id === signOff.id ? { ...held, ...landlord } : held)))}
                             />
