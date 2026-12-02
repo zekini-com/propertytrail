@@ -1015,6 +1015,36 @@ message = 'Could not infer a precise return type for function `App\Services\Capt
 count = 1
 
 [[issues]]
+file = "app/Services/CapturePhaseComparison.php"
+code = "invalid-type-cast"
+message = "Casting `mixed` to `array`."
+count = 3
+
+[[issues]]
+file = "app/Services/CapturePhaseComparison.php"
+code = "less-specific-nested-argument-type"
+message = '''Argument type mismatch for argument #1 of `App\Services\CapturePhaseComparison::changed`: expected `array<string, array{'condition': null|string, 'photo_count': int, 'problems': list<array{'kind': string, 'note': string}>}|null>`, but provided type `array{'incoming'?: array{'condition': mixed, 'photo_count': int, 'problems': list<array{'kind': string, 'note': string}>}|null, 'interim'?: array{'condition': mixed, 'photo_count': int, 'problems': list<array{'kind': string, 'note': string}>}|null, 'outgoing'?: array{'condition': mixed, 'photo_count': int, 'problems': list<array{'kind': string, 'note': string}>}|null}` is less specific.'''
+count = 1
+
+[[issues]]
+file = "app/Services/CapturePhaseComparison.php"
+code = "less-specific-nested-return-statement"
+message = '''Returned type `array{'phases': list<string('incoming')|string('interim')|string('outgoing')>, 'rooms': array{}|non-empty-list<array{'changed': bool, 'name': string, 'phases': array{'incoming'?: array{'condition': mixed, 'photo_count': int, 'problems': list<array{'kind': string, 'note': string}>}|null, 'interim'?: array{'condition': mixed, 'photo_count': int, 'problems': list<array{'kind': string, 'note': string}>}|null, 'outgoing'?: array{'condition': mixed, 'photo_count': int, 'problems': list<array{'kind': string, 'note': string}>}|null}}>}` is less specific than the declared return type `array{'phases': list<string>, 'rooms': list<array{'changed': bool, 'name': string, 'phases': array<string, array{'condition': null|string, 'photo_count': int, 'problems': list<array{'kind': string, 'note': string}>}|null>}>}` for function `App\Services\CapturePhaseComparison::for` due to nested 'mixed'.'''
+count = 1
+
+[[issues]]
+file = "app/Services/CapturePhaseComparison.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 1
+
+[[issues]]
+file = "app/Services/CapturePhaseComparison.php"
+code = "mixed-assignment"
+message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
+count = 1
+
+[[issues]]
 file = "app/Services/CaptureRecordCompleteness.php"
 code = "invalid-type-cast"
 message = "Casting `mixed` to `array`."

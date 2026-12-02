@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\InspectionTemplateController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\LeaseAiReviewController;
 use App\Http\Controllers\Api\LeaseAreaController;
+use App\Http\Controllers\Api\LeaseCaptureComparisonController;
 use App\Http\Controllers\Api\LeaseCaptureLinkController;
 use App\Http\Controllers\Api\LeaseCapturePasskeyController;
 use App\Http\Controllers\Api\LeaseCaptureSelfieController;
@@ -227,6 +228,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
             'show',
         ])->whereNumber(['lease', 'selfie']);
         Route::get('leases/{lease}/capture-sign-offs', [LeaseCaptureSignOffController::class, 'index'])->whereNumber(
+            'lease',
+        );
+        Route::get('leases/{lease}/capture-comparison', [LeaseCaptureComparisonController::class, 'show'])->whereNumber(
             'lease',
         );
         Route::get('leases/{lease}/capture-sign-offs/{signOff}/copy', [

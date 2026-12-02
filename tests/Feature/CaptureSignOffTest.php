@@ -376,6 +376,47 @@ it('refuses to countersign a superseded sign-off or answer a problem that is not
         ->assertJsonPath('message', 'That problem is not in this record.');
 });
 
+it('compares the incoming and outgoing signed records room by room for staff', function (): void {
+    ($this->sign)()->assertCreated();
+
+    $url = ($this->staff)()
+        ->postJson('/api/v1/leases/' . $this->lease['id'] . '/capture-link', ['phase' => 'outgoing'])
+        ->assertCreated()
+        ->json('data.url');
+    $this->token = (string) parse_url((string) $url, PHP_URL_FRAGMENT);
+
+    ($this->tenant)()
+        ->post('/api/v1/capture/photos', [
+            ...$this->hall,
+            'file' => UploadedFile::fake()->image('hall-out.jpg', 14, 14),
+        ])
+        ->assertCreated();
+    ($this->tenant)()->post('/api/v1/capture/notes', [...$this->hall, 'condition' => 'poor'])->assertCreated();
+    ($this->tenant)()
+        ->post('/api/v1/capture/notes', [
+            ...$this->hall,
+            'issue_key' => 'tap',
+            'issue_kind' => 'broken',
+            'issue_note' => 'Tap will not close.',
+        ])
+        ->assertCreated();
+    ($this->sign)()->assertCreated();
+
+    $comparison = ($this->staff)()
+        ->getJson('/api/v1/leases/' . $this->lease['id'] . '/capture-comparison')
+        ->assertOk()
+        ->assertJsonPath('data.phases', ['incoming', 'outgoing'])
+        ->assertJsonPath('data.rooms.0.name', 'Hall')
+        ->assertJsonPath('data.rooms.0.changed', true)
+        ->assertJsonPath('data.rooms.0.phases.incoming.condition', 'good')
+        ->assertJsonPath('data.rooms.0.phases.incoming.problems', [])
+        ->assertJsonPath('data.rooms.0.phases.outgoing.condition', 'poor')
+        ->assertJsonPath('data.rooms.0.phases.outgoing.problems.0.kind', 'broken')
+        ->json('data');
+
+    expect($comparison['rooms'])->toHaveCount(1);
+});
+
 it('shows staff how complete a record is and tracks each acknowledged problem to verified', function (): void {
     ($this->tenant)()
         ->post('/api/v1/capture/notes', [
