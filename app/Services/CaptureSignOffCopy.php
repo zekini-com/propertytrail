@@ -19,6 +19,7 @@ final class CaptureSignOffCopy
 
     public function render(CaptureSignOff $signOff): string
     {
+        $countersigns = app(CaptureCountersignService::class);
         $superseded = CaptureSignOff::query()
             ->where('lease_id', $signOff->lease_id)
             ->where('phase', $signOff->phase)
@@ -30,6 +31,9 @@ final class CaptureSignOffCopy
                 'signOff' => $signOff,
                 'reference' => $signOff->reference(),
                 'superseded' => $superseded,
+                'countersignature' => $countersigns->countersignature($signOff),
+                'issues' => $countersigns->issues($signOff),
+                'answers' => $countersigns->responses($signOff)->keyBy('issue_key'),
             ])->render(),
         );
     }

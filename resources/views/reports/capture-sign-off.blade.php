@@ -70,6 +70,37 @@
     @endforeach
 </table>
 
+@if ($countersignature !== null)
+    <h2>Landlord's response to each reported problem</h2>
+    <table>
+        <tr><th>Room</th><th>Problem</th><th>Response</th></tr>
+        @forelse ($issues as $issue)
+            @php($answer = $answers->get($issue['key']))
+            <tr>
+                <td>{{ $issue['room'] }}</td>
+                <td>{{ ucfirst($issue['kind']) }}: {{ $issue['note'] }}</td>
+                <td>
+                    {{ match ($answer?->response) { 'acknowledged' => 'Acknowledged', 'pre_existing' => 'Pre-existing', 'disputed' => 'Disputed', default => 'No response' } }}
+                    @if ($answer?->note !== null) &mdash; {{ $answer->note }} @endif
+                </td>
+            </tr>
+        @empty
+            <tr><td colspan="3">The tenant reported no problems.</td></tr>
+        @endforelse
+    </table>
+
+    <h2>Landlord countersignature</h2>
+    <div class="sig">
+        <img src="{{ $countersignature->signature_image }}" alt="Countersignature"><br>
+        <strong>{{ $countersignature->signer_name }}</strong><br>
+        Countersigned {{ $countersignature->signed_at->format('j F Y, H:i:s T') }}
+    </div>
+    <p class="muted">
+        Joint inspection record. The countersignature covers the tenant's fingerprint below and these responses
+        (fingerprint <span class="hash">{{ $countersignature->responses_hash }}</span>).
+    </p>
+@endif
+
 <h2>Content fingerprint</h2>
 <p>SHA-256 over the rooms, ratings, notes and photo fingerprints listed above:</p>
 <p class="hash">{{ $signOff->content_hash }}</p>

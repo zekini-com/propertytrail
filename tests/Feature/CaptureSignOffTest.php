@@ -298,3 +298,80 @@ it('gives the tenant and staff a PDF copy, and keeps it from other organisations
         ->get($copy)
         ->assertNotFound();
 });
+
+it('lets staff answer each reported problem and countersign the same hashed record', function (): void {
+    ($this->tenant)()
+        ->post('/api/v1/capture/notes', [
+            ...$this->hall,
+            'issue_key' => 'tap',
+            'issue_kind' => 'broken',
+            'issue_note' => 'Tap will not close.',
+        ])
+        ->assertCreated();
+    ($this->sign)()->assertCreated();
+
+    $signOff = CaptureSignOff::query()->allOrganisations()->sole();
+    $base = '/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs/' . $signOff->id;
+    $issue = ($this->staff)()
+        ->getJson('/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs')
+        ->assertOk()
+        ->json('data.0.issues.0');
+
+    expect($issue['response'])->toBeNull();
+
+    ($this->staff)()
+        ->postJson($base . '/countersign', ['signer_name' => 'Pat Landlord', 'signature' => $this->signature])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Answer the 1 reported problem before you countersign.');
+
+    ($this->staff)()
+        ->putJson($base . '/issues/' . $issue['key'], ['response' => 'disputed'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Say why you dispute this problem.');
+
+    ($this->staff)()
+        ->putJson($base . '/issues/' . $issue['key'], ['response' => 'pre_existing', 'note' => 'Known since 2024.'])
+        ->assertOk()
+        ->assertJsonPath('data.issues.0.response', 'pre_existing');
+
+    ($this->staff)()
+        ->postJson($base . '/countersign', ['signer_name' => 'Pat Landlord', 'signature' => $this->signature])
+        ->assertCreated()
+        ->assertJsonPath('data.countersigned_by', 'Pat Landlord');
+
+    ($this->staff)()
+        ->putJson($base . '/issues/' . $issue['key'], ['response' => 'acknowledged'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'This record is already countersigned.');
+
+    ($this->staff)()
+        ->get($base . '/copy')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    expect(AuditLog::query()->where('event', 'capture_countersigned')->count())->toBe(1);
+});
+
+it('refuses to countersign a superseded sign-off or answer a problem that is not in it', function (): void {
+    ($this->sign)()->assertCreated();
+    ($this->tenant)()
+        ->post('/api/v1/capture/photos', [
+            ...$this->hall,
+            'file' => UploadedFile::fake()->image('hall2.jpg', 11, 11),
+        ])
+        ->assertCreated();
+    ($this->sign)()->assertCreated();
+
+    $first = CaptureSignOff::query()->allOrganisations()->where('version', 1)->sole();
+    $base = '/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs/' . $first->id;
+
+    ($this->staff)()
+        ->postJson($base . '/countersign', ['signer_name' => 'Pat Landlord', 'signature' => $this->signature])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'The tenant has signed a later version. Use that one.');
+
+    ($this->staff)()
+        ->putJson($base . '/issues/9:9', ['response' => 'acknowledged'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'That problem is not in this record.');
+});

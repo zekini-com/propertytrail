@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CountersignRequest;
+use App\Http\Requests\RespondToIssueRequest;
+use App\Models\CaptureIssueResponse;
 use App\Models\CaptureSignOff;
 use App\Repositories\LeaseRepository;
+use App\Services\CaptureCountersignService;
 use App\Services\CaptureSignOffCopy;
 use App\Services\CaptureSignOffService;
 use Illuminate\Http\JsonResponse;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 
 /** Staff side of the tenant's sign-offs for one lease: every version, and its PDF copy. */
@@ -19,6 +24,7 @@ final class LeaseCaptureSignOffController extends Controller
         private readonly LeaseRepository $leases,
         private readonly CaptureSignOffService $signOffs,
         private readonly CaptureSignOffCopy $copies,
+        private readonly CaptureCountersignService $countersigns,
     ) {}
 
     public function index(int $lease): JsonResponse
@@ -34,7 +40,7 @@ final class LeaseCaptureSignOffController extends Controller
 
         return response()->json(
             [
-                'data' => $all->map(static fn(CaptureSignOff $signOff): array => [
+                'data' => $all->map(fn(CaptureSignOff $signOff): array => [
                     'id' => $signOff->id,
                     'phase' => $signOff->phase,
                     'version' => $signOff->version,
@@ -48,6 +54,7 @@ final class LeaseCaptureSignOffController extends Controller
                     'capture_selfie_id' => $signOff->capture_selfie_id,
                     'attention' => $signOff->attentionReasons(),
                     'superseded' => $signOff->version < $newest->get($signOff->phase, 0),
+                    ...$this->landlordSide($signOff),
                 ])->values()->all(),
             ],
             Response::HTTP_OK,
@@ -65,6 +72,96 @@ final class LeaseCaptureSignOffController extends Controller
         }
 
         return $this->copies->download($held);
+    }
+
+    public function respond(RespondToIssueRequest $request, int $lease, int $signOff, string $issue): JsonResponse
+    {
+        $held = $this->signOffFor($lease, $signOff);
+
+        if ($held === null) {
+            return $this->notFound('Sign-off not found.');
+        }
+
+        try {
+            $this->countersigns->respond(
+                $held,
+                $issue,
+                (string) $request->validated('response'),
+                $request->validated('note'),
+                $request->user()?->id,
+            );
+        } catch (InvalidArgumentException $refused) {
+            return $this->refused($refused);
+        }
+
+        return response()->json(['data' => $this->landlordSide($held)], Response::HTTP_OK, [
+            'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
+    public function countersign(CountersignRequest $request, int $lease, int $signOff): JsonResponse
+    {
+        $held = $this->signOffFor($lease, $signOff);
+
+        if ($held === null) {
+            return $this->notFound('Sign-off not found.');
+        }
+
+        try {
+            $this->countersigns->countersign(
+                $held,
+                (string) $request->validated('signer_name'),
+                (string) $request->validated('signature'),
+                $request->user()?->id,
+            );
+        } catch (InvalidArgumentException $refused) {
+            return $this->refused($refused);
+        }
+
+        return response()->json(['data' => $this->landlordSide($held)], Response::HTTP_CREATED, [
+            'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
+    private function signOffFor(int $lease, int $signOff): ?CaptureSignOff
+    {
+        $model = $this->leases->find($lease);
+
+        return $model === null ? null : CaptureSignOff::query()->where('lease_id', $model->getKey())->find($signOff);
+    }
+
+    /**
+     * What the landlord has said so far: each problem with its answer, and the countersignature if given.
+     *
+     * @return array{issues: list<array<string, mixed>>, countersigned_at: ?string, countersigned_by: ?string}
+     */
+    private function landlordSide(CaptureSignOff $signOff): array
+    {
+        $answers = $this->countersigns->responses($signOff)->keyBy('issue_key');
+        $countersignature = $this->countersigns->countersignature($signOff);
+
+        return [
+            'issues' => array_map(
+                static function (array $issue) use ($answers): array {
+                    /** @var CaptureIssueResponse|null $answer */
+                    $answer = $answers->get($issue['key']);
+
+                    return [
+                        ...$issue,
+                        'response' => $answer?->response,
+                        'response_note' => $answer?->note,
+                    ];
+                },
+                $this->countersigns->issues($signOff),
+            ),
+            'countersigned_at' => $countersignature?->signed_at->toIso8601String(),
+            'countersigned_by' => $countersignature?->signer_name,
+        ];
+    }
+
+    private function refused(InvalidArgumentException $refused): JsonResponse
+    {
+        return response()->json(['message' => $refused->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
     private function notFound(string $message): JsonResponse
