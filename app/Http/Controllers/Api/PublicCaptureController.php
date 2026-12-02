@@ -17,6 +17,7 @@ use App\Repositories\AreaRoomRepository;
 use App\Services\CaptureLinkService;
 use App\Services\CaptureNotificationService;
 use App\Services\CapturePasskeyService;
+use App\Services\CaptureReminderGate;
 use App\Services\CaptureSelfieService;
 use App\Services\SharedConditionPhotoService;
 use Illuminate\Database\Eloquent\Collection;
@@ -104,7 +105,7 @@ final class PublicCaptureController extends Controller
         ]);
     }
 
-    public function store(CapturePhotoRequest $request): JsonResponse
+    public function store(CapturePhotoRequest $request, CaptureReminderGate $reminders): JsonResponse
     {
         $link = $this->unlockedLink($request, $this->links);
 
@@ -119,7 +120,7 @@ final class PublicCaptureController extends Controller
             return $this->refuse('Choose a photo to upload.');
         }
 
-        if (!$this->notifications->cleared($link)) {
+        if (!$reminders->mayCapture($link)) {
             return response()->json([
                 'message' => 'Turn on notifications first, so we can remind you to finish. Your photos are saved on this phone.',
                 'notifications_required' => true,
