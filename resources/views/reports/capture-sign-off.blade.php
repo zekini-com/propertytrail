@@ -70,6 +70,30 @@
     @endforeach
 </table>
 
+@if (!empty($signOff->content['records']))
+    <h2>Meters, keys and inventory</h2>
+    <table>
+        <tr><th>Type</th><th>Item</th><th>Recorded</th><th>Condition</th><th>Note</th></tr>
+        @foreach ($signOff->content['records'] as $record)
+            <tr>
+                <td>{{ ucfirst($record['kind']) }}</td>
+                <td>{{ ucfirst($record['label']) }}</td>
+                <td>
+                    @if ($record['kind'] === 'meter')
+                        Reading {{ $record['reading'] }}
+                    @elseif ($record['expected'] !== null)
+                        {{ $record['actual'] }} of {{ $record['expected'] }} expected
+                    @else
+                        {{ $record['actual'] }}
+                    @endif
+                </td>
+                <td>{{ $record['condition'] === null ? '' : ucfirst($record['condition']) }}</td>
+                <td>{{ $record['note'] }}</td>
+            </tr>
+        @endforeach
+    </table>
+@endif
+
 @if ($countersignature !== null)
     <h2>Landlord's response to each reported problem</h2>
     <table>

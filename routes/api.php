@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\InspectionTemplateController;
 use App\Http\Controllers\Api\InvitationController;
 use App\Http\Controllers\Api\LeaseAiReviewController;
 use App\Http\Controllers\Api\LeaseAreaController;
+use App\Http\Controllers\Api\LeaseCaptureComparisonController;
 use App\Http\Controllers\Api\LeaseCaptureLinkController;
 use App\Http\Controllers\Api\LeaseCapturePasskeyController;
 use App\Http\Controllers\Api\LeaseCaptureSelfieController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\Api\PublicCaptureLayoutController;
 use App\Http\Controllers\Api\PublicCaptureNoteController;
 use App\Http\Controllers\Api\PublicCaptureNotificationController;
 use App\Http\Controllers\Api\PublicCapturePasskeyController;
+use App\Http\Controllers\Api\PublicCaptureRecordItemController;
 use App\Http\Controllers\Api\PublicCaptureSelfieController;
 use App\Http\Controllers\Api\PublicCaptureSharedPhotoController;
 use App\Http\Controllers\Api\PublicCaptureSignOffController;
@@ -60,6 +62,8 @@ Route::middleware('throttle:120,1,capture')->group(function (): void {
     Route::post('capture/photos', [PublicCaptureController::class, 'store']);
     Route::post('capture/notifications/fallback', [PublicCaptureNotificationController::class, 'fallback']);
     Route::post('capture/notes', [PublicCaptureNoteController::class, 'store']);
+    Route::get('capture/records', [PublicCaptureRecordItemController::class, 'index']);
+    Route::post('capture/records', [PublicCaptureRecordItemController::class, 'store']);
     Route::get('capture/layout', [PublicCaptureLayoutController::class, 'show']);
     Route::put('capture/layout/rooms/{room}', [PublicCaptureLayoutController::class, 'update'])->whereNumber('room');
     Route::post('capture/selfie', [PublicCaptureSelfieController::class, 'store']);
@@ -229,6 +233,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('leases/{lease}/capture-sign-offs', [LeaseCaptureSignOffController::class, 'index'])->whereNumber(
             'lease',
         );
+        Route::get('leases/{lease}/capture-comparison', [LeaseCaptureComparisonController::class, 'show'])->whereNumber(
+            'lease',
+        );
         Route::get('leases/{lease}/capture-sign-offs/{signOff}/copy', [
             LeaseCaptureSignOffController::class,
             'copy',
@@ -236,6 +243,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::put('leases/{lease}/capture-sign-offs/{signOff}/issues/{issue}', [
             LeaseCaptureSignOffController::class,
             'respond',
+        ])->whereNumber(['lease', 'signOff'])->where('issue', '[0-9]+:[0-9]+');
+        Route::put('leases/{lease}/capture-sign-offs/{signOff}/issues/{issue}/status', [
+            LeaseCaptureSignOffController::class,
+            'advance',
         ])->whereNumber(['lease', 'signOff'])->where('issue', '[0-9]+:[0-9]+');
         Route::post('leases/{lease}/capture-sign-offs/{signOff}/countersign', [
             LeaseCaptureSignOffController::class,

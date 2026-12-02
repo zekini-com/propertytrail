@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AdvanceIssueRequest;
 use App\Http\Requests\CountersignRequest;
 use App\Http\Requests\RespondToIssueRequest;
 use App\Models\CaptureIssueResponse;
 use App\Models\CaptureSignOff;
 use App\Repositories\LeaseRepository;
 use App\Services\CaptureCountersignService;
+use App\Services\CaptureIssueProgressService;
+use App\Services\CaptureRecordCompleteness;
 use App\Services\CaptureSignOffCopy;
 use App\Services\CaptureSignOffService;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +28,8 @@ final class LeaseCaptureSignOffController extends Controller
         private readonly CaptureSignOffService $signOffs,
         private readonly CaptureSignOffCopy $copies,
         private readonly CaptureCountersignService $countersigns,
+        private readonly CaptureIssueProgressService $progress,
+        private readonly CaptureRecordCompleteness $completeness,
     ) {}
 
     public function index(int $lease): JsonResponse
@@ -99,6 +104,31 @@ final class LeaseCaptureSignOffController extends Controller
         ]);
     }
 
+    public function advance(AdvanceIssueRequest $request, int $lease, int $signOff, string $issue): JsonResponse
+    {
+        $held = $this->signOffFor($lease, $signOff);
+
+        if ($held === null) {
+            return $this->notFound('Sign-off not found.');
+        }
+
+        try {
+            $this->progress->advance(
+                $held,
+                $issue,
+                (string) $request->validated('status'),
+                $request->validated('note'),
+                $request->user()?->id,
+            );
+        } catch (InvalidArgumentException $refused) {
+            return $this->refused($refused);
+        }
+
+        return response()->json(['data' => $this->landlordSide($held)], Response::HTTP_OK, [
+            'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
     public function countersign(CountersignRequest $request, int $lease, int $signOff): JsonResponse
     {
         $held = $this->signOffFor($lease, $signOff);
@@ -133,16 +163,18 @@ final class LeaseCaptureSignOffController extends Controller
     /**
      * What the landlord has said so far: each problem with its answer, and the countersignature if given.
      *
-     * @return array{issues: list<array<string, mixed>>, countersigned_at: ?string, countersigned_by: ?string}
+     * @return array{completeness: array<string, mixed>, issues: list<array<string, mixed>>, countersigned_at: ?string, countersigned_by: ?string}
      */
     private function landlordSide(CaptureSignOff $signOff): array
     {
         $answers = $this->countersigns->responses($signOff)->keyBy('issue_key');
         $countersignature = $this->countersigns->countersignature($signOff);
+        $lifecycle = $this->progress->lifecycle($signOff);
 
         return [
+            'completeness' => $this->completeness->of($signOff),
             'issues' => array_map(
-                static function (array $issue) use ($answers): array {
+                static function (array $issue) use ($answers, $lifecycle): array {
                     /** @var CaptureIssueResponse|null $answer */
                     $answer = $answers->get($issue['key']);
 
@@ -150,6 +182,7 @@ final class LeaseCaptureSignOffController extends Controller
                         ...$issue,
                         'response' => $answer?->response,
                         'response_note' => $answer?->note,
+                        'status' => $lifecycle[$issue['key']] ?? 'reported',
                     ];
                 },
                 $this->countersigns->issues($signOff),

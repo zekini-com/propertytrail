@@ -375,3 +375,174 @@ it('refuses to countersign a superseded sign-off or answer a problem that is not
         ->assertUnprocessable()
         ->assertJsonPath('message', 'That problem is not in this record.');
 });
+
+it('records meters, keys and inventory, and signs them into the hashed record', function (): void {
+    $before = ($this->review)()['content_hash'];
+
+    $meter = ['kind' => 'meter', 'item_key' => 'water', 'label' => 'water', 'reading' => '00412.7'];
+    ($this->tenant)()->postJson('/api/v1/capture/records', $meter)->assertCreated();
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/records', [
+            'kind' => 'keys',
+            'item_key' => 'key',
+            'label' => 'key',
+            'actual_quantity' => 3,
+        ])
+        ->assertCreated();
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/records', [
+            'kind' => 'inventory',
+            'item_key' => 'sofa',
+            'label' => 'Sofa',
+            'expected_quantity' => 2,
+            'actual_quantity' => 1,
+            'condition' => 'good',
+        ])
+        ->assertCreated();
+    // Saving the same reading again corrects it rather than adding a second one.
+    ($this->tenant)()->postJson('/api/v1/capture/records', [...$meter, 'reading' => '00412.9'])->assertCreated();
+
+    ($this->tenant)()->getJson('/api/v1/capture/records')->assertOk()->assertJsonCount(3, 'data');
+
+    $review = ($this->review)();
+
+    expect($review['content_hash'])->not->toBe($before)->and($review['records'])->toHaveCount(3);
+
+    ($this->sign)()->assertCreated();
+
+    $signOff = CaptureSignOff::query()->allOrganisations()->sole();
+
+    expect($signOff->content['records'])
+        ->toHaveCount(3)
+        ->and($signOff->content['records'][2]['reading'])
+        ->toBe('00412.9');
+
+    ($this->staff)()
+        ->get('/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs/' . $signOff->id . '/copy')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+});
+
+it('refuses a meter without a reading, a bad meter type, and an inventory item without a condition', function (): void {
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/records', ['kind' => 'meter', 'item_key' => 'water', 'label' => 'water'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('reading');
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/records', [
+            'kind' => 'meter',
+            'item_key' => 'gas',
+            'label' => 'gas',
+            'reading' => '1',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('label');
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/records', [
+            'kind' => 'inventory',
+            'item_key' => 'sofa',
+            'label' => 'Sofa',
+            'expected_quantity' => 1,
+            'actual_quantity' => 1,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('condition');
+});
+
+it('compares the incoming and outgoing signed records room by room for staff', function (): void {
+    ($this->sign)()->assertCreated();
+
+    $url = ($this->staff)()
+        ->postJson('/api/v1/leases/' . $this->lease['id'] . '/capture-link', ['phase' => 'outgoing'])
+        ->assertCreated()
+        ->json('data.url');
+    $this->token = (string) parse_url((string) $url, PHP_URL_FRAGMENT);
+
+    ($this->tenant)()
+        ->post('/api/v1/capture/photos', [
+            ...$this->hall,
+            'file' => UploadedFile::fake()->image('hall-out.jpg', 14, 14),
+        ])
+        ->assertCreated();
+    ($this->tenant)()->post('/api/v1/capture/notes', [...$this->hall, 'condition' => 'poor'])->assertCreated();
+    ($this->tenant)()
+        ->post('/api/v1/capture/notes', [
+            ...$this->hall,
+            'issue_key' => 'tap',
+            'issue_kind' => 'broken',
+            'issue_note' => 'Tap will not close.',
+        ])
+        ->assertCreated();
+    ($this->sign)()->assertCreated();
+
+    $comparison = ($this->staff)()
+        ->getJson('/api/v1/leases/' . $this->lease['id'] . '/capture-comparison')
+        ->assertOk()
+        ->assertJsonPath('data.phases', ['incoming', 'outgoing'])
+        ->assertJsonPath('data.rooms.0.name', 'Hall')
+        ->assertJsonPath('data.rooms.0.changed', true)
+        ->assertJsonPath('data.rooms.0.phases.incoming.condition', 'good')
+        ->assertJsonPath('data.rooms.0.phases.incoming.problems', [])
+        ->assertJsonPath('data.rooms.0.phases.outgoing.condition', 'poor')
+        ->assertJsonPath('data.rooms.0.phases.outgoing.problems.0.kind', 'broken')
+        ->json('data');
+
+    expect($comparison['rooms'])->toHaveCount(1);
+});
+
+it('shows staff how complete a record is and tracks each acknowledged problem to verified', function (): void {
+    ($this->tenant)()
+        ->post('/api/v1/capture/notes', [
+            ...$this->hall,
+            'issue_key' => 'tap',
+            'issue_kind' => 'broken',
+            'issue_note' => 'Tap will not close.',
+        ])
+        ->assertCreated();
+    ($this->sign)()->assertCreated();
+
+    $signOff = CaptureSignOff::query()->allOrganisations()->sole();
+    $base = '/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs/' . $signOff->id;
+    $key = ($this->staff)()
+        ->getJson('/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs')
+        ->assertOk()
+        ->assertJsonPath('data.0.completeness.rooms', 1)
+        ->assertJsonPath('data.0.completeness.photos', 1)
+        ->assertJsonPath('data.0.completeness.problems', 1)
+        ->assertJsonPath('data.0.completeness.reviewed', false)
+        ->assertJsonPath('data.0.completeness.tenant_signed', true)
+        ->assertJsonPath('data.0.completeness.landlord_pending', true)
+        ->assertJsonPath('data.0.issues.0.status', 'reported')
+        ->json('data.0.issues.0.key');
+
+    ($this->staff)()
+        ->putJson($base . '/issues/' . $key . '/status', ['status' => 'assigned'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Acknowledge the problem before you track the work on it.');
+
+    ($this->staff)()->putJson($base . '/issues/' . $key, ['response' => 'acknowledged'])->assertOk();
+    ($this->staff)()
+        ->postJson($base . '/countersign', ['signer_name' => 'Pat Landlord', 'signature' => $this->signature])
+        ->assertCreated()
+        ->assertJsonPath('data.completeness.landlord_pending', false)
+        ->assertJsonPath('data.issues.0.status', 'acknowledged');
+
+    ($this->staff)()
+        ->putJson($base . '/issues/' . $key . '/status', ['status' => 'resolved'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'The next step for this problem is assigned.');
+
+    foreach (['assigned', 'resolved', 'verified'] as $step) {
+        ($this->staff)()
+            ->putJson($base . '/issues/' . $key . '/status', ['status' => $step])
+            ->assertOk()
+            ->assertJsonPath('data.issues.0.status', $step);
+    }
+
+    ($this->staff)()
+        ->putJson($base . '/issues/' . $key . '/status', ['status' => 'verified'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'This problem is already verified.');
+
+    expect(AuditLog::query()->where('event', 'capture_issue_progressed')->count())->toBe(3);
+});
