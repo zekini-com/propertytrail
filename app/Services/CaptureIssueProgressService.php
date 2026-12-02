@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\CaptureIssueEvent;
 use App\Models\CaptureIssueProgress;
 use App\Models\CaptureIssueResponse;
 use App\Models\CaptureSignOff;
@@ -19,6 +20,7 @@ final class CaptureIssueProgressService
 {
     public function __construct(
         private readonly CaptureCountersignService $countersigns,
+        private readonly CaptureIssueHistory $history,
     ) {}
 
     /**
@@ -100,6 +102,8 @@ final class CaptureIssueProgressService
                 'updated_by_user_id' => $userId,
                 'updated_at_step' => now(),
             ]);
+
+            $this->history->record($signOff, $issueKey, $status, CaptureIssueEvent::ACTOR_STAFF, $userId, $note);
 
             AuditLog::query()->create([
                 'organisation_id' => $signOff->organisation_id,

@@ -230,6 +230,24 @@ count = 1
 
 [[issues]]
 file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
+code = "invalid-argument"
+message = '''Invalid argument type for argument #1 of `Illuminate\Database\Eloquent\Collection::map`: expected `(callable(Illuminate\Database\Eloquent\Model, int): array{'attention': list<string>, 'awaiting_acknowledgement': bool, 'capture_selfie_id': int|null, 'comment': null|string, 'completeness': array<string, mixed>, 'content_hash': string, 'countersigned_at': null|string, 'countersigned_by': null|string, 'declaration_version': string, 'id': int, 'issues': list<array<string, mixed>>, 'phase': string, 'phone_unlocked': bool, 'reference': string, 'signed_at': string, 'signer_name': string, 'superseded': bool, 'tenant_disputed_issues': list<string>, 'tenant_position': string, 'version': int})`, but found `(closure(App\Models\CaptureSignOff): array{'attention': list<string>, 'awaiting_acknowledgement': bool, 'capture_selfie_id': int|null, 'comment': null|string, 'completeness': array<string, mixed>, 'content_hash': string, 'countersigned_at': null|string, 'countersigned_by': null|string, 'declaration_version': string, 'id': int, 'issues': list<array<string, mixed>>, 'phase': string, 'phone_unlocked': bool, 'reference': string, 'signed_at': string, 'signer_name': string, 'superseded': bool, 'tenant_disputed_issues': list<string>, 'tenant_position': string, 'version': int})`.'''
+count = 1
+
+[[issues]]
+file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #2 of `App\Services\CaptureCountersignService::acknowledgeTenantNote`: expected `null|string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #3 of `App\Services\CaptureCountersignService::acknowledgeTenantNote`: expected `int|null`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
 code = "mixed-argument"
 message = 'Invalid argument type for argument #4 of `App\Services\CaptureCountersignService::countersign`: expected `int|null`, but found `mixed`.'
 count = 1
@@ -262,7 +280,7 @@ count = 1
 file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
 code = "mixed-property-access"
 message = "Attempting to access a property on a non-object type (`mixed`)."
-count = 3
+count = 4
 
 [[issues]]
 file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
@@ -334,6 +352,18 @@ count = 1
 file = "app/Http/Controllers/Api/PublicCaptureSignOffController.php"
 code = "impossible-nonnull-entry-check"
 message = "Impossible `isset` check on key `'records'` accessed on `array{'lease_id': int, 'phase': string, 'property_name': string, 'rooms': list<array{'condition': null|string, 'id': int, 'issues': list<array{'kind': string, 'note': string, 'photos': list<string>}>, 'name': string, 'photos': list<string>}>, 'tenant_name': string}`."
+count = 1
+
+[[issues]]
+file = "app/Http/Controllers/Api/PublicCaptureSignOffController.php"
+code = "invalid-type-cast"
+message = "Casting `mixed` to `array`."
+count = 1
+
+[[issues]]
+file = "app/Http/Controllers/Api/PublicCaptureSignOffController.php"
+code = "less-specific-nested-argument-type"
+message = '''Argument type mismatch for argument #2 of `App\Services\CaptureSignOffService::sign`: expected `array{'comment'?: null|string, 'content_hash': string, 'declaration_version': string, 'disputed_issues'?: list<string>, 'position'?: null|string, 'signature': string, 'signer_name': string}`, but provided type `array{'comment': non-empty-string|null, 'content_hash': string, 'declaration_version': string, 'disputed_issues': list<mixed>, 'position': mixed, 'signature': string, 'signer_name': string}` is less specific.'''
 count = 1
 
 [[issues]]
@@ -574,7 +604,7 @@ count = 1
 file = "app/Models/CaptureSignOff.php"
 code = "invalid-type-cast"
 message = "Casting `mixed` to `array`."
-count = 2
+count = 3
 
 [[issues]]
 file = "app/Models/CaptureSignOff.php"
@@ -949,6 +979,18 @@ message = "Invalid left operand: type `mixed` cannot be reliably used in string 
 count = 1
 
 [[issues]]
+file = "app/Services/CaptureIssueHistory.php"
+code = "docblock-type-mismatch"
+message = "Docblock type mismatch for variable `$entry`."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureIssueHistory.php"
+code = "redundant-cast"
+message = "Redundant cast to `(string)`: the expression already has this type."
+count = 4
+
+[[issues]]
 file = "app/Services/CaptureLinkService.php"
 code = "invalid-return-statement"
 message = 'Invalid return type for function `App\Services\CaptureLinkService::current`: expected `App\Models\CaptureLink|null`, but found `null|stdClass`.'
@@ -1114,6 +1156,36 @@ count = 1
 file = "app/Services/CaptureSignOffContent.php"
 code = "invalid-return-statement"
 message = '''Invalid return type for function `App\Services\CaptureSignOffContent::snapshot`: expected `array{'lease_id': int, 'phase': string, 'property_name': string, 'rooms': list<array{'condition': null|string, 'id': int, 'issues': list<array{'kind': string, 'note': string, 'photos': list<string>}>, 'name': string, 'photos': list<string>}>, 'tenant_name': string}`, but found `array{'lease_id': int, 'phase': string, 'property_name': string, 'records'?: non-empty-list<array{'actual': int|null, 'condition': null|string, 'expected': int|null, 'key': string, 'kind': string, 'label': string, 'note': null|string, 'reading': null|string}>, 'rooms': array{}|list<array{'condition': null|string, 'id': int, 'issues': list<array{'kind': string, 'note': string, 'photos': list<string>}>, 'name': string, 'photos': list<string>}>, 'tenant_name': string}`.'''
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureSignOffService.php"
+code = "invalid-type-cast"
+message = "Casting `mixed` to `array`."
+count = 2
+
+[[issues]]
+file = "app/Services/CaptureSignOffService.php"
+code = "mixed-argument"
+message = 'Invalid argument type for argument #1 of `App\Support\CaptureDeclarations::for`: expected `string`, but found `mixed`.'
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureSignOffService.php"
+code = "mixed-array-access"
+message = "Unsafe array access on type `mixed`."
+count = 2
+
+[[issues]]
+file = "app/Services/CaptureSignOffService.php"
+code = "mixed-assignment"
+message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
+count = 2
+
+[[issues]]
+file = "app/Services/CaptureSignOffService.php"
+code = "mixed-operand"
+message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
 count = 1
 
 [[issues]]

@@ -74,9 +74,38 @@ final class CaptureSignOff extends Model
         );
     }
 
+    public const POSITION_AGREES = 'agrees';
+    public const POSITION_AGREES_WITH_COMMENTS = 'agrees_with_comments';
+    public const POSITION_DISPUTES = 'disputes';
+    public const POSITIONS = [self::POSITION_AGREES, self::POSITION_AGREES_WITH_COMMENTS, self::POSITION_DISPUTES];
+
     /**
-     * Why staff should look at this record: the tenant wrote a comment, or reported problems.
+     * Where the tenant stood when they signed: agrees with the recorded condition, agrees with
+     * comments, or disputes findings. Any written comment is at least "agrees with comments".
+     */
+    public function position(): string
+    {
+        $sealed = (string) ($this->content['position'] ?? '');
+
+        if ($sealed === self::POSITION_DISPUTES) {
+            return self::POSITION_DISPUTES;
+        }
+
+        return $this->comment !== null && trim($this->comment) !== ''
+            ? self::POSITION_AGREES_WITH_COMMENTS
+            : self::POSITION_AGREES;
+    }
+
+    /** @return list<string> the issue keys the tenant disputed, when they disputed */
+    public function disputedIssueKeys(): array
+    {
+        return array_values(array_map('strval', (array) ($this->content['disputed_issues'] ?? [])));
+    }
+
+    /**
+     * Why staff should look at this record: the tenant disagrees, wrote a comment, or reported problems.
      * A signature records the tenant's own observations; it never means the landlord agrees.
+     * A disagreement comes first.
      *
      * @return list<string>
      */
@@ -84,7 +113,9 @@ final class CaptureSignOff extends Model
     {
         $reasons = [];
 
-        if ($this->comment !== null && trim($this->comment) !== '') {
+        if ($this->position() === self::POSITION_DISPUTES) {
+            $reasons[] = 'The tenant disputes the recorded condition. Respond before you countersign.';
+        } elseif ($this->comment !== null && trim($this->comment) !== '') {
             $reasons[] = 'The tenant added a comment.';
         }
 
@@ -101,6 +132,12 @@ final class CaptureSignOff extends Model
         }
 
         return $reasons;
+    }
+
+    /** Whether the tenant wrote anything to add or disagree with, so staff must acknowledge it first. */
+    public function hasTenantNote(): bool
+    {
+        return $this->position() !== self::POSITION_AGREES;
     }
 
     /** @return array<string, string> */

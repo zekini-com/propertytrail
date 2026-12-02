@@ -59,7 +59,14 @@ final class CaptureSignOffStaffNotice
                 $this->mail->send([
                     'idempotency_key' => 'signoff-staff-' . $signOff->id . '-' . $user->id,
                     'to' => $user->email,
-                    'subject' => ($reasons === [] ? 'Signed: ' : 'Signed, needs attention: ') . $where,
+                    'subject' =>
+                        match (true) {
+                            $signOff->position() === CaptureSignOff::POSITION_DISPUTES
+                                => 'Tenant disputes the record: ',
+                            $signOff->hasTenantNote() => 'Tenant disagreement or comment: ',
+                            $reasons !== [] => 'Signed, needs attention: ',
+                            default => 'Signed: ',
+                        } . $where,
                     'text' => $text,
                     'attachments' => $attachment,
                 ]);

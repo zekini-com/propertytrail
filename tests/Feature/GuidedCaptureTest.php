@@ -177,3 +177,33 @@ it('keeps another organisation away from merge and split', function (): void {
         ->postJson("/api/v1/rooms/{$roomId}/split", ['name' => 'Mine', 'photo_ids' => [1]])
         ->assertNotFound();
 });
+
+it('offers optional extra photo prompts by room type and labels the detail photo it answers', function (): void {
+    $kitchen = ($this->staff)()
+        ->postJson('/api/v1/properties/' . $this->property['id'] . '/rooms', [
+            'name' => 'Kitchen',
+            'room_type' => 'kitchen',
+        ])
+        ->assertCreated()
+        ->json('data.id');
+    ($this->staff)()->putJson('/api/v1/leases/' . $this->lease['id'] . '/areas', ['area_ids' => [
+        $kitchen,
+    ]])->assertOk();
+
+    ($this->upload)(['area_room_id' => $kitchen, 'corner' => 1, 'shot' => 'corner'])->assertCreated();
+    ($this->upload)(['area_room_id' => $kitchen, 'shot' => 'detail', 'detail' => 'cupboards'], 11)->assertCreated();
+    ($this->upload)(['area_room_id' => $kitchen, 'shot' => 'detail', 'detail' => 'bogus'], 12)->assertUnprocessable();
+
+    $shown = $this
+        ->withHeaders(['X-Capture-Token' => $this->token, 'Accept' => 'application/json'])
+        ->getJson('/api/v1/capture')
+        ->assertOk()
+        ->json('data.areas.0');
+
+    expect(array_column($shown['extra_prompts'], 'key'))
+        ->toBe(['floor', 'ceiling', 'windows', 'doors', 'cupboards', 'countertops', 'sink', 'appliances'])
+        ->and(array_unique(array_column($shown['extra_prompts'], 'optional')))
+        ->toBe([true])
+        ->and(EvidenceLink::query()->allOrganisations()->orderBy('id')->pluck('label')->all())
+        ->toBe(['Corner 1', 'Detail: Cupboards']);
+});

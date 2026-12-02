@@ -9,6 +9,9 @@ use App\Http\Controllers\Api\Concerns\AnswersCaptureRequests;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\CaptureSignOffRequest;
 use App\Models\CaptureLink;
+use App\Models\CaptureSignOff;
+use App\Services\CaptureCountersignService;
+use App\Services\CaptureIssueHistory;
 use App\Services\CaptureLinkService;
 use App\Services\CaptureSignOffContent;
 use App\Services\CaptureSignOffCopy;
@@ -33,6 +36,8 @@ final class PublicCaptureSignOffController extends Controller
         private readonly CaptureSignOffCopy $copies,
         private readonly CaptureSignOffContent $contents,
         private readonly CaptureSignOffStaffNotice $staffNotice,
+        private readonly CaptureCountersignService $countersigns,
+        private readonly CaptureIssueHistory $history,
     ) {}
 
     public function show(Request $request): JsonResponse
@@ -64,9 +69,38 @@ final class PublicCaptureSignOffController extends Controller
                         'version' => $latest->version,
                         'reference' => $latest->reference(),
                         'signed_at' => $latest->signed_at->toIso8601String(),
+                        'position' => $latest->position(),
                     ],
+                // What staff said back, shown beside the tenant's own signed record, which never changes.
+                'staff_response' => $latest === null ? null : $this->staffResponse($latest),
             ],
         ]);
+    }
+
+    /**
+     * @return array{countersigned_at: ?string, issues: list<array<string, mixed>>}
+     */
+    private function staffResponse(CaptureSignOff $signOff): array
+    {
+        $answers = $this->countersigns->responses($signOff)->keyBy('issue_key');
+        $timelines = $this->history->byIssue($signOff);
+
+        return [
+            'countersigned_at' => $this->countersigns->countersignature($signOff)?->signed_at->toIso8601String(),
+            'issues' => array_map(static function (array $issue) use ($answers, $timelines): array {
+                $answer = $answers->get($issue['key']);
+
+                return [
+                    'key' => $issue['key'],
+                    'room' => $issue['room'],
+                    'kind' => $issue['kind'],
+                    'note' => $issue['note'],
+                    'response' => $answer?->response,
+                    'response_note' => $answer?->note,
+                    'history' => $timelines[$issue['key']] ?? [],
+                ];
+            }, $this->countersigns->issues($signOff)),
+        ];
     }
 
     public function store(CaptureSignOffRequest $request): JsonResponse
@@ -94,6 +128,8 @@ final class PublicCaptureSignOffController extends Controller
                     'content_hash' => (string) $request->validated('content_hash'),
                     'declaration_version' => (string) $request->validated('declaration_version'),
                     'comment' => $comment === '' ? null : $comment,
+                    'position' => $request->validated('position'),
+                    'disputed_issues' => array_values((array) $request->validated('disputed_issues', [])),
                 ],
                 $selfie,
                 $request->validated('selfie_taken_at'),

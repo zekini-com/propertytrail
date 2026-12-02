@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\AcknowledgeTenantNoteRequest;
 use App\Http\Requests\AdvanceIssueRequest;
 use App\Http\Requests\CountersignRequest;
 use App\Http\Requests\RespondToIssueRequest;
 use App\Models\CaptureIssueResponse;
 use App\Models\CaptureSignOff;
 use App\Repositories\LeaseRepository;
+use App\Services\CaptureCountersignedTenantNotice;
 use App\Services\CaptureCountersignService;
+use App\Services\CaptureIssueHistory;
 use App\Services\CaptureIssueProgressService;
 use App\Services\CaptureRecordCompleteness;
 use App\Services\CaptureSignOffCopy;
@@ -30,6 +33,8 @@ final class LeaseCaptureSignOffController extends Controller
         private readonly CaptureCountersignService $countersigns,
         private readonly CaptureIssueProgressService $progress,
         private readonly CaptureRecordCompleteness $completeness,
+        private readonly CaptureIssueHistory $history,
+        private readonly CaptureCountersignedTenantNotice $finalNotice,
     ) {}
 
     public function index(int $lease): JsonResponse
@@ -42,25 +47,30 @@ final class LeaseCaptureSignOffController extends Controller
 
         $all = $this->signOffs->forLease($model);
         $newest = $all->groupBy('phase')->map(static fn($versions): int => (int) $versions->max('version'));
+        // A tenant's disagreement goes to the top, so staff see it before anything routine.
+        $ordered = $all->sortBy(static fn(CaptureSignOff $signOff): int => $signOff->hasTenantNote() ? 0 : 1)->values();
 
         return response()->json(
             [
-                'data' => $all->map(fn(CaptureSignOff $signOff): array => [
-                    'id' => $signOff->id,
-                    'phase' => $signOff->phase,
-                    'version' => $signOff->version,
-                    'reference' => $signOff->reference(),
-                    'signer_name' => $signOff->signer_name,
-                    'signed_at' => $signOff->signed_at->toIso8601String(),
-                    'content_hash' => $signOff->content_hash,
-                    'declaration_version' => $signOff->declaration_version,
-                    'comment' => $signOff->comment,
-                    'phone_unlocked' => $signOff->phone_unlocked,
-                    'capture_selfie_id' => $signOff->capture_selfie_id,
-                    'attention' => $signOff->attentionReasons(),
-                    'superseded' => $signOff->version < $newest->get($signOff->phase, 0),
-                    ...$this->landlordSide($signOff),
-                ])->values()->all(),
+                'data' => $ordered
+                    ->map(fn(CaptureSignOff $signOff): array => [
+                        'id' => $signOff->id,
+                        'phase' => $signOff->phase,
+                        'version' => $signOff->version,
+                        'reference' => $signOff->reference(),
+                        'signer_name' => $signOff->signer_name,
+                        'signed_at' => $signOff->signed_at->toIso8601String(),
+                        'content_hash' => $signOff->content_hash,
+                        'declaration_version' => $signOff->declaration_version,
+                        'comment' => $signOff->comment,
+                        'phone_unlocked' => $signOff->phone_unlocked,
+                        'capture_selfie_id' => $signOff->capture_selfie_id,
+                        'attention' => $signOff->attentionReasons(),
+                        'superseded' => $signOff->version < $newest->get($signOff->phase, 0),
+                        ...$this->landlordSide($signOff),
+                    ])
+                    ->values()
+                    ->all(),
             ],
             Response::HTTP_OK,
             ['Cache-Control' => 'no-store, private'],
@@ -148,7 +158,28 @@ final class LeaseCaptureSignOffController extends Controller
             return $this->refused($refused);
         }
 
+        $this->finalNotice->send($held);
+
         return response()->json(['data' => $this->landlordSide($held)], Response::HTTP_CREATED, [
+            'Cache-Control' => 'no-store, private',
+        ]);
+    }
+
+    public function acknowledge(AcknowledgeTenantNoteRequest $request, int $lease, int $signOff): JsonResponse
+    {
+        $held = $this->signOffFor($lease, $signOff);
+
+        if ($held === null) {
+            return $this->notFound('Sign-off not found.');
+        }
+
+        try {
+            $this->countersigns->acknowledgeTenantNote($held, $request->validated('note'), $request->user()?->id);
+        } catch (InvalidArgumentException $refused) {
+            return $this->refused($refused);
+        }
+
+        return response()->json(['data' => $this->landlordSide($held)], Response::HTTP_OK, [
             'Cache-Control' => 'no-store, private',
         ]);
     }
@@ -163,18 +194,23 @@ final class LeaseCaptureSignOffController extends Controller
     /**
      * What the landlord has said so far: each problem with its answer, and the countersignature if given.
      *
-     * @return array{completeness: array<string, mixed>, issues: list<array<string, mixed>>, countersigned_at: ?string, countersigned_by: ?string}
+     * @return array{completeness: array<string, mixed>, tenant_position: string, tenant_disputed_issues: list<string>, awaiting_acknowledgement: bool, issues: list<array<string, mixed>>, countersigned_at: ?string, countersigned_by: ?string}
      */
     private function landlordSide(CaptureSignOff $signOff): array
     {
         $answers = $this->countersigns->responses($signOff)->keyBy('issue_key');
         $countersignature = $this->countersigns->countersignature($signOff);
         $lifecycle = $this->progress->lifecycle($signOff);
+        $timelines = $this->history->byIssue($signOff);
 
         return [
             'completeness' => $this->completeness->of($signOff),
+            // Both positions stay visible: the tenant's, as signed, and staff's answers below.
+            'tenant_position' => $signOff->position(),
+            'tenant_disputed_issues' => $signOff->disputedIssueKeys(),
+            'awaiting_acknowledgement' => $this->countersigns->awaitingTenantNoteAcknowledgement($signOff),
             'issues' => array_map(
-                static function (array $issue) use ($answers, $lifecycle): array {
+                static function (array $issue) use ($answers, $lifecycle, $timelines): array {
                     /** @var CaptureIssueResponse|null $answer */
                     $answer = $answers->get($issue['key']);
 
@@ -183,6 +219,7 @@ final class LeaseCaptureSignOffController extends Controller
                         'response' => $answer?->response,
                         'response_note' => $answer?->note,
                         'status' => $lifecycle[$issue['key']] ?? 'reported',
+                        'history' => $timelines[$issue['key']] ?? [],
                     ];
                 },
                 $this->countersigns->issues($signOff),

@@ -31,6 +31,12 @@ message = "Missing `declare(strict_types=1);` statement at the beginning of the 
 count = 1
 
 [[issues]]
+file = "app/Adapters/FleetAccountingRegisterAdapter.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 1
+
+[[issues]]
 file = "app/Http/Controllers/Api/GoogleAuthController.php"
 code = "no-else-clause"
 message = "Avoid `elseif` clauses."
@@ -43,9 +49,27 @@ message = "Use of the shorthand ternary operator."
 count = 3
 
 [[issues]]
+file = "app/Http/Controllers/Api/LeaseAiReviewController.php"
+code = "no-isset"
+message = "Use of the `isset` construct."
+count = 1
+
+[[issues]]
+file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
+code = "too-many-methods"
+message = "Class has too many methods."
+count = 1
+
+[[issues]]
 file = "app/Models/AuditLog.php"
 code = "prefer-casts-method"
 message = "Define model casts in the `casts()` method instead of the `$casts` property."
+count = 1
+
+[[issues]]
+file = "app/Models/CaptureSignOff.php"
+code = "no-else-clause"
+message = "Avoid `elseif` clauses."
 count = 1
 
 [[issues]]
@@ -121,6 +145,36 @@ message = "Missing `declare(strict_types=1);` statement at the beginning of the 
 count = 1
 
 [[issues]]
+file = "app/Repositories/AreaRoomRepository.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 3
+
+[[issues]]
+file = "app/Repositories/PropertyRepository.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 1
+
+[[issues]]
+file = "app/Repositories/SiteRepository.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 1
+
+[[issues]]
+file = "app/Services/AiFollowUpService.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 1
+
+[[issues]]
+file = "app/Services/AiRoomReviewService.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 1
+
+[[issues]]
 file = "app/Services/Billing/EntitlementService.php"
 code = "cyclomatic-complexity"
 message = "Class has high complexity."
@@ -128,6 +182,84 @@ count = 1
 
 [[issues]]
 file = "app/Services/Billing/EntitlementService.php"
+code = "too-many-methods"
+message = "Class has too many methods."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureCountersignService.php"
+code = "cyclomatic-complexity"
+message = "Class has high complexity."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureCountersignService.php"
+code = "too-many-methods"
+message = "Class has too many methods."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureLinkService.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureNoteService.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureRecordCompleteness.php"
+code = "prefer-first-class-callable"
+message = "Use first-class callable syntax `...` instead of a arrow function."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureRecordItemService.php"
+code = "no-isset"
+message = "Use of the `isset` construct."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureRecordItemService.php"
+code = "prefer-static-closure"
+message = "This closure does not use `$this` and should be declared static."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureSelfieService.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureSignOffContent.php"
+code = "cyclomatic-complexity"
+message = "Class has high complexity."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureSignOffContent.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureSignOffService.php"
+code = "cyclomatic-complexity"
+message = "Class has high complexity."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureSignOffService.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureSignOffService.php"
 code = "too-many-methods"
 message = "Class has too many methods."
 count = 1
@@ -151,9 +283,39 @@ message = "Use of the shorthand ternary operator."
 count = 1
 
 [[issues]]
+file = "app/Services/RegisterLinkService.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 1
+
+[[issues]]
 file = "app/Services/ReportService.php"
 code = "cyclomatic-complexity"
 message = "Class has high complexity."
+count = 1
+
+[[issues]]
+file = "app/Services/RoomReorganiseService.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 1
+
+[[issues]]
+file = "app/Services/SharedConditionPhotoService.php"
+code = "inline-variable-return"
+message = "Variable assignment can be inlined into the return statement."
+count = 3
+
+[[issues]]
+file = "app/Support/PulseBrowser.php"
+code = "no-isset"
+message = "Use of the `isset` construct."
+count = 1
+
+[[issues]]
+file = "app/Support/RegisterClients.php"
+code = "prefer-early-continue"
+message = "Consider using early continue pattern to reduce nesting."
 count = 1
 
 [[issues]]

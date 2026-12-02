@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Contracts\Adapters\MailAdapterInterface;
 use App\Contracts\Adapters\StorageAdapterInterface;
 use App\Contracts\Adapters\WhatsAppAdapterInterface;
+use App\Models\AreaRoom;
 use App\Models\AuditLog;
 use App\Models\CaptureCountersignature;
+use App\Models\CaptureIssueEvent;
 use App\Models\CaptureSelfie;
 use App\Models\CaptureSignOff;
 use App\Support\CaptureDeclarations;
@@ -206,7 +208,7 @@ it('emails staff the signed PDF and says what needs their attention', function (
         ->withArgs(
             fn(array $payload): bool => (
                 $payload['to'] === $this->user->email
-                && str_starts_with($payload['subject'], 'Signed, needs attention')
+                && str_starts_with($payload['subject'], 'Tenant disagreement or comment')
                 && str_contains($payload['text'], 'The tenant added a comment.')
                 && str_contains($payload['text'], 'not the landlord\'s agreement')
                 && $payload['attachments'][0]['content_type'] === 'application/pdf'
@@ -581,4 +583,172 @@ it('shows staff how complete a record is and tracks each acknowledged problem to
         ->assertJsonPath('message', 'This problem is already verified.');
 
     expect(AuditLog::query()->where('event', 'capture_issue_progressed')->count())->toBe(3);
+});
+
+it('blocks countersigning until staff acknowledge the tenant comment, then sends the tenant the final record', function (): void {
+    Bus::fake();
+    $this->organisation->forceFill(['settings' => ['delivery' => ['whatsapp' => true]]])->save();
+    $whatsApp = Mockery::spy(WhatsAppAdapterInterface::class);
+    app()->instance(WhatsAppAdapterInterface::class, $whatsApp);
+
+    $url = ($this->staff)()
+        ->postJson('/api/v1/leases/' . $this->lease['id'] . '/capture-link/send', [
+            'phase' => 'incoming',
+            'email' => 'thandi@example.com',
+            'phone' => '+27764861545',
+        ])
+        ->assertCreated()
+        ->json('data.url');
+    $this->token = (string) parse_url((string) $url, PHP_URL_FRAGMENT);
+
+    ($this->sign)([
+        'comment' => 'I do not agree the carpet was clean.',
+        'position' => 'agrees_with_comments',
+    ])->assertCreated();
+
+    $signOff = CaptureSignOff::query()->allOrganisations()->sole();
+    $base = '/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs/' . $signOff->id;
+    $countersign = ['signer_name' => 'Pat Landlord', 'signature' => $this->signature];
+
+    ($this->staff)()
+        ->getJson('/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs')
+        ->assertJsonPath('data.0.awaiting_acknowledgement', true)
+        ->assertJsonPath('data.0.tenant_position', 'agrees_with_comments');
+
+    ($this->staff)()
+        ->postJson($base . '/countersign', $countersign)
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'The tenant added a comment. Acknowledge it before you countersign.');
+
+    ($this->staff)()->postJson($base . '/acknowledge', ['note' => 'Seen.'])->assertOk();
+    ($this->staff)()->postJson($base . '/acknowledge')->assertOk();
+
+    ($this->staff)()->postJson($base . '/countersign', $countersign)->assertCreated();
+
+    $this->mail
+        ->shouldHaveReceived('send')
+        ->withArgs(
+            fn(array $payload): bool => (
+                $payload['to'] === 'thandi@example.com'
+                && str_contains($payload['subject'], 'Final countersigned inspection record')
+                && str_ends_with($payload['attachments'][0]['filename'], '-final-countersigned.pdf')
+            ),
+        )
+        ->once();
+    $whatsApp
+        ->shouldHaveReceived('sendMessage')
+        ->withArgs(
+            fn(string $key, string $to, string $message): bool => $to === '+27764861545'
+            && str_contains($message, 'final countersigned'),
+        )
+        ->once();
+
+    expect($signOff->fresh()->content_hash)->toBe($signOff->content_hash);
+});
+
+it('keeps both positions when the tenant disputes a finding and staff answer it', function (): void {
+    ($this->tenant)()
+        ->post('/api/v1/capture/notes', [
+            ...$this->hall,
+            'issue_key' => 'tap',
+            'issue_kind' => 'broken',
+            'issue_note' => 'Tap will not close.',
+        ])
+        ->assertCreated();
+
+    ($this->sign)(['position' => 'disputes'])->assertUnprocessable();
+    ($this->sign)(['position' => 'disputes', 'comment' => 'Tap was like that.'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Pick the finding or findings you dispute.');
+    ($this->sign)([
+        'position' => 'disputes',
+        'comment' => 'Tap was like that.',
+        'disputed_issues' => ['9:9'],
+    ])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'One of the findings you named is not in this record.');
+
+    $room = ($this->review)()['rooms'][0];
+    expect($room['name'])->toBe('Hall');
+
+    $key = (string) AreaRoom::query()->allOrganisations()->value('id') . ':0';
+
+    ($this->sign)([
+        'position' => 'disputes',
+        'comment' => 'The tap was already broken when I moved in.',
+        'disputed_issues' => [$key],
+    ])->assertCreated();
+
+    $signOff = CaptureSignOff::query()->allOrganisations()->sole();
+    $base = '/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs/' . $signOff->id;
+
+    expect($signOff->position())
+        ->toBe('disputes')
+        ->and($signOff->content['disputed_issues'])
+        ->toBe([$key])
+        ->and(($this->review)()['status'])
+        ->toBe('signed');
+
+    $this->mail
+        ->shouldHaveReceived('send')
+        ->withArgs(fn(array $payload): bool => str_starts_with($payload['subject'], 'Tenant disputes the record'))
+        ->once();
+
+    ($this->staff)()
+        ->postJson($base . '/countersign', ['signer_name' => 'Pat Landlord', 'signature' => $this->signature])
+        ->assertUnprocessable()
+        ->assertJsonPath(
+            'message',
+            'The tenant disputes this record. Acknowledge their dispute before you countersign.',
+        );
+
+    ($this->staff)()->postJson($base . '/acknowledge')->assertOk();
+
+    ($this->staff)()
+        ->putJson($base . '/issues/' . $key, ['response' => 'info_requested'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Say what more information you need.');
+    ($this->staff)()
+        ->putJson($base . '/issues/' . $key, ['response' => 'info_requested', 'note' => 'When did it start?'])
+        ->assertOk();
+    ($this->staff)()
+        ->postJson($base . '/countersign', ['signer_name' => 'Pat Landlord', 'signature' => $this->signature])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'You asked for more information on a problem. Answer it first.');
+
+    ($this->staff)()
+        ->putJson($base . '/issues/' . $key, ['response' => 'repair_planned', 'note' => 'Plumber Friday.'])
+        ->assertOk();
+    ($this->staff)()->putJson($base . '/issues/' . $key, ['response' => 'repair_completed'])->assertOk();
+    ($this->staff)()
+        ->postJson($base . '/countersign', ['signer_name' => 'Pat Landlord', 'signature' => $this->signature])
+        ->assertCreated()
+        ->assertJsonPath('data.tenant_position', 'disputes')
+        ->assertJsonPath('data.issues.0.response', 'repair_completed');
+
+    $history = ($this->staff)()
+        ->getJson('/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs')
+        ->assertOk()
+        ->json('data.0.issues.0.history');
+
+    expect(array_column($history, 'event'))
+        ->toBe(['reported', 'tenant_disputed', 'info_requested', 'repair_planned', 'repair_completed'])
+        ->and(array_column($history, 'actor'))
+        ->toBe(['tenant', 'tenant', 'staff', 'staff', 'staff']);
+
+    $shown = ($this->review)();
+    expect($shown['signed']['position'])
+        ->toBe('disputes')
+        ->and($shown['staff_response']['issues'][0]['response'])
+        ->toBe('repair_completed')
+        ->and($shown['staff_response']['issues'][0]['history'])
+        ->toHaveCount(5)
+        ->and($shown['staff_response']['countersigned_at'])
+        ->not->toBeNull();
+
+    $entry = CaptureIssueEvent::query()->allOrganisations()->firstOrFail();
+    expect(fn() => $entry->update(['note' => 'edited']))
+        ->toThrow(LogicException::class)
+        ->and(fn() => $entry->delete())
+        ->toThrow(LogicException::class);
 });

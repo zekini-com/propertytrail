@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\CaptureIssueEvent;
 use App\Models\CaptureLink;
 use App\Models\CapturePasskey;
 use App\Models\CaptureSignOff;
@@ -34,6 +35,7 @@ final class CaptureSignOffService
     public function __construct(
         private readonly CaptureSignOffContent $contents,
         private readonly CaptureSelfieService $selfies,
+        private readonly CaptureIssueHistory $history,
     ) {}
 
     public function latest(int $leaseId, string $phase): ?CaptureSignOff
@@ -67,6 +69,8 @@ final class CaptureSignOffService
             $signOff->content_hash === $this->contents->hash($this->contents->sealed(
                 $currentContent,
                 $signOff->comment,
+                $signOff->position() === CaptureSignOff::POSITION_DISPUTES,
+                $signOff->disputedIssueKeys(),
             ))
         );
     }
@@ -74,7 +78,7 @@ final class CaptureSignOffService
     /**
      * Records the sign-off for the content the tenant reviewed.
      *
-     * @param array{signer_name: string, signature: string, content_hash: string, declaration_version: string, comment?: ?string} $data
+     * @param array{signer_name: string, signature: string, content_hash: string, declaration_version: string, comment?: ?string, position?: ?string, disputed_issues?: list<string>} $data
      *
      * @throws InvalidArgumentException with the reason to show the tenant
      */
@@ -119,6 +123,11 @@ final class CaptureSignOffService
                 throw new InvalidArgumentException('You have already signed this record.');
             }
 
+            $comment = trim($data['comment'] ?? '');
+            $disputed = array_values(array_unique($data['disputed_issues'] ?? []));
+            $disputes = ($data['position'] ?? null) === CaptureSignOff::POSITION_DISPUTES;
+            $this->assertPosition($data['position'] ?? null, $comment, $disputed, $this->issueKeys($content));
+
             $taken = $this->selfies->record($link, $selfie, $selfieTakenAt);
 
             if ($taken === null) {
@@ -127,8 +136,7 @@ final class CaptureSignOffService
                 );
             }
 
-            $comment = trim($data['comment'] ?? '');
-            $content = $this->contents->sealed($content, $comment);
+            $content = $this->contents->sealed($content, $comment, $disputes, $disputed);
             $hash = $this->contents->hash($content);
             $signOff = CaptureSignOff::query()->create([
                 'organisation_id' => $link->organisation_id,
@@ -150,6 +158,8 @@ final class CaptureSignOffService
                 'signed_at' => now(),
             ]);
 
+            $this->startHistory($signOff, $disputed, $comment);
+
             AuditLog::query()->create([
                 'organisation_id' => $signOff->organisation_id,
                 'actor_user_id' => null,
@@ -164,6 +174,7 @@ final class CaptureSignOffService
                     'declaration_version' => $signOff->declaration_version,
                     'phone_unlocked' => $signOff->phone_unlocked,
                     'commented' => $signOff->comment !== null,
+                    'position' => $signOff->position(),
                 ],
             ]);
 
@@ -182,6 +193,77 @@ final class CaptureSignOffService
             ->values();
 
         return $signOffs;
+    }
+
+    /**
+     * @param list<string> $disputed
+     * @param list<string> $issueKeys
+     *
+     * @throws InvalidArgumentException with the reason to show the tenant
+     */
+    private function assertPosition(?string $position, string $comment, array $disputed, array $issueKeys): void
+    {
+        $disputes = $position === CaptureSignOff::POSITION_DISPUTES;
+        $needsWords = $disputes || $position === CaptureSignOff::POSITION_AGREES_WITH_COMMENTS;
+
+        $refusal = match (true) {
+            $comment === '' && $needsWords => 'Say what you want to add or disagree with.',
+            !$disputes && $disputed !== [] => 'Choose that you dispute the record to name findings.',
+            $disputes && $issueKeys !== [] && $disputed === [] => 'Pick the finding or findings you dispute.',
+            array_diff($disputed, $issueKeys) !== [] => 'One of the findings you named is not in this record.',
+            default => null,
+        };
+
+        if ($refusal !== null) {
+            throw new InvalidArgumentException($refusal);
+        }
+    }
+
+    /**
+     * The first line of each problem's history: reported by the tenant, and disputed if they said so.
+     *
+     * @param list<string> $disputed
+     */
+    private function startHistory(CaptureSignOff $signOff, array $disputed, string $comment): void
+    {
+        foreach ($this->issueNotes($signOff->content) as $key => $note) {
+            $tenant = CaptureIssueEvent::ACTOR_TENANT;
+            $this->history->record($signOff, $key, CaptureIssueEvent::REPORTED, $tenant, null, $note);
+
+            if (in_array($key, $disputed, true)) {
+                $this->history->record($signOff, $key, CaptureIssueEvent::TENANT_DISPUTED, $tenant, null, $comment);
+            }
+        }
+    }
+
+    /**
+     * The problems in a snapshot by the same key staff answer them with: room id and position in the room.
+     *
+     * @param array<string, mixed> $content
+     *
+     * @return array<string, string> the tenant's note by issue key
+     */
+    private function issueNotes(array $content): array
+    {
+        $notes = [];
+
+        foreach ((array) ($content['rooms'] ?? []) as $room) {
+            foreach (array_values((array) ($room['issues'] ?? [])) as $position => $issue) {
+                $notes[$room['id'] . ':' . $position] = (string) $issue['note'];
+            }
+        }
+
+        return $notes;
+    }
+
+    /**
+     * @param array<string, mixed> $content
+     *
+     * @return list<string>
+     */
+    private function issueKeys(array $content): array
+    {
+        return array_keys($this->issueNotes($content));
     }
 
     /** @return Builder<CaptureSignOff> */

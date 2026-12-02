@@ -20,6 +20,7 @@ use App\Services\CapturePasskeyService;
 use App\Services\CaptureReminderGate;
 use App\Services\CaptureSelfieService;
 use App\Services\SharedConditionPhotoService;
+use App\Support\CaptureExtraPrompts;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -86,6 +87,8 @@ final class PublicCaptureController extends Controller
                 // Lets the phone recognise a room it created itself once the server knows it.
                 ...($area->capture_key === null ? [] : ['room_key' => $area->capture_key]),
                 'name' => $area->name,
+                // Optional prompts beyond the four corners, by room type; never required.
+                'extra_prompts' => CaptureExtraPrompts::for($area->room_type),
                 'photos' => $photos->get($area->getKey())?->map($this->photoPayload(...))->values()->all() ?? [],
             ];
         }

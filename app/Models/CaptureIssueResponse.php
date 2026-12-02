@@ -29,7 +29,20 @@ final class CaptureIssueResponse extends Model
     public const ACKNOWLEDGED = 'acknowledged';
     public const PRE_EXISTING = 'pre_existing';
     public const DISPUTED = 'disputed';
-    public const RESPONSES = [self::ACKNOWLEDGED, self::PRE_EXISTING, self::DISPUTED];
+    public const INFO_REQUESTED = 'info_requested';
+    public const REPAIR_PLANNED = 'repair_planned';
+    public const REPAIR_COMPLETED = 'repair_completed';
+    public const RESPONSES = [
+        self::ACKNOWLEDGED,
+        self::PRE_EXISTING,
+        self::DISPUTED,
+        self::INFO_REQUESTED,
+        self::REPAIR_PLANNED,
+        self::REPAIR_COMPLETED,
+    ];
+
+    /** The answers that need a reason written down. */
+    public const NEEDS_NOTE = [self::DISPUTED, self::INFO_REQUESTED];
 
     /** @var array<int, string> */
     protected $fillable = [
