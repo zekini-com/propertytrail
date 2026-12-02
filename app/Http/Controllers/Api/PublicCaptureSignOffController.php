@@ -57,6 +57,7 @@ final class PublicCaptureSignOffController extends Controller
                 'email' => $link->sent_email,
                 'whatsapp_to' => $link->canWhatsApp() ? $link->maskedPhone() : null,
                 'rooms' => $this->contents->summary($content['rooms']),
+                'records' => $content['records'] ?? [],
                 'signed' => $latest === null
                     ? null
                     : [

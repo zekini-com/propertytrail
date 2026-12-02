@@ -332,6 +332,12 @@ count = 1
 
 [[issues]]
 file = "app/Http/Controllers/Api/PublicCaptureSignOffController.php"
+code = "impossible-nonnull-entry-check"
+message = "Impossible `isset` check on key `'records'` accessed on `array{'lease_id': int, 'phase': string, 'property_name': string, 'rooms': list<array{'condition': null|string, 'id': int, 'issues': list<array{'kind': string, 'note': string, 'photos': list<string>}>, 'name': string, 'photos': list<string>}>, 'tenant_name': string}`."
+count = 1
+
+[[issues]]
+file = "app/Http/Controllers/Api/PublicCaptureSignOffController.php"
 code = "mixed-argument"
 message = "Invalid argument type for argument #1 of `strtolower`: expected `string`, but found `mixed`."
 count = 1
@@ -340,6 +346,12 @@ count = 1
 file = "app/Http/Controllers/Api/PublicCaptureSignOffController.php"
 code = "mixed-assignment"
 message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
+count = 1
+
+[[issues]]
+file = "app/Http/Controllers/Api/PublicCaptureSignOffController.php"
+code = "redundant-null-coalesce"
+message = "Redundant null coalesce: left-hand side is always `null`."
 count = 1
 
 [[issues]]
@@ -1057,6 +1069,18 @@ message = "Assigning `mixed` type to a variable may lead to unexpected behavior.
 count = 1
 
 [[issues]]
+file = "app/Services/CaptureRecordItemService.php"
+code = "less-specific-return-statement"
+message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\CaptureRecordItem>` for function `App\Services\CaptureRecordItemService::forLink`.'
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureRecordItemService.php"
+code = "mixed-return-statement"
+message = 'Could not infer a precise return type for function `App\Services\CaptureRecordItemService::record`. Saw type `mixed`.'
+count = 1
+
+[[issues]]
 file = "app/Services/CaptureReminderService.php"
 code = "mixed-argument"
 message = 'Invalid argument type for argument #2 of `App\Services\CaptureReminderService::stopReason`: expected `App\Models\CaptureLink|null`, but found `mixed`.'
@@ -1079,6 +1103,18 @@ file = "app/Services/CaptureReminderService.php"
 code = "non-documented-method"
 message = 'Ambiguous method call to `allorganisations` on class `Illuminate\Database\Eloquent\Builder`.'
 count = 3
+
+[[issues]]
+file = "app/Services/CaptureSignOffContent.php"
+code = "invalid-return-statement"
+message = '''Invalid return type for function `App\Services\CaptureSignOffContent::records`: expected `list<array{'actual': int|null, 'condition': null|string, 'expected': int|null, 'key': string, 'kind': string, 'label': string, 'note': null|string, 'reading': null|string}>`, but found `array<int, array{'actual': int|null, 'condition': null|string, 'expected': int|null, 'key': string, 'kind': string, 'label': string, 'note': null|string, 'reading': null|string}>`.'''
+count = 1
+
+[[issues]]
+file = "app/Services/CaptureSignOffContent.php"
+code = "invalid-return-statement"
+message = '''Invalid return type for function `App\Services\CaptureSignOffContent::snapshot`: expected `array{'lease_id': int, 'phase': string, 'property_name': string, 'rooms': list<array{'condition': null|string, 'id': int, 'issues': list<array{'kind': string, 'note': string, 'photos': list<string>}>, 'name': string, 'photos': list<string>}>, 'tenant_name': string}`, but found `array{'lease_id': int, 'phase': string, 'property_name': string, 'records'?: non-empty-list<array{'actual': int|null, 'condition': null|string, 'expected': int|null, 'key': string, 'kind': string, 'label': string, 'note': null|string, 'reading': null|string}>, 'rooms': array{}|list<array{'condition': null|string, 'id': int, 'issues': list<array{'kind': string, 'note': string, 'photos': list<string>}>, 'name': string, 'photos': list<string>}>, 'tenant_name': string}`.'''
+count = 1
 
 [[issues]]
 file = "app/Services/ComparisonService.php"

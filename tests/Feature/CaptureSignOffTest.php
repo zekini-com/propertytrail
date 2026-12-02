@@ -376,6 +376,79 @@ it('refuses to countersign a superseded sign-off or answer a problem that is not
         ->assertJsonPath('message', 'That problem is not in this record.');
 });
 
+it('records meters, keys and inventory, and signs them into the hashed record', function (): void {
+    $before = ($this->review)()['content_hash'];
+
+    $meter = ['kind' => 'meter', 'item_key' => 'water', 'label' => 'water', 'reading' => '00412.7'];
+    ($this->tenant)()->postJson('/api/v1/capture/records', $meter)->assertCreated();
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/records', [
+            'kind' => 'keys',
+            'item_key' => 'key',
+            'label' => 'key',
+            'actual_quantity' => 3,
+        ])
+        ->assertCreated();
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/records', [
+            'kind' => 'inventory',
+            'item_key' => 'sofa',
+            'label' => 'Sofa',
+            'expected_quantity' => 2,
+            'actual_quantity' => 1,
+            'condition' => 'good',
+        ])
+        ->assertCreated();
+    // Saving the same reading again corrects it rather than adding a second one.
+    ($this->tenant)()->postJson('/api/v1/capture/records', [...$meter, 'reading' => '00412.9'])->assertCreated();
+
+    ($this->tenant)()->getJson('/api/v1/capture/records')->assertOk()->assertJsonCount(3, 'data');
+
+    $review = ($this->review)();
+
+    expect($review['content_hash'])->not->toBe($before)->and($review['records'])->toHaveCount(3);
+
+    ($this->sign)()->assertCreated();
+
+    $signOff = CaptureSignOff::query()->allOrganisations()->sole();
+
+    expect($signOff->content['records'])
+        ->toHaveCount(3)
+        ->and($signOff->content['records'][2]['reading'])
+        ->toBe('00412.9');
+
+    ($this->staff)()
+        ->get('/api/v1/leases/' . $this->lease['id'] . '/capture-sign-offs/' . $signOff->id . '/copy')
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+});
+
+it('refuses a meter without a reading, a bad meter type, and an inventory item without a condition', function (): void {
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/records', ['kind' => 'meter', 'item_key' => 'water', 'label' => 'water'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('reading');
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/records', [
+            'kind' => 'meter',
+            'item_key' => 'gas',
+            'label' => 'gas',
+            'reading' => '1',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('label');
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/records', [
+            'kind' => 'inventory',
+            'item_key' => 'sofa',
+            'label' => 'Sofa',
+            'expected_quantity' => 1,
+            'actual_quantity' => 1,
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('condition');
+});
+
 it('compares the incoming and outgoing signed records room by room for staff', function (): void {
     ($this->sign)()->assertCreated();
 

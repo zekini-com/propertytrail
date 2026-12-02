@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Models\CaptureIssue;
 use App\Models\CaptureLink;
+use App\Models\CaptureRecordItem;
 use App\Models\CaptureRoomRating;
 use App\Models\Lease;
 use App\Models\Property;
@@ -23,6 +24,7 @@ final class CaptureSignOffContent
     public function __construct(
         private readonly CaptureLinkService $links,
         private readonly AreaRoomRepository $areas,
+        private readonly CaptureRecordItemService $items,
     ) {}
 
     /**
@@ -79,13 +81,40 @@ final class CaptureSignOffContent
             $rooms[] = $room;
         }
 
-        return [
+        $content = [
             'lease_id' => $link->lease_id,
             'phase' => $link->phase,
             'property_name' => (string) Property::query()->findOrFail($lease->property_id)->getAttribute('name'),
             'tenant_name' => $lease->tenant_name,
             'rooms' => $rooms,
         ];
+        $records = $this->records($link);
+
+        // Left out when empty, so a record signed before meters and inventory existed still hashes the same.
+        return $records === [] ? $content : [...$content, 'records' => $records];
+    }
+
+    /**
+     * The meter readings, key counts and inventory items, in a fixed order.
+     *
+     * @return list<array{kind: string, key: string, label: string, reading: ?string, expected: ?int, actual: ?int, condition: ?string, note: ?string}>
+     */
+    private function records(CaptureLink $link): array
+    {
+        return $this->items
+            ->forLink($link)
+            ->map(static fn(CaptureRecordItem $item): array => [
+                'kind' => $item->kind,
+                'key' => $item->item_key,
+                'label' => $item->label,
+                'reading' => $item->reading,
+                'expected' => $item->expected_quantity,
+                'actual' => $item->actual_quantity,
+                'condition' => $item->condition,
+                'note' => $item->note,
+            ])
+            ->values()
+            ->all();
     }
 
     /**

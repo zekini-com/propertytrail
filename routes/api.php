@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\PublicCaptureLayoutController;
 use App\Http\Controllers\Api\PublicCaptureNoteController;
 use App\Http\Controllers\Api\PublicCaptureNotificationController;
 use App\Http\Controllers\Api\PublicCapturePasskeyController;
+use App\Http\Controllers\Api\PublicCaptureRecordItemController;
 use App\Http\Controllers\Api\PublicCaptureSelfieController;
 use App\Http\Controllers\Api\PublicCaptureSharedPhotoController;
 use App\Http\Controllers\Api\PublicCaptureSignOffController;
@@ -61,6 +62,8 @@ Route::middleware('throttle:120,1,capture')->group(function (): void {
     Route::post('capture/photos', [PublicCaptureController::class, 'store']);
     Route::post('capture/notifications/fallback', [PublicCaptureNotificationController::class, 'fallback']);
     Route::post('capture/notes', [PublicCaptureNoteController::class, 'store']);
+    Route::get('capture/records', [PublicCaptureRecordItemController::class, 'index']);
+    Route::post('capture/records', [PublicCaptureRecordItemController::class, 'store']);
     Route::get('capture/layout', [PublicCaptureLayoutController::class, 'show']);
     Route::put('capture/layout/rooms/{room}', [PublicCaptureLayoutController::class, 'update'])->whereNumber('room');
     Route::post('capture/selfie', [PublicCaptureSelfieController::class, 'store']);
