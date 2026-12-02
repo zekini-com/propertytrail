@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import CameraScreen from './CameraScreen';
+import { CONFIRM, FIELD, LINK, PRIMARY, Request, SECONDARY, Screen } from './captureUi';
 import { unlockWithPasskey } from './capturePasskey';
 import { compressImage } from './compressImage';
 import SignaturePad from './SignaturePad';
@@ -43,27 +44,10 @@ type Props = {
     onBack: () => void;
 };
 
-const PRIMARY = 'block w-full rounded-lg bg-slate-900 px-4 py-4 text-lg font-semibold text-white disabled:opacity-40';
-const SECONDARY = 'block w-full rounded-lg border border-slate-300 bg-white px-4 py-3';
-const LINK = 'block w-full py-2 text-sm underline';
-
-function Screen({ progress, error, children, actions }: { progress: string; error: string | null; children: ReactNode; actions: ReactNode }) {
-    return (
-        <main className="mx-auto flex min-h-[100dvh] max-w-lg flex-col gap-3 bg-slate-50 p-4 text-slate-900">
-            <div className="text-sm text-slate-500">{progress}</div>
-            <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center">{children}</div>
-            {error !== null && <p role="alert" className="rounded bg-red-50 p-2 text-sm text-red-700">{error}</p>}
-            <div className="space-y-2">{actions}</div>
-        </main>
-    );
-}
-
 /** An inventory item the tenant flagged: fewer than expected, or worse than good. */
 const flagged = (item: RecordItem): boolean =>
     item.kind === 'inventory' &&
     ((item.actual ?? 0) < (item.expected ?? 0) || !['excellent', 'good'].includes(item.condition ?? 'good'));
-
-const Request = ({ children }: { children: ReactNode }) => <h1 className="text-2xl font-bold">{children}</h1>;
 
 /** Review, declare, sign and confirm with a selfie: one thing per screen. */
 export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegistered, onUnlock, onFix, onBack }: Props) {
@@ -269,7 +253,7 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                         type="email"
                         autoComplete="email"
                         aria-label="Your email address"
-                        className="w-full rounded border border-slate-300 p-2"
+                        className={FIELD}
                         value={address}
                         onChange={(event) => setAddress(event.target.value)}
                     />
@@ -403,7 +387,7 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                     aria-label="Comment"
                     maxLength={2000}
                     rows={4}
-                    className="w-full rounded border border-slate-300 p-2"
+                    className={FIELD}
                     value={comment}
                     onChange={(event) => setComment(event.target.value)}
                 />
@@ -453,7 +437,7 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                 <Request>Sign with your finger</Request>
                 <input
                     aria-label="Your full name"
-                    className="w-full rounded border border-slate-300 p-2"
+                    className={FIELD}
                     maxLength={120}
                     value={signerName}
                     onChange={(event) => setSignerName(event.target.value)}
