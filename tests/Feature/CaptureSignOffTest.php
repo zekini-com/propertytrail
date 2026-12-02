@@ -82,6 +82,7 @@ beforeEach(function (): void {
         'declaration_version' => CaptureDeclarations::VERSION,
         'confirm_identity' => '1',
         'confirm_accuracy' => '1',
+        'confirm_effect' => '1',
         'selfie' => UploadedFile::fake()->image('me.jpg', 12, 12),
         ...$overrides,
     ]);
@@ -190,6 +191,7 @@ it('leaves a room the tenant never captured out of the summary', function (): vo
 it('refuses a sign-off without both declarations or for content that changed after review', function (): void {
     ($this->sign)(['confirm_identity' => '0'])->assertUnprocessable()->assertJsonValidationErrors('confirm_identity');
     ($this->sign)(['confirm_accuracy' => null])->assertUnprocessable()->assertJsonValidationErrors('confirm_accuracy');
+    ($this->sign)(['confirm_effect' => null])->assertUnprocessable()->assertJsonValidationErrors('confirm_effect');
     ($this->sign)(['content_hash' => str_repeat('0', 64)])
         ->assertUnprocessable()
         ->assertJsonPath('message', 'Something changed since you reviewed it. Review it again before you sign.');

@@ -14,7 +14,7 @@ type Review = {
     rooms: Room[];
     signed: { version: number; reference: string; signed_at: string } | null;
 };
-type Step = 'room' | 'reported' | 'identity' | 'accuracy' | 'comment' | 'sign' | 'selfie' | 'unlock' | 'signed';
+type Step = 'room' | 'reported' | 'identity' | 'accuracy' | 'effect' | 'comment' | 'sign' | 'selfie' | 'unlock' | 'signed';
 
 type Props = {
     apiBase: string;
@@ -108,6 +108,7 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
             body.append('declaration_version', review.declaration_version);
             body.append('confirm_identity', '1');
             body.append('confirm_accuracy', '1');
+            body.append('confirm_effect', '1');
             body.append('comment', comment.trim());
             body.append('selfie', file, file.name);
             body.append('selfie_taken_at', new Date().toISOString());
@@ -282,9 +283,12 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
         );
     }
 
-    if (step === 'room' || step === 'identity' || step === 'accuracy') {
-        const declaration = review.declarations.find((entry) => entry.key === (step === 'accuracy' ? 'accuracy' : 'identity'));
-        const next: Step = step === 'accuracy' ? 'comment' : 'accuracy';
+    if (step === 'room' || step === 'identity' || step === 'accuracy' || step === 'effect') {
+        const key = step === 'room' ? 'identity' : step;
+        const declaration = review.declarations.find((entry) => entry.key === key);
+        const next: Step = { identity: 'accuracy', accuracy: 'effect', effect: 'comment' }[key] as Step;
+        const previous: Step = { identity: 'reported', accuracy: 'identity', effect: 'accuracy' }[key] as Step;
+        const heading = { identity: 'Is this you?', accuracy: 'Is this record accurate?', effect: 'What signing means' }[key];
 
         return (
             <Screen
@@ -293,13 +297,13 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                 actions={
                     <>
                         <button type="button" className={PRIMARY} onClick={() => setStep(next)}>I confirm</button>
-                        <button type="button" className={LINK} onClick={() => setStep(step === 'accuracy' ? 'identity' : 'reported')}>Back</button>
+                        <button type="button" className={LINK} onClick={() => setStep(previous)}>Back</button>
                     </>
                 }
             >
-                <Request>{step === 'accuracy' ? 'Is this record accurate?' : 'Is this you?'}</Request>
+                <Request>{heading}</Request>
                 <p>{declaration?.text}</p>
-                {step !== 'accuracy' && <p className="text-sm text-slate-500">Not you? Stop here and tell the property&apos;s staff.</p>}
+                {key === 'identity' && <p className="text-sm text-slate-500">Not you? Stop here and tell the property&apos;s staff.</p>}
             </Screen>
         );
     }
@@ -312,7 +316,7 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                 actions={
                     <>
                         <button type="button" className={PRIMARY} onClick={() => setStep('sign')}>{comment.trim() === '' ? 'Nothing to add' : 'Next'}</button>
-                        <button type="button" className={LINK} onClick={() => setStep('accuracy')}>Back</button>
+                        <button type="button" className={LINK} onClick={() => setStep('effect')}>Back</button>
                     </>
                 }
             >
