@@ -122,6 +122,15 @@ it('shows the tenant a summary to review and records the signed, hashed version 
     ($this->sign)()->assertUnprocessable()->assertJsonPath('message', 'You have already signed this record.');
 });
 
+it('leaves a room the tenant never captured out of the summary', function (): void {
+    ($this->staff)()->postJson('/api/v1/properties/' . $this->lease['property_id'] . '/rooms', [
+        'name' => 'Garage',
+        'room_type' => 'other',
+    ])->assertCreated();
+
+    expect(collect(($this->review)()['rooms'])->pluck('name')->all())->toBe(['Hall']);
+});
+
 it('refuses a sign-off without both declarations or for content that changed after review', function (): void {
     ($this->sign)(['confirm_identity' => '0'])->assertUnprocessable()->assertJsonValidationErrors('confirm_identity');
     ($this->sign)(['confirm_accuracy' => null])->assertUnprocessable()->assertJsonValidationErrors('confirm_accuracy');
