@@ -29,6 +29,9 @@ export async function compressImage(file: File): Promise<File> {
         bitmap.close();
 
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY));
+        // Safari keeps a canvas's pixels until it is resized; releasing them keeps 30 photos from exhausting old iPhones.
+        canvas.width = 0;
+        canvas.height = 0;
 
         if (blob === null || (scale === 1 && blob.size >= file.size)) {
             return file;
