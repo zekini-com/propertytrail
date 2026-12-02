@@ -205,6 +205,35 @@ describe('guided capture', () => {
         click('Next');
         expect(screen.getByRole('heading', { name: 'Did you walk straight here from Garden?' })).toBeTruthy();
     });
+
+    it('offers to finish the room after the fourth corner instead of asking for another', async () => {
+        vi.stubGlobal('fetch', vi.fn(async (_url: string, init?: RequestInit) =>
+            init?.method === 'POST'
+                ? new Response('{}', { status: 201 })
+                : new Response(JSON.stringify({ data: capture }), { status: 200 }),
+        ));
+        vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:photo', revokeObjectURL: () => undefined }));
+        const click = (name: string): void => void fireEvent.click(screen.getByRole('button', { name }));
+
+        render(<CapturePage apiBase="/api/v1" token="secret-token" />);
+        fireEvent.click(await screen.findByRole('button', { name: 'Start' }));
+        click('Garden');
+        click('Next');
+
+        for (const corner of [1, 2, 3, 4]) {
+            click('Take photo');
+            fireEvent.change(screen.getByLabelText('Open phone camera'), {
+                target: { files: [new File([`photo${corner}`], `${corner}.jpg`, { type: 'image/jpeg' })] },
+            });
+            await screen.findByRole('button', { name: corner < 4 ? 'Next corner' : 'That is the whole room' });
+
+            if (corner < 4) {
+                click('Next corner');
+            }
+        }
+
+        expect(screen.getByRole('button', { name: 'This room has another corner' })).toBeTruthy();
+    });
 });
 
 describe('phone unlock', () => {
