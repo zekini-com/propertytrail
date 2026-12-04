@@ -194,7 +194,7 @@ final class LeaseCaptureSignOffController extends Controller
     /**
      * What the landlord has said so far: each problem with its answer, and the countersignature if given.
      *
-     * @return array{completeness: array<string, mixed>, tenant_position: string, tenant_disputed_issues: list<string>, awaiting_acknowledgement: bool, issues: list<array<string, mixed>>, countersigned_at: ?string, countersigned_by: ?string}
+     * @return array{completeness: array<string, mixed>, tenant_position: string, tenant_disputed_issues: list<string>, awaiting_acknowledgement: bool, issues: list<array<string, mixed>>, countersigned_at: ?string, countersigned_by: ?string, countersign_hash: ?string}
      */
     private function landlordSide(CaptureSignOff $signOff): array
     {

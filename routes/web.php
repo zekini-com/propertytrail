@@ -37,4 +37,5 @@ Route::get('r/{token}', PublicReportController::class)->middleware('throttle:30,
 Route::get('app', SpaController::class);
 Route::get('app/{path?}', SpaController::class)->where('path', '^(?!(up|storage|spa|build)(/|$)).*$');
 
-Route::get('/{path?}', SpaController::class)->where('path', '^(?!(up|storage|spa|build)(/|$)).*$');
+// The API is never the SPA: an api/v2 route registered after this one must still be reached.
+Route::get('/{path?}', SpaController::class)->where('path', '^(?!(up|storage|spa|build|api)(/|$)).*$');

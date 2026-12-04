@@ -11,7 +11,14 @@ namespace App\Support;
 final class PulseBrowser
 {
     /** Paths that carry a secret token. Pulse replaces each `*` before a URL leaves the browser. */
-    public const MASKED_PATHS = ['/sign/*', '/r/*', '/api/v1/sign/*', '/api/v1/invitations/*'];
+    public const MASKED_PATHS = [
+        '/sign/*',
+        '/r/*',
+        '/api/v1/sign/*',
+        '/api/v1/invitations/*',
+        '/api/v2/sign/*',
+        '/api/v2/invitations/*',
+    ];
 
     public static function tags(): string
     {

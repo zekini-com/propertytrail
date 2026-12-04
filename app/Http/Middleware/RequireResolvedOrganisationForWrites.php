@@ -21,11 +21,11 @@ final class RequireResolvedOrganisationForWrites
         if (
             !in_array($request->getRealMethod(), ['GET', 'HEAD', 'OPTIONS'], true)
             && !$request->is('api/v1/auth/*')
-            && !$request->is('api/v1/sign/*')
-            && !$request->is('api/v1/capture/*')
+            && !$request->is('api/v1/sign/*', 'api/v2/sign/*')
+            && !$request->is('api/v1/capture/*', 'api/v2/capture/*')
             && !$request->is('api/v1/billing/webhook')
-            && !$request->is('api/v1/pilot-enquiries')
-            && !$request->is('api/v1/invitations/*/accept')
+            && !$request->is('api/v1/pilot-enquiries', 'api/v2/pilot-enquiries')
+            && !$request->is('api/v1/invitations/*/accept', 'api/v2/invitations/*/accept')
             && $this->currentOrganisation->id() === null
         ) {
             return response()->json([

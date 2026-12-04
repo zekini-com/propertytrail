@@ -8,6 +8,7 @@ use App\Contracts\Adapters\AccountingAdapterInterface;
 use App\Support\FleetServiceToken;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Zekini\ApiContract\OutboundHeaders;
 
 final class FleetAccountingAdapter implements AccountingAdapterInterface
 {
@@ -39,7 +40,8 @@ final class FleetAccountingAdapter implements AccountingAdapterInterface
      */
     private function post(string $path, array $payload): array
     {
-        $response = Http::withToken(FleetServiceToken::for('accounting', null))
+        $response = Http::withHeaders(app(OutboundHeaders::class)->make())
+            ->withToken(FleetServiceToken::for('accounting', null))
             ->timeout(10)
             ->acceptJson()
             ->post($this->url('/api/v1/machine/' . $path), $payload);
