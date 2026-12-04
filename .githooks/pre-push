@@ -2004,6 +2004,77 @@ zekini_full_run_reason() {
   return 0
 }
 
+# ZST-1351: defined OUTSIDE the suite branch below. The browser stage further
+# down calls it even when SKIP_SLOW_TESTS or the CI suite gate skips the
+# backend suite, and a definition inside the else made that push abort with
+# `zekini_test_lock_run: command not found`.
+# ── Machine-wide test queue (ZST-258/ZST-332) — COMPULSORY, not opt-in ──
+#
+# This box (and every dev box like it) routinely runs several repos' Sail
+# stacks at once. Loupe's composer-900s-timeout kills and Accounting's raw
+# OOM kills were the same root cause wearing two symptoms — heavy test
+# runs competing for memory/CPU with no coordination at all. The queue
+# (snippets/fleet-test-lock.sh, synced here as lib/fleet-test-lock.sh) is
+# the fix, and the owner's decision (2026-09-08) is that it is MANDATORY
+# fleet-wide, on every repo, not a switch a repo can leave off — so there
+# is no ZEKINI_* knob here to disable it, only the graceful "lib missing"
+# degradation below for a repo that hasn't re-synced yet.
+#
+# The queue's own ticket state is plain files under a shared directory
+# (/tmp/zekini-fleet-test-queue by default) — it belongs to no process and
+# no terminal session, so it survives a session restarting, a terminal
+# closing, or this hook being re-invoked; only a machine reboot clears it
+# (tmpfs), which is exactly when there is nothing left queued anyway.
+#
+# Wraps the HOST-side command (before sail_run's docker compose exec),
+# because the contention this exists for — host CPU/memory across several
+# Sail stacks — is a host-level resource, not a container-level one.
+zekini_test_lock_run() {
+  local lock_lib
+  lock_lib="$(dirname "${BASH_SOURCE[0]}")/lib/fleet-test-lock.sh"
+  if [ -f "$lock_lib" ]; then
+    # ⚠️ STOP-SHIP, found live by whatsapp on first adoption: every call
+    # site here passes `sail_run …` as "$@" — `sail_run` is a shell
+    # FUNCTION (lib/sail-tree.sh), not an external binary. fleet-test-
+    # lock.sh's own `timeout … "$@"` execve()s argv[0] directly (correct
+    # for its real job — wrapping an ordinary command like `composer
+    # test` when run standalone), and execve has no concept of a shell
+    # function no matter how it's exported: "timeout: failed to run
+    # command 'sail_run': No such file or directory", on EVERY push.
+    # Fixed by making the thing execve() actually finds be a real
+    # program (`bash`) that itself re-parses the command line as shell
+    # code, so ordinary function lookup applies. `export -f` puts the
+    # function definition in the environment (BASH_FUNC_sail_run%%) for
+    # the CHILD bash process fleet-test-lock.sh's `bash "$lock_lib"`
+    # spawns to inherit.
+    #
+    # ⚠️ ZST-343: `$sail` needs the same treatment — `sail_run`'s function
+    # BODY crosses via `export -f` above, but the `$sail` VALUE it reads at
+    # call time does not, since it was only ever assigned, never exported
+    # (found in review: exporting it unconditionally at assignment time,
+    # an earlier version of this fix, would leak a generic `sail` name
+    # into every OTHER host subprocess this hook spawns for the rest of
+    # the run). Exported here, right before the one call site that
+    # actually crosses a process boundary, and un-exported immediately
+    # after — `export -n` clears the export attribute without touching
+    # the value, so every call site outside this function keeps seeing a
+    # plain, unexported `$sail` exactly as before this fix.
+    local zekini_lock_status
+    export sail
+    export -f sail_run
+    bash "$lock_lib" -- bash -c '"$@"' bash "$@"
+    zekini_lock_status=$?
+    export -n sail
+    return "$zekini_lock_status"
+  else
+    # Degrades to running directly — a repo that hasn't re-synced this
+    # lib yet must not have every push start failing outright; missing
+    # infra is a drift finding (hook-drift.sh), not a push blocker.
+    echo "⚠ pre-push: .githooks/lib/fleet-test-lock.sh not found — running WITHOUT the machine-wide test queue (re-sync it from standards, ZST-332)." >&2
+    "$@"
+  fi
+}
+
 if zekini_ci_suite_gate; then
   echo "⏩ ZEKINI_CI_SUITE_GATE is on — SKIPPING the backend test suite: GitHub Actions CI is the suite gate (wait on \`gh pr checks\` before merging)." >&2
   zekini_green_skip backend
@@ -2140,73 +2211,6 @@ else
   if [ -z "$browser_exclude" ] && zekini_has_browser_tests_memo; then
     backend_carries_browser=1
   fi
-
-  # ── Machine-wide test queue (ZST-258/ZST-332) — COMPULSORY, not opt-in ──
-  #
-  # This box (and every dev box like it) routinely runs several repos' Sail
-  # stacks at once. Loupe's composer-900s-timeout kills and Accounting's raw
-  # OOM kills were the same root cause wearing two symptoms — heavy test
-  # runs competing for memory/CPU with no coordination at all. The queue
-  # (snippets/fleet-test-lock.sh, synced here as lib/fleet-test-lock.sh) is
-  # the fix, and the owner's decision (2026-09-08) is that it is MANDATORY
-  # fleet-wide, on every repo, not a switch a repo can leave off — so there
-  # is no ZEKINI_* knob here to disable it, only the graceful "lib missing"
-  # degradation below for a repo that hasn't re-synced yet.
-  #
-  # The queue's own ticket state is plain files under a shared directory
-  # (/tmp/zekini-fleet-test-queue by default) — it belongs to no process and
-  # no terminal session, so it survives a session restarting, a terminal
-  # closing, or this hook being re-invoked; only a machine reboot clears it
-  # (tmpfs), which is exactly when there is nothing left queued anyway.
-  #
-  # Wraps the HOST-side command (before sail_run's docker compose exec),
-  # because the contention this exists for — host CPU/memory across several
-  # Sail stacks — is a host-level resource, not a container-level one.
-  zekini_test_lock_run() {
-    local lock_lib
-    lock_lib="$(dirname "${BASH_SOURCE[0]}")/lib/fleet-test-lock.sh"
-    if [ -f "$lock_lib" ]; then
-      # ⚠️ STOP-SHIP, found live by whatsapp on first adoption: every call
-      # site here passes `sail_run …` as "$@" — `sail_run` is a shell
-      # FUNCTION (lib/sail-tree.sh), not an external binary. fleet-test-
-      # lock.sh's own `timeout … "$@"` execve()s argv[0] directly (correct
-      # for its real job — wrapping an ordinary command like `composer
-      # test` when run standalone), and execve has no concept of a shell
-      # function no matter how it's exported: "timeout: failed to run
-      # command 'sail_run': No such file or directory", on EVERY push.
-      # Fixed by making the thing execve() actually finds be a real
-      # program (`bash`) that itself re-parses the command line as shell
-      # code, so ordinary function lookup applies. `export -f` puts the
-      # function definition in the environment (BASH_FUNC_sail_run%%) for
-      # the CHILD bash process fleet-test-lock.sh's `bash "$lock_lib"`
-      # spawns to inherit.
-      #
-      # ⚠️ ZST-343: `$sail` needs the same treatment — `sail_run`'s function
-      # BODY crosses via `export -f` above, but the `$sail` VALUE it reads at
-      # call time does not, since it was only ever assigned, never exported
-      # (found in review: exporting it unconditionally at assignment time,
-      # an earlier version of this fix, would leak a generic `sail` name
-      # into every OTHER host subprocess this hook spawns for the rest of
-      # the run). Exported here, right before the one call site that
-      # actually crosses a process boundary, and un-exported immediately
-      # after — `export -n` clears the export attribute without touching
-      # the value, so every call site outside this function keeps seeing a
-      # plain, unexported `$sail` exactly as before this fix.
-      local zekini_lock_status
-      export sail
-      export -f sail_run
-      bash "$lock_lib" -- bash -c '"$@"' bash "$@"
-      zekini_lock_status=$?
-      export -n sail
-      return "$zekini_lock_status"
-    else
-      # Degrades to running directly — a repo that hasn't re-synced this
-      # lib yet must not have every push start failing outright; missing
-      # infra is a drift finding (hook-drift.sh), not a push blocker.
-      echo "⚠ pre-push: .githooks/lib/fleet-test-lock.sh not found — running WITHOUT the machine-wide test queue (re-sync it from standards, ZST-332)." >&2
-      "$@"
-    fi
-  }
 
   # Shared by every stage below so the timeout-vs-plain and wedge-vs-failure
   # logic can't drift between them — same reasoning as this file's other
@@ -2559,9 +2563,16 @@ elif [ -f web/package.json ]; then
       if [ "${#zekini_web_related_args[@]}" -eq 0 ]; then
         echo "  (every changed web source file was deleted, nothing for vitest to relate to)"
       elif [ "$web_is_workspace" = "1" ]; then
-        sail_run npm exec --workspace web -- vitest related --run --passWithNoTests "${zekini_web_related_args[@]}" || fail "web tests (vitest related)"
+        sail_run npm exec --workspace web -- vitest related --run --passWithNoTests "${zekini_web_related_args[@]}" \
+          || { echo "  vitest related failed; running the whole web suite (no coverage) to tell a test failure from a related-walk error…" >&2
+               sail_run npm exec --workspace web -- vitest --run --passWithNoTests || fail "web tests (vitest related, then full)"; }
       else
-        sail_run npm --prefix web exec -- vitest related --run --passWithNoTests "${zekini_web_related_args[@]}" || fail "web tests (vitest related)"
+        # ZST-1341: --prefix leaves cwd at the repo root; --root web makes vitest read web/vite.config.ts and web/postcss.config.js.
+        # `related` walks every test's imports and cannot parse an `index.html?raw` import ("Failed to parse source
+        # for import analysis"), so a failed related run falls back to the whole suite: green there means the diff is fine.
+        sail_run npm --prefix web exec -- vitest related --root web --run --passWithNoTests "${zekini_web_related_args[@]}" \
+          || { echo "  vitest related failed; running the whole web suite (no coverage) to tell a test failure from a related-walk error…" >&2
+               sail_run npm --prefix web exec -- vitest --root web --run --passWithNoTests || fail "web tests (vitest related, then full)"; }
       fi
     fi
   else
