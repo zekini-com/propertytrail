@@ -24,7 +24,16 @@ return Application::configure(basePath: dirname(__DIR__))
         apiPrefix: 'api/v1',
         commands: __DIR__ . '/../routes/console.php',
         health: '/up',
-        then: static fn() => Route::prefix('api/v1')->group(__DIR__ . '/../routes/webhooks.php'),
+        then: static function (): void {
+            Route::prefix('api/v1')->group(__DIR__ . '/../routes/webhooks.php');
+
+            // The api-contract envelope (standards docs/api-contract.md section 4): the same routes under v2, wrapped.
+            // payload:off because request bodies carry tenant names, numbers, notes and signatures.
+            Route::prefix('api/v2')
+                ->middleware(['api', 'api-contract:payload:off,version:v2'])
+                ->name('v2.')
+                ->group(__DIR__ . '/../routes/api.php');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [
@@ -37,7 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // The capture routes authenticate with a token header and use no cookie, so there is nothing to forge.
-        $middleware->preventRequestForgery(except: ['api/v1/capture/*']);
+        $middleware->preventRequestForgery(except: ['api/v1/capture/*', 'api/v2/capture/*']);
 
         $middleware->alias([
             'property.access' => EnsurePropertyAccess::class,

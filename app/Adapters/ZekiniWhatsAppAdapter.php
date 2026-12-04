@@ -7,6 +7,7 @@ namespace App\Adapters;
 use App\Contracts\Adapters\WhatsAppAdapterInterface;
 use App\Support\FleetServiceToken;
 use Illuminate\Support\Facades\Http;
+use Zekini\ApiContract\OutboundHeaders;
 
 /**
  * Fleet WhatsApp: POST /api/v1/instructions on the template path (a
@@ -18,7 +19,8 @@ final class ZekiniWhatsAppAdapter implements WhatsAppAdapterInterface
 {
     public function sendMessage(string $idempotencyKey, string $recipient, string $message): array
     {
-        $response = Http::withToken(FleetServiceToken::for('whatsapp'))
+        $response = Http::withHeaders(app(OutboundHeaders::class)->make())
+            ->withToken(FleetServiceToken::for('whatsapp'))
             ->timeout(15)
             ->acceptJson()
             ->post(rtrim((string) config('services.whatsapp.url'), '/') . '/api/v1/instructions', [

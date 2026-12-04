@@ -7,6 +7,7 @@ namespace App\Adapters;
 use App\Contracts\Adapters\MailAdapterInterface;
 use App\Support\FleetServiceToken;
 use Illuminate\Support\Facades\Http;
+use Zekini\ApiContract\OutboundHeaders;
 
 /**
  * Fleet Mail: POST /api/v1/instructions (a self-contained send instruction),
@@ -41,7 +42,8 @@ final class ZekiniMailAdapter implements MailAdapterInterface
             $instruction['attachments'] = $payload['attachments'];
         }
 
-        $response = Http::withToken(FleetServiceToken::for('mail'))
+        $response = Http::withHeaders(app(OutboundHeaders::class)->make())
+            ->withToken(FleetServiceToken::for('mail'))
             ->timeout(15)
             ->acceptJson()
             ->post(rtrim((string) config('services.mail.url'), '/') . '/api/v1/instructions', $instruction);

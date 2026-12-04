@@ -8,6 +8,7 @@ use App\Contracts\Adapters\PushAdapterInterface;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Zekini\ApiContract\OutboundHeaders;
 
 /**
  * Fleet Push (standards docs/push-opt-in.md, Push docs/api.md). Push authenticates a caller with a
@@ -74,7 +75,8 @@ final class FleetPushAdapter implements PushAdapterInterface
 
     private function request(): PendingRequest
     {
-        return Http::withToken((string) config('services.push.token'))
+        return Http::withHeaders(app(OutboundHeaders::class)->make())
+            ->withToken((string) config('services.push.token'))
             ->acceptJson()
             ->asJson()
             ->timeout(10);

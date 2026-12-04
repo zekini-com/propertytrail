@@ -8,6 +8,7 @@ use App\Contracts\Adapters\PropertyRegisterAdapterInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Zekini\ApiContract\OutboundHeaders;
 
 /**
  * Fleet Accounting's property register (docs/contracts/property-register.openapi.yaml). One OAuth
@@ -19,7 +20,8 @@ final class FleetAccountingRegisterAdapter implements PropertyRegisterAdapterInt
 
     public function pull(array $client): array
     {
-        $response = Http::withToken($this->token($client))
+        $response = Http::withHeaders(app(OutboundHeaders::class)->make())
+            ->withToken($this->token($client))
             ->timeout(60)
             ->acceptJson()
             ->get($this->url('/api/v1/machine/property-register'));
