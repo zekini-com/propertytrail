@@ -285,8 +285,8 @@ if ! command -v flock >/dev/null 2>&1; then
   exec "$@"
 fi
 
-readonly MAX_HOLD="${ZEKINI_TEST_LOCK_MAX_HOLD:-900}"
-readonly WAIT_TIMEOUT="${ZEKINI_TEST_LOCK_WAIT_TIMEOUT:-1800}"
+readonly MAX_HOLD="${ZEKINI_TEST_LOCK_MAX_HOLD:-300}"
+readonly WAIT_TIMEOUT="${ZEKINI_TEST_LOCK_WAIT_TIMEOUT:-900}"
 readonly POLL="${ZEKINI_TEST_LOCK_POLL:-2}"
 # The longest hold this queue will issue a ticket for at all. The queue
 # serialises ordinary suites competing for one machine; it is not a way to
