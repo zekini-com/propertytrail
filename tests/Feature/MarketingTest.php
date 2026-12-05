@@ -9,6 +9,7 @@ use App\Models\InspectionReport;
 use App\Models\Organisation;
 use App\Services\Marketing\SampleReportService;
 use App\Support\Legal;
+use App\Support\ThemeBoot;
 
 use function Pest\Laravel\get;
 
@@ -31,7 +32,9 @@ it('serves the landing page with public security headers', function (): void {
         ->assertHeader('X-Content-Type-Options', 'nosniff')
         ->assertHeader(
             'Content-Security-Policy',
-            "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'",
+            "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src "
+            . ThemeBoot::hashSource()
+            . "; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'",
         );
 });
 

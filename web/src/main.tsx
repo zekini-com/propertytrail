@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App';
+import BrandRoute from './brand/BrandRoute';
 import CapturePage from './CapturePage';
 import SignPage from './SignPage';
 import './styles.css';
@@ -16,6 +17,10 @@ const signingMatch = /^\/sign\/([^/]+)\/?$/.exec(window.location.pathname);
 const apiBase = window.__PROPERTYTRAIL_BOOTSTRAP__?.apiBase ?? '/api/v1';
 
 function page() {
+    if (/^\/brand\/?$/.test(window.location.pathname)) {
+        return <BrandRoute />;
+    }
+
     if (/^\/capture\/?$/.test(window.location.pathname)) {
         // The token stays in the fragment, so a bookmark or reload resumes the capture.
         return <CapturePage apiBase={apiBase} token={window.location.hash.slice(1)} />;
