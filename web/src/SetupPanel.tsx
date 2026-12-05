@@ -1,4 +1,4 @@
-import { Button, Card } from '@zekini/ui';
+import { Button, Card } from './ui';
 import { useCallback, useEffect, useState } from 'react';
 import LeaseCaptureLink from './LeaseCaptureLink';
 import LeaseCoverage from './LeaseCoverage';

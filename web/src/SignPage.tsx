@@ -1,4 +1,4 @@
-import { Button, Card } from '@zekini/ui';
+import { Button, Card } from './ui';
 import { useEffect, useState } from 'react';
 import SignaturePad from './SignaturePad';
 

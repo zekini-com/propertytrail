@@ -1,4 +1,4 @@
-import { Button } from '@zekini/ui';
+import { Button } from './ui';
 import { useState } from 'react';
 
 export type Area = { id: number; name: string; room_type: string };

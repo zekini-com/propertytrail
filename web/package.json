@@ -12,7 +12,7 @@
     "dependencies": {
         "@zekini/brand-react": "file:vendor/zekini-brand-react-0.2.0.tgz",
         "@zekini/auth": "*",
-        "@zekini/ui": "*",
+        "@zekini/ui": "git+ssh://git@github.com/zekini-com/ui.git#v0.4.0",
         "react": "^19.1.0",
         "react-dom": "^19.1.0"
     },

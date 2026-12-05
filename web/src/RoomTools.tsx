@@ -1,4 +1,4 @@
-import { Button } from '@zekini/ui';
+import { Button } from './ui';
 import { useState } from 'react';
 
 type Room = { id: number; name: string };
