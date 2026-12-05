@@ -78,6 +78,47 @@ final class CaptureLink extends Model
         return '•••• ' . substr((string) $this->sent_phone, -4);
     }
 
+    /** The tenant's email on file: the address staff sent the link to, else the register's address for the lease's tenant. */
+    public function emailOnFile(): ?string
+    {
+        if (is_string($this->sent_email) && $this->sent_email !== '') {
+            return $this->sent_email;
+        }
+
+        $tenantId = Lease::query()->withoutGlobalScopes()->find($this->lease_id)?->register_tenant_id;
+        $email = $tenantId === null
+            ? null
+            : RegisterTenant::query()->withoutGlobalScopes()->whereNull('gone_at')->find($tenantId)?->email;
+
+        return is_string($email) && $email !== '' ? $email : null;
+    }
+
+    /** Where the signed copy goes: the address the tenant typed, else the one on file. */
+    public function copyAddress(string $typed): string
+    {
+        return $typed !== '' ? $typed : (string) $this->emailOnFile();
+    }
+
+    /** The copy's address as the tenant's screen shows it: as typed, else masked. */
+    public function copyAddressShown(string $typed): ?string
+    {
+        return $typed !== '' ? $typed : $this->maskedEmail();
+    }
+
+    /** The address on file with most of the name hidden, for the tenant's screen. */
+    public function maskedEmail(): ?string
+    {
+        $email = $this->emailOnFile();
+
+        if ($email === null) {
+            return null;
+        }
+
+        [$name, $domain] = array_pad(explode('@', $email, 2), 2, '');
+
+        return mb_substr($name, 0, 1) . '•••@' . $domain;
+    }
+
     public function isLive(): bool
     {
         return $this->revoked_at === null && $this->expires_at->isFuture();

@@ -139,6 +139,10 @@ it('emails the tenant their signed copy as a PDF attachment', function (): void 
 
     ($this->tenant)()->postJson('/api/v1/capture/sign-off/email', ['email' => 'nope'])->assertUnprocessable();
     ($this->tenant)()
+        ->postJson('/api/v1/capture/sign-off/email')
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'We have no email address for you. Type one to get your copy.');
+    ($this->tenant)()
         ->postJson('/api/v1/capture/sign-off/email', ['email' => 'thandi@example.com'])
         ->assertOk()
         ->assertJsonPath('data.sent', true);
@@ -174,7 +178,17 @@ it('prefills the email staff entered and offers the copy on WhatsApp to the numb
     ($this->sign)()->assertCreated();
 
     $review = ($this->review)();
-    expect($review['email'])->toBe('thandi@example.com')->and($review['whatsapp_to'])->toBe('•••• 1545');
+    expect($review['email_to'])->toBe('t•••@example.com')->and($review['whatsapp_to'])->toBe('•••• 1545');
+
+    // The copy goes to the address on file without the tenant typing it.
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/sign-off/email')
+        ->assertOk()
+        ->assertJsonPath('data.to', 't•••@example.com');
+    $this->mail
+        ->shouldHaveReceived('send')
+        ->withArgs(fn(array $payload): bool => $payload['to'] === 'thandi@example.com')
+        ->once();
 
     ($this->tenant)()->postJson('/api/v1/capture/sign-off/whatsapp')->assertOk()->assertJsonPath('data.sent', true);
 

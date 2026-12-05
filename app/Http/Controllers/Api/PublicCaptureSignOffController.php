@@ -21,6 +21,7 @@ use App\Support\CaptureDeclarations;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -59,7 +60,8 @@ final class PublicCaptureSignOffController extends Controller
                 'declaration_version' => CaptureDeclarations::VERSION,
                 'declarations' => CaptureDeclarations::for($content['tenant_name']),
                 'tenant_name' => $content['tenant_name'],
-                'email' => $link->sent_email,
+                // Masked: the copy goes to the address on file without the tenant typing it.
+                'email_to' => $link->maskedEmail(),
                 'whatsapp_to' => $link->canWhatsApp() ? $link->maskedPhone() : null,
                 'rooms' => $this->contents->summary($content['rooms']),
                 'records' => $content['records'] ?? [],
@@ -179,7 +181,15 @@ final class PublicCaptureSignOffController extends Controller
             return $link;
         }
 
-        $address = $request->validate(['email' => ['required', 'email:rfc', 'max:190']])['email'];
+        $request->validate(['email' => [
+            Rule::requiredIf($link->emailOnFile() === null),
+            'nullable',
+            'email:rfc',
+            'max:190',
+        ]], ['email.required' => 'We have no email address for you. Type one to get your copy.']);
+        $typed = $request->string('email')->trim()->value();
+        $address = $link->copyAddress($typed);
+
         $latest = $this->signOffs->latest($link->lease_id, $link->phase);
 
         if ($latest === null) {
@@ -204,6 +214,9 @@ final class PublicCaptureSignOffController extends Controller
             return $this->refuse('We could not send the email. Check the address and try again.');
         }
 
-        return $this->private(['data' => ['sent' => true]]);
+        return $this->private(['data' => [
+            'sent' => true,
+            'to' => $link->copyAddressShown($typed),
+        ]]);
     }
 }

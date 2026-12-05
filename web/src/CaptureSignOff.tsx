@@ -22,8 +22,8 @@ type Review = {
     declaration_version: string;
     declarations: { key: string; text: string }[];
     tenant_name: string;
-    /** The address staff sent the link to, to prefill the copy. */
-    email: string | null;
+    /** The tenant's address on file, masked; the copy goes there without typing. */
+    email_to: string | null;
     /** The number the link went to, masked, when WhatsApp can carry the copy. */
     whatsapp_to: string | null;
     rooms: Room[];
@@ -88,7 +88,6 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
             setError(null);
             setReview(payload.data);
             setSignerName((current) => (current === '' ? payload.data!.tenant_name : current));
-            setAddress((current) => (current === '' ? (payload.data!.email ?? '') : current));
             setStep(payload.data.status === 'signed' ? 'signed' : 'room');
         } catch {
             setError('You are offline. Reconnect and try again.');
@@ -157,7 +156,8 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
         }
     }
 
-    async function emailCopy(): Promise<void> {
+    /** With no address typed, the server sends to the address on file. */
+    async function emailCopy(typed: string | null): Promise<void> {
         setBusy(true);
         setError(null);
 
@@ -166,16 +166,16 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                 method: 'POST',
                 credentials: 'omit',
                 headers: { ...headers(unlock), 'Content-Type': 'application/json' },
-                body: JSON.stringify({ email: address.trim() }),
+                body: JSON.stringify(typed === null ? {} : { email: typed }),
             });
-            const payload = (await response.json().catch(() => null)) as { message?: string } | null;
+            const payload = (await response.json().catch(() => null)) as { data?: { to?: string | null }; message?: string } | null;
 
             if (!response.ok) {
                 setError(payload?.message ?? 'We could not send the email. Check the address and try again.');
                 return;
             }
 
-            setSentTo(address.trim());
+            setSentTo(payload?.data?.to ?? typed ?? 'your email');
             setAsking(false);
         } catch {
             setError('We could not send the email. Check your connection and try again.');
@@ -275,11 +275,25 @@ export default function CaptureSignOff({ apiBase, token, unlock, passkeyRegister
                                 type="button"
                                 className="shrink-0 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white disabled:opacity-40"
                                 disabled={busy || address.trim() === ''}
-                                onClick={() => void emailCopy()}
+                                onClick={() => void emailCopy(address.trim())}
                             >
                                 {busy ? 'Sending…' : 'Send my copy'}
                             </button>
                         </div>
+                    ) : review.email_to && sentTo === null ? (
+                        <>
+                            <button
+                                type="button"
+                                className="w-full rounded-xl bg-slate-900 px-3 py-2.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-40"
+                                disabled={busy}
+                                onClick={() => void emailCopy(null)}
+                            >
+                                {busy ? 'Sending…' : `Email my copy (${review.email_to})`}
+                            </button>
+                            <button type="button" className="w-full py-1 text-[11px] text-slate-500 underline" onClick={() => setAsking(true)}>
+                                Use another address
+                            </button>
+                        </>
                     ) : (
                         <button
                             type="button"
