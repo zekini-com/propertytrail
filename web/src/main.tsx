@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { initTheme } from '@zekini/ui/theme';
 import App from './App';
 import BrandRoute from './brand/BrandRoute';
 import CapturePage from './CapturePage';
@@ -11,6 +12,9 @@ const root = document.getElementById('root');
 if (root === null) {
     throw new Error('Root element not found');
 }
+
+// Same key as App\Support\ThemeBoot, which themes the page before first paint (standards docs/theme.md).
+initTheme({ storageKey: 'propertytrail-theme' });
 
 const signingMatch = /^\/sign\/([^/]+)\/?$/.exec(window.location.pathname);
 

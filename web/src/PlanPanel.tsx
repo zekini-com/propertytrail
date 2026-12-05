@@ -1,4 +1,4 @@
-import { Card } from '@zekini/ui';
+import { Card } from './ui';
 import { useCallback, useEffect, useState } from 'react';
 
 type Plan = {

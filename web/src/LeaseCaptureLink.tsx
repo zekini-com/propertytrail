@@ -1,4 +1,4 @@
-import { Button } from '@zekini/ui';
+import { Button } from './ui';
 import { useEffect, useRef, useState } from 'react';
 import LeaseCountersign, { type Completeness, type SignOffIssue } from './LeaseCountersign';
 

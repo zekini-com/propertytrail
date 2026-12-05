@@ -5,7 +5,6 @@
     "type": "module",
     "workspaces": [
         "web",
-        "packages/ui",
         "vendor/zekini/auth/js"
     ],
     "scripts": {
