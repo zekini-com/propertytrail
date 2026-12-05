@@ -108,20 +108,35 @@ describe('tenant sign-off', () => {
         expect(JSON.parse((fetcher.mock.calls[1][1] as RequestInit).body as string)).toEqual({ email: 'thandi@example.com' });
     });
 
-    it('prefills the email staff entered and offers the copy on WhatsApp', async () => {
+    it('emails the copy to the address on file in one tap, without asking for it', async () => {
         const signed = { version: 1, reference: 'SO-7-incoming-v1-aaaaaaaa', signed_at: '2026-11-27T08:00:00Z' };
         const body = review('signed', signed);
         const fetcher = vi
             .fn()
-            .mockResolvedValueOnce(new Response(JSON.stringify({ data: { ...body.data, email: 'staff@example.com', whatsapp_to: '•••• 1545' } }), { status: 200 }))
+            .mockResolvedValueOnce(new Response(JSON.stringify({ data: { ...body.data, email_to: 't•••@example.com' } }), { status: 200 }))
+            .mockResolvedValueOnce(new Response(JSON.stringify({ data: { sent: true, to: 't•••@example.com' } }), { status: 200 }));
+        vi.stubGlobal('fetch', fetcher);
+        render(<CaptureSignOff {...props} />);
+
+        await screen.findByText('Signed. Thank you.');
+        expect(screen.queryByLabelText('Your email address')).toBeNull();
+        fireEvent.click(screen.getByText('Email my copy (t•••@example.com)'));
+
+        expect(await screen.findByText('Sent to t•••@example.com.')).toBeTruthy();
+        expect(JSON.parse((fetcher.mock.calls[1][1] as RequestInit).body as string)).toEqual({});
+    });
+
+    it('offers the copy on WhatsApp', async () => {
+        const signed = { version: 1, reference: 'SO-7-incoming-v1-aaaaaaaa', signed_at: '2026-11-27T08:00:00Z' };
+        const body = review('signed', signed);
+        const fetcher = vi
+            .fn()
+            .mockResolvedValueOnce(new Response(JSON.stringify({ data: { ...body.data, whatsapp_to: '•••• 1545' } }), { status: 200 }))
             .mockResolvedValueOnce(new Response(JSON.stringify({ data: { sent: true } }), { status: 200 }));
         vi.stubGlobal('fetch', fetcher);
         render(<CaptureSignOff {...props} />);
 
         await screen.findByText('Signed. Thank you.');
-        fireEvent.click(screen.getByText('Email me a copy'));
-        expect((screen.getByLabelText('Your email address') as HTMLInputElement).value).toBe('staff@example.com');
-
         fireEvent.click(screen.getByText('WhatsApp me a copy (•••• 1545)'));
 
         expect(await screen.findByText('Sent on WhatsApp to •••• 1545.')).toBeTruthy();
