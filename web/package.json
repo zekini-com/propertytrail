@@ -10,6 +10,7 @@
         "test:coverage": "vitest run --coverage"
     },
     "dependencies": {
+        "@zekini/brand-react": "file:vendor/zekini-brand-react-0.2.0.tgz",
         "@zekini/auth": "*",
         "@zekini/ui": "*",
         "react": "^19.1.0",

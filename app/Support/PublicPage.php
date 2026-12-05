@@ -17,7 +17,9 @@ final class PublicPage
             'X-Frame-Options' => 'DENY',
             'Referrer-Policy' => 'no-referrer',
             'Content-Security-Policy' => PulseBrowser::contentSecurityPolicy(
-                "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'",
+                "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src "
+                . ThemeBoot::hashSource()
+                . "; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'",
             ),
         ];
     }

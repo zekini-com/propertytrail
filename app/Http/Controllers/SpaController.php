@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Support\PulseBrowser;
 use App\Support\Tenancy\CurrentOrganisation;
+use App\Support\ThemeBoot;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Throwable;
@@ -47,7 +48,7 @@ final class SpaController extends Controller
 
         $script =
             '<script>window.__PROPERTYTRAIL_BOOTSTRAP__=' . json_encode($bootstrap, JSON_THROW_ON_ERROR) . ';</script>';
-        $html = str_replace('</head>', $script . PulseBrowser::tags() . '</head>', $html);
+        $html = str_replace('</head>', ThemeBoot::tag() . $script . PulseBrowser::tags() . '</head>', $html);
 
         return response($html, Response::HTTP_OK, [
             'Content-Type' => 'text/html; charset=utf-8',

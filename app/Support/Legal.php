@@ -12,6 +12,10 @@ final class Legal
 
     public const PRIVACY_FILE = '.privacy';
 
+    public const REFUNDS_VERSION = '1.0-2026-12-05';
+
+    public const REFUNDS_FILE = '.refunds';
+
     public const REPORT_DISCLAIMER =
         "This report is intended as a record of the property's condition at the time of inspection. "
             . 'Both parties should retain a copy.';

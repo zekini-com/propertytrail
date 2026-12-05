@@ -42,7 +42,7 @@
 
 <section>
     <h2>Why not just use WhatsApp?</h2>
-    <div style="overflow-x: auto">
+    <div class="prose" style="overflow-x: auto">
         <table>
             <thead>
                 <tr><th>What you need at move-out</th><th>WhatsApp photos</th><th>PropertyTrail</th></tr>

@@ -6,6 +6,7 @@ import LeasePhotosPanel from './LeasePhotosPanel';
 import OrganisationSwitcher from './OrganisationSwitcher';
 import PlanPanel from './PlanPanel';
 import { ProfileMenu } from './ProfileMenu';
+import PublicFooter from './PublicFooter';
 import SetupPanel from './SetupPanel';
 import { fetchMe, firstError, logout, type AuthUser, type Bootstrap } from './auth';
 
@@ -197,6 +198,7 @@ export default function App() {
                     </>
                 )}
             </div>
+            {!bootstrap.authenticated && <PublicFooter />}
         </main>
     );
 }

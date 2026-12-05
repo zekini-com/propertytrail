@@ -8,6 +8,7 @@
 <div class="card">
     <h3>Move-in and move-out condition checklist</h3>
     <p>Print this page, walk the property room by room, and write down what you see before you hand over keys or take them back. Measure marks where you can, and take a photo of each item you note.</p>
+    <div class="prose">
     <table>
         <thead><tr><th>Room</th><th>Items to check</th><th>Notes</th></tr></thead>
         <tbody>
@@ -18,6 +19,7 @@
             <tr><td>Bathroom</td><td>Toilet, basin, shower/bath, tiles, lights</td><td>Condition + note</td></tr>
         </tbody>
     </table>
+    </div>
     <p class="note">Use the same rooms and items at move-in and move-out. Photographs are a record of what was captured; they are not independently verified or legally conclusive.</p>
 </div>
 

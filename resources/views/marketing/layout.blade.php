@@ -1,13 +1,19 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="{{ $description }}">
 <meta name="theme-color" content="#0f172a">
 <title>{{ $title }} · {{ config('app.name') }}</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+{!! \App\Support\ThemeBoot::tag() !!}
 <style>
     * { box-sizing: border-box; }
+    :root { color-scheme: light; }
     body { margin: 0; background: #f8fafc; color: #0f172a; font: 16px/1.65 system-ui, -apple-system, Segoe UI, sans-serif; }
     a { color: #0c4a6e; }
     a:hover { color: #082f49; }
@@ -69,7 +75,12 @@
             {{ config('app.name') }} · Property condition records, evidence and signed reports.
             Built for South African landlords, agents and tenants.
         </p>
-        <p><a href="/privacy">Privacy (POPIA)</a> · <a href="/terms">Terms</a> · <a href="/app">Open the app</a></p>
+        <nav aria-label="Legal">
+            <a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy (POPIA)</a> ·
+            <a href="/refund-and-cancellation">Refund and Cancellation</a> · <a href="/brand">Brand</a> ·
+            <a href="/app">Open the app</a>
+        </nav>
+        <p>© {{ now()->year }} Zekini CC</p>
     </div>
 </footer>
 </body>
