@@ -12,6 +12,10 @@ use Throwable;
 
 final class TermsController extends Controller
 {
+    public const TITLE = 'Terms of Service';
+
+    public const DESCRIPTION = 'The terms that govern your use of PropertyTrail.';
+
     public function __invoke(): Response
     {
         try {
@@ -26,8 +30,8 @@ final class TermsController extends Controller
 
         return response()
             ->view('marketing.legal', [
-                'title' => 'Terms of Service',
-                'description' => 'The terms that govern your use of PropertyTrail.',
+                'title' => self::TITLE,
+                'description' => self::DESCRIPTION,
                 'body' => Str::markdown($markdown, ['html_input' => 'strip', 'allow_unsafe_links' => false]),
             ])
             ->withHeaders(PublicPage::headers());

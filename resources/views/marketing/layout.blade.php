@@ -6,6 +6,27 @@
 <meta name="description" content="{{ $description }}">
 <meta name="theme-color" content="#0f172a">
 <title>{{ $title }} · {{ config('app.name') }}</title>
+@if (\App\Support\Discoverability\PageCatalogue::indexable())
+<link rel="canonical" href="{{ \App\Support\Discoverability\PageCatalogue::url(request()->path()) }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ config('discoverability.name') }}">
+<meta property="og:title" content="{{ $title }}">
+<meta property="og:description" content="{{ $description }}">
+<meta property="og:url" content="{{ \App\Support\Discoverability\PageCatalogue::url(request()->path()) }}">
+<meta property="og:image" content="{{ \App\Support\Discoverability\PageCatalogue::url('/icons/icon-512.png') }}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ $title }}">
+<meta name="twitter:description" content="{{ $description }}">
+<script type="application/ld+json">{!! \App\Support\Discoverability\StructuredData::json() !!}</script>
+@else
+<meta name="robots" content="noindex, nofollow">
+@endif
+@if (filled(config('discoverability.verification.google')))
+<meta name="google-site-verification" content="{{ config('discoverability.verification.google') }}">
+@endif
+@if (filled(config('discoverability.verification.bing')))
+<meta name="msvalidate.01" content="{{ config('discoverability.verification.bing') }}">
+@endif
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -48,6 +69,8 @@
     .prose h2 { margin-top: 2rem; }
     footer { border-top: 1px solid #e2e8f0; background: #fff; }
     footer p { color: #475569; font-size: .9rem; }
+    .consent { position: fixed; inset: auto 0 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .75rem; padding: .75rem 1.25rem; background: #fff; border-top: 1px solid #cbd5e1; }
+    .consent[hidden] { display: none; }
     @media print { .masthead nav, .cta, footer { display: none; } body { background: #fff; } .card { border: 0; padding: 0 0 .75rem 0; } }
 </style>
 {!! \App\Support\PulseBrowser::tags() !!}
@@ -76,6 +99,7 @@
             Built for South African landlords, agents and tenants.
         </p>
         <nav aria-label="Legal">
+            <a href="/about">About</a> ·
             <a href="/terms">Terms of Service</a> · <a href="/privacy">Privacy Policy (POPIA)</a> ·
             <a href="/refund-and-cancellation">Refund and Cancellation</a> · <a href="/brand">Brand</a> ·
             <a href="/app">Open the app</a>
@@ -83,5 +107,13 @@
         <p>© {{ now()->year }} Zekini CC</p>
     </div>
 </footer>
+@if ($analyticsId = \App\Support\Ga4Tag::measurementId())
+<div id="consent" class="consent" role="region" aria-label="Analytics consent" hidden>
+    <p>May we use Google Analytics to measure visits to this website? <a href="/privacy">Privacy notice</a></p>
+    <button type="button" class="button" data-consent="yes">Accept</button>
+    <button type="button" class="button secondary" data-consent="no">Decline</button>
+</div>
+<script>{!! \App\Support\Ga4Tag::script($analyticsId) !!}</script>
+@endif
 </body>
 </html>

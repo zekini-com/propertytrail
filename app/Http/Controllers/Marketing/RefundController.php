@@ -13,6 +13,10 @@ use Throwable;
 
 final class RefundController extends Controller
 {
+    public const TITLE = 'Refund and Cancellation Policy';
+
+    public const DESCRIPTION = 'How to cancel a PropertyTrail plan, and when we refund what you paid.';
+
     public function __invoke(): Response
     {
         try {
@@ -27,8 +31,8 @@ final class RefundController extends Controller
 
         return response()
             ->view('marketing.legal', [
-                'title' => 'Refund and Cancellation Policy',
-                'description' => 'How to cancel a PropertyTrail plan, and when we refund what you paid.',
+                'title' => self::TITLE,
+                'description' => self::DESCRIPTION,
                 'body' => Str::markdown($markdown, ['html_input' => 'strip', 'allow_unsafe_links' => false]),
             ])
             ->withHeaders(PublicPage::headers());

@@ -79,6 +79,11 @@ return [
         'write_key' => env('PULSE_WRITE_KEY'),
     ],
 
+    // GA4 on the public marketing pages only (standards docs/ga4-analytics.md). Production only, after consent.
+    'ga4' => [
+        'measurement_id' => env('GA4_MEASUREMENT_ID'),
+    ],
+
     'google' => [
         'client_id' => env('GOOGLE_CLIENT_ID'),
         'client_secret' => env('GOOGLE_CLIENT_SECRET'),

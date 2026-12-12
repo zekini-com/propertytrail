@@ -85,6 +85,7 @@ final class CaptureLink extends Model
             return $this->sent_email;
         }
 
+        /** @var int|null $tenantId */
         $tenantId = Lease::query()->withoutGlobalScopes()->find($this->lease_id)?->register_tenant_id;
         $email = $tenantId === null
             ? null

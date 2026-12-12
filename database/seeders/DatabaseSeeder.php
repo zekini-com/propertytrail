@@ -23,5 +23,9 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $this->call(InspectionTemplateSeeder::class);
+
+        if (app()->isLocal()) {
+            $this->call(QaUserSeeder::class);
+        }
     }
 }

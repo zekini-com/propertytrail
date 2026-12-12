@@ -6,7 +6,10 @@ import { brandConfig } from './brandConfig';
 export default function BrandRoute() {
     return (
         <>
-            <BrandPage config={brandConfig} />
+            {/* Its tables are documentation, not data listings (standards list-screens.md). */}
+            <div className="prose">
+                <BrandPage config={brandConfig} />
+            </div>
             <PublicFooter />
         </>
     );
