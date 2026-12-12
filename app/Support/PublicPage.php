@@ -16,11 +16,11 @@ final class PublicPage
             'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'DENY',
             'Referrer-Policy' => 'no-referrer',
-            'Content-Security-Policy' => PulseBrowser::contentSecurityPolicy(
+            'Content-Security-Policy' => PulseBrowser::contentSecurityPolicy(Ga4Tag::contentSecurityPolicy(
                 "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src "
                 . ThemeBoot::hashSource()
                 . "; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'",
-            ),
+            )),
         ];
     }
 }

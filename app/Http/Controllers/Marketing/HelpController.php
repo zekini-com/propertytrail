@@ -14,8 +14,12 @@ use Illuminate\Http\Response;
  */
 final class HelpController extends Controller
 {
+    public const TITLE = 'Help for tenants and property staff';
+
+    public const DESCRIPTION = 'Short how-tos for taking property photos and for managing properties.';
+
     /** @var array<string, array{audience: string, title: string, description: string, steps: list<string>}> */
-    private const ARTICLES = [
+    public const ARTICLES = [
         'open-your-link' => [
             'audience' => 'tenant',
             'title' => 'Open your photo link',
@@ -151,8 +155,8 @@ final class HelpController extends Controller
     {
         return response()
             ->view('marketing.help', [
-                'title' => 'Help for tenants and property staff',
-                'description' => 'Short how-tos for taking property photos and for managing properties.',
+                'title' => self::TITLE,
+                'description' => self::DESCRIPTION,
                 'audiences' => self::AUDIENCES,
                 'articles' => self::ARTICLES,
             ])

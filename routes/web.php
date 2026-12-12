@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\Api\SystemController;
+use App\Http\Controllers\DiscoverabilityController;
+use App\Http\Controllers\Marketing\AboutController;
 use App\Http\Controllers\Marketing\FaqController;
 use App\Http\Controllers\Marketing\HelpController;
 use App\Http\Controllers\Marketing\LandingController;
@@ -18,6 +20,11 @@ use App\Http\Controllers\WebLogoutController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', LandingController::class);
+Route::get('about', AboutController::class);
+Route::get('sitemap.xml', [DiscoverabilityController::class, 'sitemap']);
+Route::get('robots.txt', [DiscoverabilityController::class, 'robots']);
+Route::get('llms.txt', [DiscoverabilityController::class, 'llms']);
+Route::get('llms-full.txt', [DiscoverabilityController::class, 'llmsFull']);
 Route::get('terms', TermsController::class);
 Route::get('privacy', PrivacyController::class);
 Route::get('refund-and-cancellation', RefundController::class);
@@ -41,5 +48,8 @@ Route::get('r/{token}', PublicReportController::class)->middleware('throttle:30,
 Route::get('app', SpaController::class);
 Route::get('app/{path?}', SpaController::class)->where('path', '^(?!(up|storage|spa|build)(/|$)).*$');
 
-// The API is never the SPA: an api/v2 route registered after this one must still be reached.
-Route::get('/{path?}', SpaController::class)->where('path', '^(?!(up|storage|spa|build|api)(/|$)).*$');
+// The app's other addresses, one by one (web/src/main.tsx): anything else is a real 404.
+Route::get('login', SpaController::class);
+Route::get('brand', SpaController::class);
+Route::get('capture', SpaController::class);
+Route::get('sign/{token}', SpaController::class);

@@ -15,7 +15,7 @@ final class LandingController extends Controller
         return response()
             ->view('marketing.landing', [
                 'title' => 'Property condition records that stay with the property',
-                'description' => 'Capture a property condition on your phone, collect both signatures and keep a signed PDF with the record.',
+                'description' => (string) config('discoverability.description'),
             ])
             ->withHeaders(PublicPage::headers());
     }

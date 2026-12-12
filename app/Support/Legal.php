@@ -6,6 +6,11 @@ namespace App\Support;
 
 final class Legal
 {
+    /** The vendor of record, as the refund policy states it. */
+    public const VENDOR_NAME = 'KZN2026 (PTY) Ltd';
+
+    public const ABOUT_FILE = '.about';
+
     public const TERMS_VERSION = '1.0-2026-11-23';
 
     public const TERMS_FILE = '.terms';

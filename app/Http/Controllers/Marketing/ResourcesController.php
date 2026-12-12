@@ -10,8 +10,12 @@ use Illuminate\Http\Response;
 
 final class ResourcesController extends Controller
 {
+    public const TITLE = 'Resources for South African landlords and tenants';
+
+    public const DESCRIPTION = 'A free printable move-in and move-out checklist and reading for South African property condition questions.';
+
     /** @var array<string, array{title: string, description: string, sections: list<array{heading: string, body: string}>}> */
-    private const ARTICLES = [
+    public const ARTICLES = [
         'rental-housing-tribunal-complaints' => [
             'title' => 'Preparing for a rental housing complaint',
             'description' => 'Keep the record together: what was agreed, what was observed and when.',
@@ -90,8 +94,8 @@ final class ResourcesController extends Controller
     {
         return response()
             ->view('marketing.resources', [
-                'title' => 'Resources for South African landlords and tenants',
-                'description' => 'A free printable move-in and move-out checklist and reading for South African property condition questions.',
+                'title' => self::TITLE,
+                'description' => self::DESCRIPTION,
                 'articles' => self::ARTICLES,
             ])
             ->withHeaders(PublicPage::headers());
