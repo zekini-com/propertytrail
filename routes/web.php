@@ -52,3 +52,5 @@ Route::get('login', SpaController::class)->name('login');
 Route::get('brand', SpaController::class);
 Route::get('capture', SpaController::class);
 Route::get('sign/{token}', SpaController::class);
+// A dashboard on a wall screen: a share link (its token in the fragment), or a code to link the screen by.
+Route::get('wall', SpaController::class)->name('wall');

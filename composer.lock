@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "97c5ef01e2cea9a696533c06f3e6ac13",
+    "content-hash": "38e3e25e1c986f6ea943b5a27ecdf511",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -10216,6 +10216,73 @@
                 "scrub"
             ],
             "time": "2026-12-10T10:40:06+00:00"
+        },
+        {
+            "name": "zekini/wallboard",
+            "version": "v0.17.0",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:zekini-com/wallboard.git",
+                "reference": "96b3e1a7af79dee2371f269033a356230b735685"
+            },
+            "require": {
+                "illuminate/broadcasting": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/database": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/http": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/routing": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/support": "^11.0 || ^12.0 || ^13.0",
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "carthage-software/mago": "1.42.0",
+                "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
+                "pestphp/pest": "^4.7",
+                "pestphp/pest-plugin-laravel": "^4.1"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Zekini\\Wallboard\\WallboardServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Zekini\\Wallboard\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Zekini\\Wallboard\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "pest"
+                ],
+                "format": [
+                    "mago format"
+                ],
+                "lint": [
+                    "mago lint --fail-on-out-of-sync-baseline"
+                ],
+                "analyse": [
+                    "mago analyse --baseline mago-analyse-baseline.toml --fail-on-out-of-sync-baseline"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Customisable wallboards for Zekini products: pane library, saved dashboards, share links, push-fed. Backend half of the wallboard package.",
+            "keywords": [
+                "dashboard",
+                "kiosk",
+                "laravel",
+                "wallboard"
+            ],
+            "time": "2026-12-05T10:19:07+00:00"
         }
     ],
     "packages-dev": [

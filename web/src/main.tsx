@@ -7,6 +7,8 @@ import App from './App';
 import BrandRoute from './brand/BrandRoute';
 import CapturePage from './CapturePage';
 import SignPage from './SignPage';
+import WallPage from './WallPage';
+import { WALLBOARD_API_BASE } from './wallboard';
 import './styles.css';
 
 const root = document.getElementById('root');
@@ -30,6 +32,17 @@ function page() {
     if (/^\/capture\/?$/.test(window.location.pathname)) {
         // The token stays in the fragment, so a bookmark or reload resumes the capture.
         return <CapturePage apiBase={apiBase} token={window.location.hash.slice(1)} />;
+    }
+
+    if (/^\/wall\/?$/.test(window.location.pathname)) {
+        // A dashboard share link: the token is in the fragment. With none, the screen asks to be linked by code.
+        return (
+            <WallPage
+                apiBase={WALLBOARD_API_BASE}
+                realtime={window.__PROPERTYTRAIL_BOOTSTRAP__?.realtime}
+                token={window.location.hash.slice(1)}
+            />
+        );
     }
 
     return signingMatch === null ? <App /> : <SignPage apiBase={apiBase} token={decodeURIComponent(signingMatch[1])} />;

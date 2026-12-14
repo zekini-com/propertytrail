@@ -13,6 +13,7 @@
         "@zekini/auth": "*",
         "@zekini/brand-react": "file:vendor/zekini-brand-react-0.2.0.tgz",
         "@zekini/ui": "github:zekini-com/ui#v0.9.0",
+        "@zekini/wallboard-react": "github:zekini-com/wallboard#v0.17.0",
         "laravel-echo": "^2.6.3",
         "pusher-js": "^8.6.0",
         "react": "^19.1.0",

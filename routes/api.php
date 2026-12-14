@@ -48,6 +48,7 @@ use App\Http\Controllers\Api\PublicSigningController;
 use App\Http\Controllers\Api\RoomReorganiseController;
 use App\Http\Controllers\Api\SiteController;
 use App\Http\Controllers\Api\SystemController;
+use App\Http\Controllers\Api\WallboardValueController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('health', [SystemController::class, 'health']);
@@ -100,6 +101,11 @@ Route::middleware('throttle:120,1,capture')->group(function (): void {
 Route::middleware('throttle:6,1')->group(function (): void {
     Route::post('pilot-enquiries', [PilotEnquiryController::class, 'store']);
 });
+
+// A dashboard share link's kiosk is not signed in; the token is in a header, not the path.
+Route::get('wallboard-values/shared', [WallboardValueController::class, 'shared'])->middleware(
+    'throttle:wallboard-shared',
+);
 
 Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('organisations', [OrganisationController::class, 'index']);
@@ -309,4 +315,5 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('audit-logs', [AuditLogController::class, 'index']);
     Route::get('users/{user}/history', [HistoryController::class, 'user'])->whereNumber('user');
     Route::get('billing/entitlement', [BillingController::class, 'show']);
+    Route::get('wallboard-values', [WallboardValueController::class, 'index']);
 });

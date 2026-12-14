@@ -1,4 +1,5 @@
 import type { AuthBootstrap } from '@zekini/auth';
+import type { RealtimeConfig } from './realtime';
 
 export type Bootstrap = AuthBootstrap & {
     appName: string;
@@ -8,6 +9,8 @@ export type Bootstrap = AuthBootstrap & {
     termsUrl: string;
     currentOrganisationId: number | null;
     googleEnabled: boolean;
+    /** Where the websocket is (App\Support\RealtimeConfig); null while live updates are off. */
+    realtime?: RealtimeConfig | null;
 };
 
 export * from '@zekini/auth';

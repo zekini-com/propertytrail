@@ -125,14 +125,14 @@ it('answers an unknown address with 404', function (string $path): void {
 
 it('still opens the app on its own addresses', function (string $path): void {
     get($path)->assertOk()->assertSee('window.__PROPERTYTRAIL_BOOTSTRAP__', false);
-})->with(['/app', '/app/properties', '/login', '/brand', '/capture', '/sign/abc123']);
+})->with(['/app', '/app/properties', '/login', '/brand', '/capture', '/sign/abc123', '/wall']);
 
 it('keeps the app and its private links out of search results even on an indexable site', function (string $path): void {
     get($path)
         ->assertOk()
         ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
         ->assertDontSee('rel="canonical"', false);
-})->with(['/app', '/login', '/capture', '/sign/abc123']);
+})->with(['/app', '/login', '/capture', '/sign/abc123', '/wall']);
 
 it('gives a public page its own canonical address and no robots tag', function (): void {
     get('/faq')
