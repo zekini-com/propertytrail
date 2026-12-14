@@ -52,6 +52,7 @@ final class AnthropicVisionAdapter implements AiVisionAdapterInterface
 
         $content[] = ['type' => 'text', 'text' => 'Room: ' . $roomName];
 
+        // ai-cache: below-minimum (the system prompt is about 120 tokens, under the 512-token cacheable minimum).
         $response = Http::withHeaders([
             'x-api-key' => (string) config('ai.providers.anthropic.key'),
             'anthropic-version' => '2023-06-01',

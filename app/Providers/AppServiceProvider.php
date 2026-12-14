@@ -27,6 +27,7 @@ use App\Factories\LeaseWriteFactory;
 use App\Factories\OrganisationWriteFactory;
 use App\Factories\PropertyWriteFactory;
 use App\Factories\UserWriteFactory;
+use App\Mail\FleetMailTransport;
 use App\Repositories\AreaRoomRepository;
 use App\Repositories\AuditLogRepository;
 use App\Repositories\EvidenceRepository;
@@ -35,6 +36,8 @@ use App\Repositories\LeaseRepository;
 use App\Repositories\OrganisationRepository;
 use App\Repositories\PropertyRepository;
 use App\Repositories\UserRepository;
+use App\Services\Auth\GoogleSignedInResponder;
+use App\Services\Auth\UserGoogleAccountStore;
 use App\Services\AuthEventSubscriber;
 use App\Services\InspectionTemplateService;
 use App\Support\PulseRequestView;
@@ -42,9 +45,12 @@ use App\Support\Tenancy\CurrentOrganisation;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Socialite\Facades\Socialite;
+use Zekini\GoogleSignIn\Contracts\GoogleAccountStore;
+use Zekini\GoogleSignIn\Contracts\SignedInResponder;
 use Zekini\PulseSdk\PulseClient;
 
 class AppServiceProvider extends ServiceProvider
@@ -70,6 +76,18 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PushAdapterInterface::class, FleetPushAdapter::class);
         $this->app->bind(AiVisionAdapterInterface::class, AnthropicVisionAdapter::class);
         $this->app->bind(PropertyRegisterAdapterInterface::class, FleetAccountingRegisterAdapter::class);
+
+        $this->app->bind(GoogleAccountStore::class, UserGoogleAccountStore::class);
+        $this->app->bind(SignedInResponder::class, GoogleSignedInResponder::class);
+
+        // On the mail manager's own resolution, not in boot(): an early resolution of the default mailer
+        // would otherwise fail with "Unsupported mail transport [fleet_mail]".
+        $this->callAfterResolving('mail.manager', static function (MailManager $manager, Application $app): void {
+            $manager->extend(
+                'fleet_mail',
+                static fn(): FleetMailTransport => new FleetMailTransport($app->make(MailAdapterInterface::class)),
+            );
+        });
 
         $this->app->singleton(OrganisationRepository::class);
         $this->app->singleton(PropertyRepository::class);

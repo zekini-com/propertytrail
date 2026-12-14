@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\Auth;
+
+use App\Factories\UserWriteFactory;
+use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Symfony\Component\HttpFoundation\Response;
+use Zekini\Auth\Enums\TermsAcceptanceSource;
+use Zekini\GoogleSignIn\Contracts\SignedInResponder;
+
+/**
+ * What happens once Google has identified a user. Google does not stand in for two-factor authentication:
+ * such an account goes to the code step, signed out. Everyone else is signed in and lands on the app.
+ */
+final readonly class GoogleSignedInResponder implements SignedInResponder
+{
+    public function __construct(
+        private UserWriteFactory $users,
+    ) {}
+
+    #[\Override]
+    public function signedIn(Request $request, Authenticatable $user): Response
+    {
+        // Before the user is authenticated, the order that is safe against session fixation.
+        $request->session()->regenerate();
+
+        if ($user instanceof User && $user->getAttribute('two_factor_confirmed_at') !== null) {
+            $request->session()->put(['login.id' => $user->getKey(), 'login.remember' => false]);
+
+            return redirect('/app?auth_error=google_two_factor');
+        }
+
+        Auth::login($user);
+        $request->session()->put('two_factor_verified', true);
+
+        // The sign-in page states, under the Google button, that continuing accepts the terms.
+        if ($user instanceof User && !$this->users->hasAcceptedTerms($user)) {
+            $this->users->acceptTerms($user, TermsAcceptanceSource::Social);
+        }
+
+        return redirect('/app');
+    }
+}

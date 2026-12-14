@@ -13,27 +13,6 @@ return [
      |
      */
 
-    'postmark' => [
-        'key' => env('POSTMARK_API_KEY'),
-    ],
-
-    'resend' => [
-        'key' => env('RESEND_API_KEY'),
-    ],
-
-    'ses' => [
-        'key' => env('AWS_ACCESS_KEY_ID'),
-        'secret' => env('AWS_SECRET_ACCESS_KEY'),
-        'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
-    ],
-
-    'slack' => [
-        'notifications' => [
-            'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
-            'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
-        ],
-    ],
-
     'accounting' => [
         'url' => env('ACCOUNTING_SERVICE_URL', 'http://127.0.0.1:8093'),
         'token' => env('ACCOUNTING_SERVICE_TOKEN'),
@@ -56,12 +35,14 @@ return [
         'template_language' => env('WHATSAPP_TEMPLATE_LANGUAGE', 'en'),
     ],
 
-    'mail' => [
-        'url' => env('MAIL_SERVICE_URL', 'http://127.0.0.1:8084'),
-        'client_id' => env('MAIL_SERVICE_CLIENT_ID'),
-        'client_secret' => env('MAIL_SERVICE_CLIENT_SECRET'),
-        'provider' => env('MAIL_SERVICE_PROVIDER', 'resend'),
-        'credential_ref' => env('MAIL_SERVICE_CREDENTIAL_REF', 'propertytrail'),
+    // Fleet Mail, the only outbound mail path (standards docs/mail-routing.md). The MAIL_SERVICE_* names are the
+    // ones this app used first and are still read, so a server that has not renamed them keeps sending.
+    'fleet_mail' => [
+        'url' => env('FLEET_MAIL_URL', env('MAIL_SERVICE_URL', 'http://127.0.0.1:8084')),
+        'client_id' => env('FLEET_MAIL_MACHINE_CLIENT_ID', env('MAIL_SERVICE_CLIENT_ID')),
+        'client_secret' => env('FLEET_MAIL_MACHINE_CLIENT_SECRET', env('MAIL_SERVICE_CLIENT_SECRET')),
+        'provider' => env('FLEET_MAIL_PROVIDER', env('MAIL_SERVICE_PROVIDER', 'resend')),
+        'credential_ref' => env('FLEET_MAIL_CREDENTIAL_REF', env('MAIL_SERVICE_CREDENTIAL_REF', 'propertytrail')),
         'sender_address' => env('MAIL_FROM_ADDRESS', 'no-reply@propertytrail.co.za'),
         'sender_name' => env('MAIL_FROM_NAME', 'PropertyTrail'),
     ],
@@ -82,6 +63,11 @@ return [
     // GA4 on the public marketing pages only (standards docs/ga4-analytics.md). Production only, after consent.
     'ga4' => [
         'measurement_id' => env('GA4_MEASUREMENT_ID'),
+    ],
+
+    // Where an operational alarm is posted, out of band (standards docs/monitoring.md). Unset, it is only logged.
+    'ops_alert' => [
+        'webhook_url' => env('OPS_ALERT_WEBHOOK_URL'),
     ],
 
     'google' => [

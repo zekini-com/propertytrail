@@ -35,12 +35,19 @@ return [
      */
 
     'mailers' => [
-        'smtp' => [
+        // Fleet Mail is the only outbound path (standards docs/mail-routing.md). Production sets
+        // MAIL_MAILER=fleet_mail.
+        'fleet_mail' => [
+            'transport' => 'fleet_mail',
+        ],
+
+        // Local only: the Sail Mailpit inbox. Named apart from "smtp" so no provider can be reached through it.
+        'mailpit' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),
             'url' => env('MAIL_URL'),
-            'host' => env('MAIL_HOST', '127.0.0.1'),
-            'port' => env('MAIL_PORT', 2525),
+            'host' => env('MAIL_HOST', 'mailpit'),
+            'port' => env('MAIL_PORT', 1025),
             'username' => env('MAIL_USERNAME'),
             'password' => env('MAIL_PASSWORD'),
             'timeout' => null,
@@ -48,27 +55,6 @@ return [
                 (string) env('APP_URL', 'http://localhost'),
                 PHP_URL_HOST,
             )),
-        ],
-
-        'ses' => [
-            'transport' => 'ses',
-        ],
-
-        'postmark' => [
-            'transport' => 'postmark',
-            // 'message_stream_id' => env('POSTMARK_MESSAGE_STREAM_ID'),
-            // 'client' => [
-            //     'timeout' => 5,
-            // ],
-        ],
-
-        'resend' => [
-            'transport' => 'resend',
-        ],
-
-        'sendmail' => [
-            'transport' => 'sendmail',
-            'path' => env('MAIL_SENDMAIL_PATH', '/usr/sbin/sendmail -bs -i'),
         ],
 
         'log' => [
@@ -80,23 +66,16 @@ return [
             'transport' => 'array',
         ],
 
-        'failover' => [
-            'transport' => 'failover',
-            'mailers' => [
-                'smtp',
-                'log',
-            ],
-            'retry_after' => 60,
-        ],
-
-        'roundrobin' => [
-            'transport' => 'roundrobin',
-            'mailers' => [
-                'ses',
-                'postmark',
-            ],
-            'retry_after' => 60,
-        ],
+        // Explicitly null: the framework fills an omitted mailer back in from its own defaults, and none of
+        // these may send for this app.
+        'smtp' => null,
+        'ses' => null,
+        'postmark' => null,
+        'resend' => null,
+        'mailgun' => null,
+        'sendmail' => null,
+        'failover' => null,
+        'roundrobin' => null,
     ],
 
     /*

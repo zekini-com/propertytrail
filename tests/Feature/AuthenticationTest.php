@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Factories\UserWriteFactory;
 use App\Models\Organisation;
+use App\Models\TermsAcceptance;
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
-use Zekini\Auth\Models\TermsAcceptance;
 
 use function Pest\Laravel\actingAs;
 use function Pest\Laravel\getJson;
@@ -37,13 +37,55 @@ it('registers a user with a new organisation and terms acceptance', function ():
         ->toHaveCount(1)
         ->and($user->organisations()->first()->name)
         ->toBe('New Organisation')
-        ->and(TermsAcceptance::query()->where('user_id', $user->id)->where('source', 'register')->exists())
-        ->toBeTrue()
+        ->and(TermsAcceptance::query()->where('user_id', $user->id)->sole()->getAttribute('source'))
+        ->toBe('register')
         ->and($user->terms_version)
         ->toBe(config('app.terms_version'))
         ->and($user->terms_accepted_at)
         ->not->toBeNull();
     expect(Organisation::query()->where('name', 'New Organisation')->exists())->toBeTrue();
+});
+
+it('opens no account without assent to the terms', function (mixed $assent): void {
+    postJson('/api/v1/auth/register', [
+        'name' => 'No Assent',
+        'email' => 'no-assent@example.test',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'terms_version' => config('app.terms_version'),
+        'accept_terms' => $assent,
+    ])->assertUnprocessable();
+
+    expect(User::query()->where('email', 'no-assent@example.test')->exists())
+        ->toBeFalse()
+        ->and(TermsAcceptance::query()->count())
+        ->toBe(0);
+})->with([[false], [null], ['no']]);
+
+it('still refuses an account without assent when the package switch is off', function (): void {
+    config(['auth-package.terms.require_on_register' => false]);
+
+    postJson('/api/v1/auth/register', [
+        'name' => 'No Assent',
+        'email' => 'no-assent@example.test',
+        'password' => 'password',
+        'password_confirmation' => 'password',
+        'accept_terms' => false,
+    ])->assertJsonValidationErrors(['terms_accepted']);
+
+    expect(User::query()->where('email', 'no-assent@example.test')->exists())->toBeFalse();
+});
+
+it('never updates or deletes a terms acceptance', function (): void {
+    ['user' => $user] = tenantUser('append-only');
+    $row = TermsAcceptance::query()->where('user_id', $user->id)->sole();
+
+    expect(fn() => $row->forceFill(['terms_version' => 'other'])->save())
+        ->toThrow(LogicException::class)
+        ->and($row->delete(...))
+        ->toThrow(LogicException::class)
+        ->and(TermsAcceptance::query()->where('user_id', $user->id)->sole()->getAttribute('terms_version'))
+        ->toBe(config('app.terms_version'));
 });
 
 it('logs in a user who accepted the current terms', function (): void {

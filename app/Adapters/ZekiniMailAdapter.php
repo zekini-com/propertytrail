@@ -25,15 +25,15 @@ final class ZekiniMailAdapter implements MailAdapterInterface
         $instruction = [
             'idempotency_key' => $payload['idempotency_key'],
             'sender' => [
-                'address' => config('services.mail.sender_address'),
-                'name' => config('services.mail.sender_name'),
+                'address' => config('services.fleet_mail.sender_address'),
+                'name' => config('services.fleet_mail.sender_name'),
             ],
             'recipients' => [['address' => $payload['to']]],
             'subject' => $payload['subject'],
             'body' => array_filter(['text' => $payload['text'], 'html' => $payload['html'] ?? null]),
             'provider' => [
-                'name' => config('services.mail.provider'),
-                'credential_ref' => config('services.mail.credential_ref'),
+                'name' => config('services.fleet_mail.provider'),
+                'credential_ref' => config('services.fleet_mail.credential_ref'),
             ],
             'bounce_policy' => ['on_hard_bounce' => 'suppress', 'on_complaint' => 'suppress'],
         ];
@@ -43,13 +43,13 @@ final class ZekiniMailAdapter implements MailAdapterInterface
         }
 
         $response = Http::withHeaders(app(OutboundHeaders::class)->make())
-            ->withToken(FleetServiceToken::for('mail'))
+            ->withToken(FleetServiceToken::for('fleet_mail'))
             ->timeout(15)
             ->acceptJson()
-            ->post(rtrim((string) config('services.mail.url'), '/') . '/api/v1/instructions', $instruction);
+            ->post(rtrim((string) config('services.fleet_mail.url'), '/') . '/api/v1/instructions', $instruction);
 
         if ($response->status() === 401) {
-            FleetServiceToken::forget('mail');
+            FleetServiceToken::forget('fleet_mail');
         }
 
         return $response->throw()->json() ?? [];

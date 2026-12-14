@@ -41,6 +41,19 @@ final class UserWriteFactory
         $user->organisations()->syncWithoutDetaching([(int) $organisation->getKey() => ['role' => $role]]);
     }
 
+    public function linkGoogle(User $user, string $googleId): void
+    {
+        $user->forceFill(['google_id' => $googleId])->save();
+    }
+
+    /** Stamps the email verified once; a later sign-in never moves the date. */
+    public function markEmailVerified(User $user): void
+    {
+        if ($user->getAttribute('email_verified_at') === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
+    }
+
     public function acceptTerms(User $user, TermsAcceptanceSource $source = TermsAcceptanceSource::Register): void
     {
         $this->terms->record($user, request(), $source);

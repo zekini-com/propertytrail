@@ -50,8 +50,10 @@ final class FleetServiceToken
         );
     }
 
+    /** Drops the cached token under every scope `for()` stores it by, so a rejected one is not reused. */
     public static function forget(string $service): void
     {
-        Cache::forget('fleet_token.' . $service);
+        Cache::forget('fleet_token.' . $service . '.machine:api');
+        Cache::forget('fleet_token.' . $service . '.none');
     }
 }

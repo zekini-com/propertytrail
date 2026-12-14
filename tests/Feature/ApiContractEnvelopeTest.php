@@ -110,8 +110,8 @@ it('does not leak ids between requests', function (): void {
 });
 
 it('sends the correlation headers on outbound fleet calls', function (): void {
-    config(['services.mail.url' => 'https://mail.example.test']);
-    Cache::put('fleet_token.mail.machine:api', 'machine-token', 60);
+    config(['services.fleet_mail.url' => 'https://mail.example.test']);
+    Cache::put('fleet_token.fleet_mail.machine:api', 'machine-token', 60);
     Http::fake(['mail.example.test/*' => Http::response(['data' => ['id' => 'm-1']], 201)]);
 
     $context = app(RequestContext::class);

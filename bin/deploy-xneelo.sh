@@ -109,16 +109,25 @@ if declare -F deploy_notify_success >/dev/null; then
   deploy_notify_success "$APP_NAME" "production" "$SHA" || echo "WARNING: success notice failed" >&2
 fi
 
+# Reload the pool that serves the app, so its workers drop the old release's opcache.
 if [ -n "$FPM_MINOR" ]; then
-  FPM_UNIT="php${FPM_MINOR}-fpm@${APP_NAME}"
+  sudo -n systemctl reload "php${FPM_MINOR}-fpm@${APP_NAME}" \
+    || echo "WARNING: $SHA is live but php${FPM_MINOR}-fpm@${APP_NAME} did not reload; run: sudo systemctl reload php${FPM_MINOR}-fpm@${APP_NAME}" >&2
 else
-  FPM_UNIT="php${PHP_MINOR:-8.5}-fpm"
+  sudo -n systemctl reload "php${PHP_MINOR:-8.5}-fpm" \
+    || echo "WARNING: $SHA is live but php${PHP_MINOR:-8.5}-fpm did not reload; run: sudo systemctl reload php${PHP_MINOR:-8.5}-fpm" >&2
 fi
-sudo -n systemctl reload "$FPM_UNIT" \
-  || echo "WARNING: $SHA is live but $FPM_UNIT did not reload; run: sudo systemctl reload $FPM_UNIT" >&2
 
 "$PHP_BIN" artisan queue:restart \
   || echo "WARNING: $SHA is live but queue:restart failed; run: $PHP_BIN artisan queue:restart" >&2
+
+# The websocket server keeps the old release in memory until it restarts. Safe before the box has the program.
+if sudo -n supervisorctl status "${APP_NAME}-reverb" >/dev/null 2>&1; then
+  sudo -n supervisorctl restart "${APP_NAME}-reverb" \
+    || echo "WARNING: $SHA is live but ${APP_NAME}-reverb did not restart; run: sudo supervisorctl restart ${APP_NAME}-reverb" >&2
+else
+  echo "NOTE: supervisor program ${APP_NAME}-reverb is not installed; Reverb is not restarted" >&2
+fi
 
 step="prune releases"
 if command -v prune-releases >/dev/null 2>&1; then
