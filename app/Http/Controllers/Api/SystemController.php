@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Support\SpaBuild;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
@@ -55,6 +56,8 @@ final class SystemController extends Controller
 
         return response()->json([
             'version' => $version,
+            // The build of the app this server hands out now. An open page compares it with its own.
+            'commit' => SpaBuild::id(),
             'environment' => config('app.env'),
         ]);
     }

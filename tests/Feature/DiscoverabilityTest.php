@@ -127,6 +127,20 @@ it('still opens the app on its own addresses', function (string $path): void {
     get($path)->assertOk()->assertSee('window.__PROPERTYTRAIL_BOOTSTRAP__', false);
 })->with(['/app', '/app/properties', '/login', '/brand', '/capture', '/sign/abc123']);
 
+it('keeps the app and its private links out of search results even on an indexable site', function (string $path): void {
+    get($path)
+        ->assertOk()
+        ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
+        ->assertDontSee('rel="canonical"', false);
+})->with(['/app', '/login', '/capture', '/sign/abc123']);
+
+it('gives a public page its own canonical address and no robots tag', function (): void {
+    get('/faq')
+        ->assertOk()
+        ->assertSee('<link rel="canonical" href="' . PageCatalogue::url('faq') . '">', false)
+        ->assertDontSee('name="robots"', false);
+});
+
 it('renders a verification tag only when its token is set', function (): void {
     get('/')->assertDontSee('google-site-verification')->assertDontSee('msvalidate.01');
 

@@ -1,5 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import '@zekini/ui/alerts.css';
+import { ReloadBar } from '@zekini/ui/reload';
 import { initTheme } from '@zekini/ui/theme';
 import App from './App';
 import BrandRoute from './brand/BrandRoute';
@@ -33,7 +35,16 @@ function page() {
     return signingMatch === null ? <App /> : <SignPage apiBase={apiBase} token={decodeURIComponent(signingMatch[1])} />;
 }
 
-createRoot(root).render(<StrictMode>{page()}</StrictMode>);
+// The server says which build it handed this page; the bar offers a reload once it hands out another one
+// (standards docs/reload-prompt.md). It never reloads by itself, so a capture in progress is not lost.
+const build = window.__PROPERTYTRAIL_BOOTSTRAP__?.build ?? '';
+
+createRoot(root).render(
+    <StrictMode>
+        <ReloadBar version={{ buildId: build }} />
+        {page()}
+    </StrictMode>,
+);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {

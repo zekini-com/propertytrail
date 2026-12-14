@@ -193,12 +193,6 @@ message = 'Invalid argument type for argument #4 of `App\Services\EvidenceIngest
 count = 1
 
 [[issues]]
-file = "app/Http/Controllers/Api/GoogleAuthController.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Http\RedirectResponse|Symfony\Component\HttpFoundation\RedirectResponse` is less specific than the declared return type `Illuminate\Http\RedirectResponse` for function `App\Http\Controllers\Api\GoogleAuthController::redirect`.'
-count = 1
-
-[[issues]]
 file = "app/Http/Controllers/Api/InspectionDeliveryController.php"
 code = "invalid-argument"
 message = 'Invalid argument type for argument #1 of `Illuminate\Support\Collection::map`: expected `(callable(stdClass, int): array<string, mixed>)`, but found `(closure(App\Models\Delivery): array<string, mixed>)`.'

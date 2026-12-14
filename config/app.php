@@ -1,6 +1,7 @@
 <?php
 
 use App\Support\Legal;
+use Zekini\RestoreFromProd\Scrub\DevEncryptionKey;
 
 return [
     /*
@@ -73,6 +74,12 @@ return [
     'timezone' => 'UTC',
 
     /*
+     | The timezone the business keeps its hours in (standards docs/timezone.md). Storage and the
+     | application default stay UTC; wall-clock schedules and dates shown to people use this one.
+     */
+    'business_timezone' => env('APP_BUSINESS_TIMEZONE', 'Africa/Johannesburg'),
+
+    /*
      |--------------------------------------------------------------------------
      | Application Locale Configuration
      |--------------------------------------------------------------------------
@@ -115,6 +122,13 @@ return [
 
     'previous_keys' => [
         ...array_filter(explode(',', (string) env('APP_PREVIOUS_KEYS', ''))),
+        // Local only: the public key the developer snapshot's encrypted columns are written under. Derived
+        // here rather than asked of the package, which reads config that is not loaded yet.
+        ...(
+            env('APP_ENV') === 'local'
+                ? ['base64:' . base64_encode(hash('sha256', DevEncryptionKey::DEFAULT_SEED, binary: true))]
+                : []
+        ),
     ],
 
     /*

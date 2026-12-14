@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\Api\SystemController;
 use App\Http\Controllers\DiscoverabilityController;
 use App\Http\Controllers\Marketing\AboutController;
@@ -39,17 +38,17 @@ Route::get('sample-report', SampleReportController::class);
 Route::get('sample-report/download', [SampleReportController::class, 'download']);
 Route::get('version', [SystemController::class, 'version']);
 Route::post('auth/logout', WebLogoutController::class);
-Route::get('auth/google', [GoogleAuthController::class, 'redirect']);
-Route::get('auth/google/redirect', [GoogleAuthController::class, 'redirect']);
-Route::get('auth/google/callback', [GoogleAuthController::class, 'callback']);
+// Google sign-in itself is zekini/google-signin's (auth/google, auth/google/callback, auth/notice). This is
+// the address an app bundle cached before that package still links to.
+Route::redirect('auth/google/redirect', '/auth/google');
 
 Route::get('r/{token}', PublicReportController::class)->middleware('throttle:30,1');
 
-Route::get('app', SpaController::class);
+Route::get('app', SpaController::class)->name('app');
 Route::get('app/{path?}', SpaController::class)->where('path', '^(?!(up|storage|spa|build)(/|$)).*$');
 
 // The app's other addresses, one by one (web/src/main.tsx): anything else is a real 404.
-Route::get('login', SpaController::class);
+Route::get('login', SpaController::class)->name('login');
 Route::get('brand', SpaController::class);
 Route::get('capture', SpaController::class);
 Route::get('sign/{token}', SpaController::class);

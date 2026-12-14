@@ -36,6 +36,11 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->group(__DIR__ . '/../routes/api.php');
         },
     )
+    // Channel sign-in for the app's own signed-in users, on the same session the API uses.
+    ->withBroadcasting(__DIR__ . '/../routes/channels.php', [
+        'prefix' => 'api',
+        'middleware' => ['api', 'auth:sanctum'],
+    ])
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [
             // First, so a refused call is recorded too.

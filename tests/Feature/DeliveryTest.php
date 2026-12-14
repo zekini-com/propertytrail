@@ -32,7 +32,7 @@ beforeEach(function (): void {
     resetTenant();
     Cache::flush();
     config([
-        'services.mail.url' => 'http://mail.test',
+        'services.fleet_mail.url' => 'http://mail.test',
         'services.whatsapp.url' => 'http://whatsapp.test',
     ]);
     app()->instance(StorageAdapterInterface::class, new FakeStorageAdapter());

@@ -37,18 +37,6 @@ message = "Variable assignment can be inlined into the return statement."
 count = 1
 
 [[issues]]
-file = "app/Http/Controllers/Api/GoogleAuthController.php"
-code = "no-else-clause"
-message = "Avoid `elseif` clauses."
-count = 1
-
-[[issues]]
-file = "app/Http/Controllers/Api/GoogleAuthController.php"
-code = "no-shorthand-ternary"
-message = "Use of the shorthand ternary operator."
-count = 3
-
-[[issues]]
 file = "app/Http/Controllers/Api/LeaseAiReviewController.php"
 code = "no-isset"
 message = "Use of the `isset` construct."

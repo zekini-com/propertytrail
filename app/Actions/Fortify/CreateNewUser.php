@@ -11,8 +11,11 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
-use Zekini\Auth\Enums\TermsAcceptanceSource;
 
+/**
+ * Opens an account. The acceptance row and the pointer on the user are written by zekini/auth straight after
+ * this returns, so nothing here records them: this only refuses to open an account without assent.
+ */
 class CreateNewUser implements CreatesNewUsers
 {
     public function __construct(
@@ -28,19 +31,28 @@ class CreateNewUser implements CreatesNewUsers
         $currency = (string) $request->input('currency', 'ZAR');
         $timezone = (string) $request->input('timezone', 'Africa/Johannesburg');
 
-        Validator::make([
-            ...$input,
-            'organisation_name' => $organisationName,
-            'currency' => $currency,
-            'timezone' => $timezone,
-        ], [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
-            'password' => ['required', 'string', Password::default()],
-            'organisation_name' => ['sometimes', 'nullable', 'string', 'max:255'],
-            'currency' => ['sometimes', 'string', 'size:3'],
-            'timezone' => ['sometimes', 'string', 'max:255'],
-        ])->validate();
+        Validator::make(
+            [
+                ...$input,
+                'organisation_name' => $organisationName,
+                'currency' => $currency,
+                'timezone' => $timezone,
+                'terms_accepted' => $input['accept_terms'] ?? $request->input('accept_terms'),
+            ],
+            [
+                'terms_accepted' => ['required', 'accepted'],
+                'name' => ['required', 'string', 'max:255'],
+                'email' => ['required', 'string', 'email', 'max:255', Rule::unique(User::class)],
+                'password' => ['required', 'string', Password::default()],
+                'organisation_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+                'currency' => ['sometimes', 'string', 'size:3'],
+                'timezone' => ['sometimes', 'string', 'max:255'],
+            ],
+            [
+                'terms_accepted.required' => 'Accept the Terms & Conditions to continue.',
+                'terms_accepted.accepted' => 'Accept the Terms & Conditions to continue.',
+            ],
+        )->validate();
 
         $organisation = $organisationName === ''
             ? null
@@ -58,10 +70,6 @@ class CreateNewUser implements CreatesNewUsers
 
         if ($organisation !== null) {
             $this->users->attachToOrganisation($user, $organisation, 'admin');
-        }
-
-        if ($request->boolean('accept_terms')) {
-            $this->users->acceptTerms($user, TermsAcceptanceSource::Register);
         }
 
         return $user;

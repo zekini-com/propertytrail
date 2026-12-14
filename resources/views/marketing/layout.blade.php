@@ -3,30 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="{{ $description }}">
 <meta name="theme-color" content="#0f172a">
 <title>{{ $title }} · {{ config('app.name') }}</title>
-@if (\App\Support\Discoverability\PageCatalogue::indexable())
-<link rel="canonical" href="{{ \App\Support\Discoverability\PageCatalogue::url(request()->path()) }}">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="{{ config('discoverability.name') }}">
-<meta property="og:title" content="{{ $title }}">
-<meta property="og:description" content="{{ $description }}">
-<meta property="og:url" content="{{ \App\Support\Discoverability\PageCatalogue::url(request()->path()) }}">
-<meta property="og:image" content="{{ \App\Support\Discoverability\PageCatalogue::url('/icons/icon-512.png') }}">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="{{ $title }}">
-<meta name="twitter:description" content="{{ $description }}">
-<script type="application/ld+json">{!! \App\Support\Discoverability\StructuredData::json() !!}</script>
-@else
-<meta name="robots" content="noindex, nofollow">
-@endif
-@if (filled(config('discoverability.verification.google')))
-<meta name="google-site-verification" content="{{ config('discoverability.verification.google') }}">
-@endif
-@if (filled(config('discoverability.verification.bing')))
-<meta name="msvalidate.01" content="{{ config('discoverability.verification.bing') }}">
-@endif
+{!! \App\Support\Discoverability\SeoHeadTags::marketing($title, $description, request()->path()) !!}
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">

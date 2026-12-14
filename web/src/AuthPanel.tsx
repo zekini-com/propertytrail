@@ -9,10 +9,33 @@ import {
 import { type FormEvent, useEffect, useState } from 'react';
 import type { Bootstrap } from './auth';
 
-const googleErrors = new Map([
-    ['google', 'Google sign-in did not work. Please try again, or use your email and password.'],
-    ['google_link', 'Please sign in with your email and password. Google cannot be linked to this account.'],
-]);
+/** Why the last Google sign-in was refused. The server hands it over once, so a reload does not repeat it. */
+function useGoogleNotice(enabled: boolean): string | null {
+    const [notice, setNotice] = useState<string | null>(null);
+
+    useEffect(() => {
+        if (!enabled) {
+            return;
+        }
+
+        let current = true;
+
+        fetch('/auth/notice', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+            .then((response) => (response.ok ? response.json() : null))
+            .then((body: { message?: unknown } | null) => {
+                if (current && typeof body?.message === 'string' && body.message !== '') {
+                    setNotice(body.message);
+                }
+            })
+            .catch(() => undefined);
+
+        return () => {
+            current = false;
+        };
+    }, [enabled]);
+
+    return notice;
+}
 
 /** The second step after Google sign-in, for an account with two-factor turned on. */
 function GoogleTwoFactor({ bootstrap }: { bootstrap: Bootstrap }) {
@@ -74,7 +97,7 @@ function GoogleTwoFactor({ bootstrap }: { bootstrap: Bootstrap }) {
 export function AuthPanel({ bootstrap }: { bootstrap: Bootstrap }) {
     const [organisationName, setOrganisationName] = useState('');
     const [authError] = useState(() => new URLSearchParams(window.location.search).get('auth_error') ?? '');
-    const googleError = googleErrors.get(authError);
+    const googleError = useGoogleNotice(bootstrap.googleEnabled && authError === '');
 
     // Read once, then drop it from the address bar so it does not come back after a reload or sign-out.
     useEffect(() => {
@@ -129,12 +152,21 @@ export function AuthPanel({ bootstrap }: { bootstrap: Bootstrap }) {
                                 {googleError}
                             </p>
                         )}
-                        <a
-                            href="/auth/google/redirect"
-                            className={`${buttonClass('secondary')} w-full`}
-                        >
+                        <a href="/auth/google" className={`${buttonClass('secondary')} w-full`}>
                             Continue with Google
                         </a>
+                        <p className="text-xs font-normal text-slate-500">
+                            By continuing with Google you accept the{' '}
+                            <a
+                                href={bootstrap.termsUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="font-medium text-slate-900 underline"
+                            >
+                                Terms &amp; Conditions (v{bootstrap.termsVersion})
+                            </a>
+                            .
+                        </p>
                     </>
                 ) : (
                     <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+#
+# bin/eod: PropertyTrail's end-of-day check runner. Shared machinery is bin/lib/eod-lib.sh (a copy of the
+# standards template, kept in step by hook-drift). Never blocks: each failing check is reported, none stops
+# the rest.
+
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 0
+
+. bin/lib/eod-lib.sh
+
+sail="./vendor/bin/sail"
+
+eod_preamble
+eod_require_stack_up "$sail"
+
+run_check "mago lint" "$sail" composer lint
+run_check "mago analyse" "$sail" composer analyse
+run_check "dependency audit" "$sail" composer audit --locked
+run_check "backend suite" "$sail" composer test
+run_check "web typecheck" "$sail" npm --prefix web run typecheck
+run_check "web suite" "$sail" npm --prefix web run test
+run_check "hook drift" standards_snippet hook-drift.sh
+
+# Probes https://$ZEKINI_XNEELO_DOMAIN (.githooks/config) over valid TLS.
+run_check "domain health" standards_snippet check-domain-health.sh
+
+eod_finish

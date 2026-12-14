@@ -26,6 +26,8 @@ final class RequireResolvedOrganisationForWrites
             && !$request->is('api/v1/billing/webhook')
             && !$request->is('api/v1/pilot-enquiries', 'api/v2/pilot-enquiries')
             && !$request->is('api/v1/invitations/*/accept', 'api/v2/invitations/*/accept')
+            // Not a write: a channel sign-in, which names its organisation and is checked against it.
+            && !$request->is('api/broadcasting/auth')
             && $this->currentOrganisation->id() === null
         ) {
             return response()->json([

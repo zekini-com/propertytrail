@@ -21,7 +21,16 @@ Schedule::call(fn() => app(DeliveryService::class)->failLostPending())
     ->everyFifteenMinutes()
     ->withoutOverlapping();
 
-Schedule::command('model:prune', ['--model' => [AuthEvent::class]])->daily();
+Schedule::command('model:prune', ['--model' => [AuthEvent::class]])
+    ->daily()
+    ->timezone((string) config('app.business_timezone'));
+
+// Saturday before dawn (03:40 UTC), after the 02:05 UTC nightly archive has been written and shipped.
+Schedule::command('db:verify-restore')
+    ->weeklyOn(6, '05:40')
+    ->timezone((string) config('app.business_timezone'))
+    ->onOneServer()
+    ->withoutOverlapping();
 
 Schedule::command('capture:send-reminders')->hourly()->withoutOverlapping();
 

@@ -21,6 +21,13 @@ it('reports the application version', function (): void {
     get('/version')->assertOk()->assertJsonPath('version', config('app.version'));
 });
 
+it('tells an open page which build of the app the server now hands out', function (): void {
+    $build = get('/version')->assertOk()->json('commit');
+
+    expect($build)->toMatch('/^[0-9a-f]{12}$/');
+    get('/app')->assertOk()->assertSee('"build":"' . $build . '"', false);
+});
+
 it('serves the SPA shell with bootstrap config', function (): void {
     get('/app')->assertOk()->assertSee('window.__PROPERTYTRAIL_BOOTSTRAP__', false)->assertSee('/spa/assets/', false);
 });

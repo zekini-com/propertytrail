@@ -6,6 +6,8 @@ namespace App\Repositories;
 
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 final class UserRepository
 {
@@ -18,6 +20,17 @@ final class UserRepository
     public function find(int $id): ?User
     {
         return User::query()->find($id);
+    }
+
+    public function findByGoogleId(string $googleId): ?User
+    {
+        return User::query()->where('google_id', $googleId)->first();
+    }
+
+    /** The email is matched without regard to case, as sign-in does. */
+    public function findByEmail(string $email): ?User
+    {
+        return User::query()->where(DB::raw('lower(email)'), '=', Str::lower($email))->first();
     }
 
     public function belongsToOrganisation(User $user, int $organisationId): bool
