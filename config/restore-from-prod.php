@@ -139,7 +139,16 @@ return [
         'report_access_logs' => ['columns' => ['ip' => 'ip_address']],
         'signing_access_logs' => ['columns' => ['ip' => 'ip_address']],
 
+        // Dashboards (zekini/wallboard). A share link and its passcode are credentials; the seats identify screens.
+        'wallboard_dashboards' => ['columns' => [
+            'share_token' => 'nulled',
+            'share_passcode_hash' => 'nulled',
+            'share_seats' => 'nulled',
+        ]],
+        'wallboard_rules' => ['columns' => ['action_value' => 'free_text']],
+
         // The rows themselves are the liability.
+        'wallboard_pairings' => $truncate,
         'sessions' => $truncate,
         'password_reset_tokens' => $truncate,
         'personal_access_tokens' => $truncate,
@@ -168,6 +177,8 @@ return [
         'property_inventory_items' => $none('Expected fittings per room, such as two keys.'),
         'capture_room_ratings' => $none('A condition rating per room.'),
         'evidence_links' => $none('Which photo belongs to which room and step, by id.'),
+        'wallboard_panes' => $none('Which figure a dashboard pane shows and how it is drawn.'),
+        'wallboard_dashboard_entries' => $none('Where each pane sits on a dashboard, by id.'),
     ],
 
     // What the column rules cannot express: where a home is, and a second factor nobody could pass.

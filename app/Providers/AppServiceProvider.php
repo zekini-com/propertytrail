@@ -42,8 +42,11 @@ use App\Services\AuthEventSubscriber;
 use App\Services\InspectionTemplateService;
 use App\Support\PulseRequestView;
 use App\Support\Tenancy\CurrentOrganisation;
+use App\Support\Wallboard\WallboardMeasures;
+use App\Support\Wallboard\WallboardPush;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Event;
@@ -108,6 +111,9 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(LeaseWriteFactory::class);
         $this->app->singleton(UserWriteFactory::class);
         $this->app->singleton(InspectionWriteFactory::class);
+
+        // One instance, so several saves in one transaction become one push per measure.
+        $this->app->singleton(WallboardPush::class);
     }
 
     public function boot(): void
@@ -116,6 +122,13 @@ class AppServiceProvider extends ServiceProvider
         EncryptCookies::except([(string) config('auth-package.trusted_devices.cookie')]);
 
         Event::subscribe(AuthEventSubscriber::class);
+
+        // A dashboard figure moves when a record behind it is saved or deleted: push it, never poll for it.
+        foreach (array_keys(WallboardMeasures::MOVED_BY) as $model) {
+            $push = static fn(Model $record) => app(WallboardPush::class)->moved($record);
+            $model::saved($push);
+            $model::deleted($push);
+        }
 
         Socialite::extend('google', static function (): \Laravel\Socialite\Contracts\Provider {
             $config = config('services.google', []);

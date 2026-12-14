@@ -1,6 +1,7 @@
 import { Button, Card } from './ui';
 import { useEffect, useState } from 'react';
 import { AuthPanel } from './AuthPanel';
+import DashboardsPanel from './DashboardsPanel';
 import InspectionPanel from './InspectionPanel';
 import LeasePhotosPanel from './LeasePhotosPanel';
 import OrganisationSwitcher from './OrganisationSwitcher';
@@ -9,6 +10,7 @@ import { ProfileMenu } from './ProfileMenu';
 import PublicFooter from './PublicFooter';
 import SetupPanel from './SetupPanel';
 import { fetchMe, firstError, logout, type AuthUser, type Bootstrap } from './auth';
+import { WALLBOARD_API_BASE } from './wallboard';
 
 type Health = {
     status: string;
@@ -172,6 +174,16 @@ export default function App() {
                                 </Button>
                             </div>
                         </Card>
+
+                        {user !== null && (
+                            <DashboardsPanel
+                                apiBase={WALLBOARD_API_BASE}
+                                csrfToken={bootstrap.csrfToken}
+                                organisationId={bootstrap.currentOrganisationId ?? null}
+                                realtime={bootstrap.realtime}
+                                viewerId={user.id}
+                            />
+                        )}
 
                         <PlanPanel
                             apiBase={bootstrap.apiBase ?? '/api/v1'}

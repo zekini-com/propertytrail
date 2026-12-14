@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Support\Discoverability\SeoHeadTags;
 use App\Support\PulseBrowser;
+use App\Support\RealtimeConfig;
 use App\Support\SpaBuild;
 use App\Support\Tenancy\CurrentOrganisation;
 use App\Support\ThemeBoot;
@@ -39,6 +40,7 @@ final class SpaController extends Controller
             'version' => config('app.version'),
             'build' => SpaBuild::id(),
             'currentOrganisationId' => $this->currentOrganisation->id(),
+            'realtime' => RealtimeConfig::forBrowser(),
             'googleEnabled' =>
                 is_string(config('services.google.client_id'))
                     && config('services.google.client_id') !== ''

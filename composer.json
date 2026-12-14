@@ -28,6 +28,10 @@
         {
             "type": "git",
             "url": "git@github.com:zekini-com/restore-from-prod.git"
+        },
+        {
+            "type": "git",
+            "url": "git@github.com:zekini-com/wallboard.git"
         }
     ],
     "require": {
@@ -46,7 +50,8 @@
         "zekini/auth": "^0.6.0",
         "zekini/google-signin": "^1.1",
         "zekini/pulse-laravel-sdk": "^0.2",
-        "zekini/restore-from-prod": "^0.5"
+        "zekini/restore-from-prod": "^0.5",
+        "zekini/wallboard": "^0.17"
     },
     "require-dev": {
         "carthage-software/mago": "1.42.0",

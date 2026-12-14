@@ -31,3 +31,65 @@
 
     --radius: 0.75rem;
 }
+
+/*
+ * The shared wallboard package ships no stylesheet (its screens are plain buttons and a table), so the app
+ * dresses them here, once, from the tokens above. Scoped to the dashboards card: the kiosk styles itself.
+ */
+.wallboard button {
+    margin: 0 0.5rem 0.5rem 0;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.375rem;
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.wallboard button:hover {
+    background: var(--line-soft);
+}
+
+.wallboard button:disabled {
+    opacity: 0.5;
+}
+
+.wallboard table {
+    width: 100%;
+    margin-top: 0.5rem;
+    border-collapse: collapse;
+}
+
+.wallboard th,
+.wallboard td {
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.wallboard select,
+.wallboard input {
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--line);
+    border-radius: 0.375rem;
+    background: var(--surface);
+}
+
+/* The way out of the wall display, drawn over the package's own full-screen kiosk. */
+.wallboard-exit {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.375rem;
+    background: var(--ink);
+    color: var(--paper);
+    opacity: 0.8;
+}
+
+.wallboard [role='alert'] {
+    margin: 0.5rem 0;
+    color: var(--danger);
+}
