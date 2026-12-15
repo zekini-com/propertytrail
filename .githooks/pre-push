@@ -52,7 +52,7 @@
 #   ZEKINI_PROD_URL=https://…        # the origin the deployed-tag guard asks
 #   ZEKINI_REVIEW_MODEL=sonnet       # the mechanized review's model — the
 #                                    # repo's repo-stage-rigor.md row (ZST-319);
-#                                    # unset = opus, i.e. never under-reviews
+#                                    # unset = sonnet (ZST-1462)
 #   ZEKINI_TEST_STAGES="unit feature browser"
 #                                    # the staged gate's order (ZST-295) — unset
 #                                    # is this full default; see lib/test-stages.sh
@@ -388,15 +388,10 @@ zekini_pushes_only_hotfix() {
   return 0
 }
 
-case "${ZEKINI_FULL_GATE:-}" in
-  1 | true | TRUE | True | yes | on) ;;
-  *)
-    if zekini_pushes_only_hotfix; then
-      echo "⏩ pre-push: hotfix/* push — no gates run (ZEKINI_FULL_GATE=true forces the full gate)." >&2
-      exit 0
-    fi
-    ;;
-esac
+# ZST-1443: the hotfix fast path itself now sits further down, right after
+# zekini_ensure_protected_fetch, because it must call the version helpers
+# (they are defined after this point and bash needs a function defined before
+# it is called). It is still decided before the locks and every gate.
 
 # ── A tag push is not a code push ─────────────────────────────────────────────
 #
@@ -554,6 +549,94 @@ zekini_ensure_protected_fetch() {
   # success has to do to reach the twice-re-exec'd child at all.
   export ZEKINI_PRE_PUSH_FETCH_OK=1
 }
+
+# ⚠️ Caught in review (ZST-214): "does this host's `sort` support -V" is a fact
+# about the HOST, not about any one pushed branch, so it is memoized once.
+# (Moved up here by ZST-1443 so the hotfix fast path below can call it.)
+zekini_sort_v_checked=0
+zekini_sort_v_ok=0
+
+zekini_supports_sort_v() {
+  if [ "$zekini_sort_v_checked" -eq 0 ]; then
+    zekini_sort_v_checked=1
+    printf '1.0.0\n1.0.1\n' | sort -V >/dev/null 2>&1 && zekini_sort_v_ok=1
+  fi
+  [ "$zekini_sort_v_ok" -eq 1 ]
+}
+
+# Shared by zekini_check_version, zekini_check_review_attestation (ZST-262) and
+# the hotfix bump check (ZST-1443): "does this branch's VERSION clear what
+# $remote/$protected already has". Pure function over its two arguments.
+# Returns success (0) when the branch clears the remote, failure (1) on a
+# collision — callers decide what to print.
+zekini_version_clears_remote() {
+  local remote_version="$1" branch_version="$2" newest
+  newest="$(printf '%s\n%s\n' "$remote_version" "$branch_version" | sort -V | tail -n1)"
+  [ "$branch_version" != "$remote_version" ] && [ "$newest" = "$branch_version" ]
+}
+
+# ── Hotfix fast path (ZST-1443): no gates, no locks, no panel — but a bump ────
+#
+# A push whose every branch is `hotfix/*`, with no tag in it, skips every gate
+# (lint, analyse, suites, frontend, browser), both locks and the review panel,
+# decided BEFORE the machine-wide test lock so a one-line hotfix never queues.
+# ZEKINI_FULL_GATE=true forces the full gate.
+#
+# What it no longer skips is the release record. /next-card sends EVERY card
+# through hotfix/*, and ~28 Kadro merges (PRs #2477-#2506) landed with no VERSION
+# bump and no changelog entry, so customers' changelog stopped on 4 Dec. So the
+# fast path still requires (cheap, one fetch, silent where it cannot know):
+#   1. the version file rises above $remote/$protected, and
+#   2. a repo with database/changelog/ also adds one file under entries/ or silent/.
+zekini_hotfix_changelog_ok() {
+  local sha="$1" base
+  git cat-file -e "FETCH_HEAD:database/changelog" 2>/dev/null || return 0
+  base="$(git merge-base "$sha" FETCH_HEAD 2>/dev/null)" || return 0
+  [ -n "$base" ] || return 0
+  git diff --name-only --diff-filter=A "$base" "$sha" -- database/changelog/entries database/changelog/silent 2>/dev/null | grep -q .
+}
+
+zekini_hotfix_bump_check() {
+  local idx=0 sha source remote_version branch_version
+  command -v git >/dev/null 2>&1 || return 0
+  zekini_supports_sort_v || return 0
+  zekini_ensure_protected_fetch || {
+    echo "⚠ pre-push: could not fetch ${remote}/${protected} — hotfix bump check skipped." >&2
+    return 0
+  }
+  while [ "$idx" -lt "${#branch_shas[@]}" ]; do
+    sha="${branch_shas[$idx]}"
+    idx=$((idx + 1))
+    source="$(zekini_version_source "$sha" || true)"
+    [ -n "$source" ] || continue
+    remote_version="$(zekini_version_at 'FETCH_HEAD' "$source")"
+    branch_version="$(zekini_version_at "$sha" "$source")"
+    [ -n "$remote_version" ] && [ -n "$branch_version" ] || continue
+    if ! zekini_version_clears_remote "$remote_version" "$branch_version"; then
+      echo "✗ pre-push: hotfix/* skips the gates and the review panel, not the release record (ZST-1443)." >&2
+      echo "  ${source} is ${branch_version}; ${remote}/${protected} is ${remote_version}. Bump ${source} above it" >&2
+      echo "  (versioning.md semver table; Kadro: release:bump) and push again." >&2
+      return 1
+    fi
+    if ! zekini_hotfix_changelog_ok "$sha"; then
+      echo "✗ pre-push: hotfix/* needs a changelog declaration (ZST-1443): add one file under" >&2
+      echo "  database/changelog/entries/ (customer-visible) or database/changelog/silent/ (with reason and card)." >&2
+      return 1
+    fi
+  done
+  return 0
+}
+
+case "${ZEKINI_FULL_GATE:-}" in
+  1 | true | TRUE | True | yes | on) ;;
+  *)
+    if zekini_pushes_only_hotfix; then
+      zekini_hotfix_bump_check || exit 1
+      echo "⏩ pre-push: hotfix/* push — no gates run (ZEKINI_FULL_GATE=true forces the full gate)." >&2
+      exit 0
+    fi
+    ;;
+esac
 
 # Two checks replace the suite, and they are the two a test run could never make,
 # because it passes on the wrong commit just as happily as on the right one:
@@ -969,31 +1052,8 @@ zekini_green_write() {
 # zekini_check_review_attestation, i.e. once per function per pushed
 # branch, forking a `sort` subprocess each time for a static answer. Same
 # memoize-once shape as $zekini_version_fetch_ok above.
-zekini_sort_v_checked=0
-zekini_sort_v_ok=0
-
-zekini_supports_sort_v() {
-  if [ "$zekini_sort_v_checked" -eq 0 ]; then
-    zekini_sort_v_checked=1
-    printf '1.0.0\n1.0.1\n' | sort -V >/dev/null 2>&1 && zekini_sort_v_ok=1
-  fi
-  [ "$zekini_sort_v_ok" -eq 1 ]
-}
-
-# Shared by zekini_check_version and zekini_check_review_attestation (ZST-262)
-# — both need the exact same "does this branch's VERSION clear what
-# $remote/$protected already has" comparison, and used to carry it as two
-# near-verbatim copies at risk of drifting apart under a future edit. Pure
-# function: takes both versions as arguments rather than reaching for globals,
-# since each caller fetches them slightly differently (zekini_check_version
-# also needs branch_version earlier, for its own base-comparison). Returns
-# success (0) when the branch clears the remote, failure (1) on a collision —
-# callers decide what to print.
-zekini_version_clears_remote() {
-  local remote_version="$1" branch_version="$2" newest
-  newest="$(printf '%s\n%s\n' "$remote_version" "$branch_version" | sort -V | tail -n1)"
-  [ "$branch_version" != "$remote_version" ] && [ "$newest" = "$branch_version" ]
-}
+# zekini_supports_sort_v and zekini_version_clears_remote moved up beside
+# zekini_ensure_protected_fetch (ZST-1443) so the hotfix fast path can use them.
 
 zekini_check_version() {
   local local_sha="$1" source="$2"
@@ -1171,10 +1231,9 @@ done
 # table — `sonnet` on Dev/POC, `opus` on Pre-prod/Prod. A headless `-p`
 # invocation does not inherit .claude/settings.local.json's model pin, and
 # parsing that file from bash would mean a jq dependency or a fragile grep,
-# so the pin is an explicit committed knob instead. Defaults to `opus`
-# when unset: errs toward MORE rigor than a Dev/POC row calls for, never
-# less — a repo that forgets the knob overspends tokens, it never
-# under-reviews.
+# so the pin is an explicit committed knob instead. Defaults to `sonnet`
+# when unset (owner, 2026-12-14, ZST-1462: Sonnet by default everywhere);
+# a Pre-prod/Prod repo sets ZEKINI_REVIEW_MODEL=opus explicitly.
 #
 # Relationship to the manual pre-push `/code-review high` pass (ZST-319,
 # decided 2026-09-07): on Dev/POC repos THIS dispatch replaces it — the
@@ -1280,8 +1339,8 @@ elif command -v "$claude_bin" >/dev/null 2>&1; then
     # reason to bypass every guardrail.
     #
     # --model: the repo's own stage pin from .githooks/config, defaulting to
-    # opus — see the ZEKINI_REVIEW_MODEL note above this section.
-    zekini_review_model="${ZEKINI_REVIEW_MODEL:-opus}"
+    # sonnet (ZST-1462) — see the ZEKINI_REVIEW_MODEL note above this section.
+    zekini_review_model="${ZEKINI_REVIEW_MODEL:-sonnet}"
     # MAI-291: captured OUTSIDE the subshell below, before it forks, so it
     # names THIS push's own foreground process — an `exec` earlier in this
     # file (the flock re-exec) replaces the process image without changing
@@ -1843,6 +1902,38 @@ zekini_has_browser_tests_memo() {
   return "$zekini_has_browser_tests_result"
 }
 
+# ── Owned-surfaces guard (ZST-1431, docs/product-boundaries.md section 5) ─────
+#
+# voc and brand-intelligence never overlap: survey, respondent and send code in BI, or scraping, monitoring and
+# competitor-tracking code in voc, fails the push. The script decides by product (ZEKINI_OWNED_SURFACES in
+# .githooks/config, else the directory name) and is silent on every other repo. Looked up in the repo's own
+# bin/ first, then the standards checkout; a repo with neither skips it (the scan row reports that).
+zekini_guard="bin/product-surfaces-guard.sh"
+[ -x "$zekini_guard" ] || zekini_guard="$HOME/projects/zekini/standards/snippets/product-surfaces-guard.sh"
+if [ -x "$zekini_guard" ]; then
+  zekini_guard_out="$("$zekini_guard" "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")" || {
+    printf '%s\n' "$zekini_guard_out" >&2
+    fail "owned surfaces (docs/product-boundaries.md): code for a surface this product never owns"
+  }
+fi
+
+# ── Public-copy scan (ZST-1432, docs/public-copy.md section 5) ────────────────
+#
+# Customer-facing views, lang files, emails and public text files carry no internal term and no ticket id. Exit 1 =
+# hits (fails the push), 3 = the repo has no public-copy directory (skipped). A word that is the product's own name
+# goes in .githooks/config as ZEKINI_PUBLIC_COPY_ALLOW. Looked up in the repo's bin/ first, then the standards checkout.
+zekini_pcs="bin/public-copy-scan.sh"
+[ -x "$zekini_pcs" ] || zekini_pcs="$HOME/projects/zekini/standards/snippets/public-copy-scan.sh"
+if [ -x "$zekini_pcs" ]; then
+  zekini_pcs_out="$("$zekini_pcs" "$(git rev-parse --show-toplevel 2>/dev/null || pwd)")" || {
+    zekini_pcs_rc=$?
+    if [ "$zekini_pcs_rc" -eq 1 ]; then
+      printf '%s\n' "$zekini_pcs_out" >&2
+      fail "public copy (docs/public-copy.md): internal term or ticket id on a customer-facing page"
+    fi
+  }
+fi
+
 # ── Storage-writable preflight, deliberately FIRST ─────────────────────────────
 #
 # Promoted from loupe 2026-08-31 (ZST-127, its card 272). A storage directory
@@ -1913,7 +2004,25 @@ zekini_reap_test_orphans
 # rest, keeping every flag `composer lint` carries. Gated the same way as the
 # storage-writable check above — a repo without the command falls back to the
 # plain report.
-if [ -f app/Console/Commands/LintGate.php ]; then
+# ZST-1425: pre-commit already linted this exact tree and left a receipt
+# (`$GIT_DIR/zekini-lint-ok`, the tree SHA). Lint is a pure function of the
+# tree, so when HEAD's tree is that tree and nothing is dirty, running it
+# again costs minutes and proves nothing. Any other state (amend, rebase,
+# merge, an edit, no receipt) lints as before, and ZEKINI_FULL_GATE forces it.
+zekini_lint_done=0
+if [ "${ZEKINI_FULL_GATE:-}" != "true" ]; then
+  zekini_lint_ok_file="$(git rev-parse --git-path zekini-lint-ok 2>/dev/null || true)"
+  if [ -n "$zekini_lint_ok_file" ] && [ -f "$zekini_lint_ok_file" ] \
+    && [ "$(head -n 1 "$zekini_lint_ok_file" 2>/dev/null)" = "$(git rev-parse --verify -q 'HEAD^{tree}' 2>/dev/null)" ] \
+    && git diff --quiet 2>/dev/null && git diff --cached --quiet 2>/dev/null; then
+    echo "▶ pre-push: mago lint skipped — pre-commit linted this exact tree (ZST-1425)."
+    zekini_lint_done=1
+  fi
+fi
+
+if [ "$zekini_lint_done" -eq 1 ]; then
+  :
+elif [ -f app/Console/Commands/LintGate.php ]; then
   echo "▶ pre-push: mago lint (ops:lint)…"
   sail_run php artisan ops:lint || fail "lint"
 else
@@ -2501,6 +2610,20 @@ elif [ -f web/package.json ]; then
   # type-checking, so a broken file tests green.
   echo "▶ pre-push: web typecheck…"
   web_npm_run typecheck || fail "web typecheck"
+
+  # ZST-1424: `tsc -b` (build mode) as its own hard gate. A `typecheck` script of `tsc --noEmit` does
+  # not follow tsconfig project references (tsconfig.app.json, tsconfig.node.json), while the deploy's
+  # `npm run build` runs `tsc -b`: Accounting's TS2367 in web/src/portal/CashSlipScreen.tsx passed the
+  # push and failed seven box deploys (ACC-1089). Same command as the build, so a type error that would
+  # fail the deploy fails the push.
+  if [ -f web/tsconfig.json ]; then
+    echo "▶ pre-push: web tsc -b…"
+    if [ "$web_is_workspace" = "1" ]; then
+      sail_run npm exec --workspace web -- tsc -b || fail "web tsc -b"
+    else
+      sail_run npm --prefix web exec -- tsc -b || fail "web tsc -b"
+    fi
+  fi
 
   # Hard gate. Runs the real production build — the same command the deploy runs.
   #

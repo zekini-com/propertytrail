@@ -428,8 +428,22 @@ while :; do
     echo "  (currently at front: #${front:-?}). Run \`$0 --status\` to see who holds it and since when." >&2
     echo "  Waiting longer (ZEKINI_TEST_LOCK_WAIT_TIMEOUT=<seconds>) only helps if the holder is a" >&2
     echo "  suite that is about to finish. If it is a long job, that is the bug — run YOUR suite" >&2
-    echo "  outside the lock on the exact commit, confirm it green, and push with --no-verify." >&2
+    echo "  outside the lock on the exact commit, confirm it green, and push through bin/zekini-push" >&2
+    echo "  (green receipt), never a bare --no-verify." >&2
     exit 1
+  fi
+  # ZST-1425: say where in the line this run stands, once a minute, so a long
+  # wait reads as a queue and not a hang (position, who is at the front).
+  if [ "$waited" -gt 0 ] && [ $((waited % 60)) -lt "$POLL" ]; then
+    ahead=0
+    for zekini_t in "$QUEUE_DIR"/*.*; do
+      [ -e "$zekini_t" ] || continue
+      zekini_tn="$(basename "$zekini_t")"
+      zekini_tn="${zekini_tn%%.*}"
+      case "$zekini_tn" in '' | *[!0-9]*) continue ;; esac
+      [ "$((10#$zekini_tn))" -lt "$((10#$ticket))" ] && ahead=$((ahead + 1))
+    done
+    echo "▶ fleet-test-lock: still waiting, ${ahead} run(s) ahead of ticket #${ticket}, #${front:-?} at the front, waited ${waited}s of ${WAIT_TIMEOUT}s."
   fi
   sleep "$POLL"
   waited=$((waited + POLL))
