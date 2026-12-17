@@ -6,6 +6,7 @@ export default defineConfig({
     test: {
         environment: 'jsdom',
         include: ['src/**/*.test.tsx'],
+        setupFiles: ['src/test/console-error-guard.setup.ts'],
         coverage: {
             provider: 'v8',
             include: ['src/ItemPhotos.tsx'],

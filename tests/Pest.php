@@ -7,10 +7,17 @@ use App\Factories\UserWriteFactory;
 use App\Models\Organisation;
 use App\Models\User;
 use App\Support\Tenancy\CurrentOrganisation;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\ConsoleErrorGuard;
 use Tests\TestCase;
 use Zekini\Auth\Enums\TermsAcceptanceSource;
 
 uses(TestCase::class)->in('Feature');
+
+uses(TestCase::class, RefreshDatabase::class)
+    ->group('browser')
+    ->beforeEach(fn() => ConsoleErrorGuard::install())
+    ->in('Browser');
 
 /** @return array{organisation: Organisation, user: User} */
 function tenantUser(string $suffix = 'alpha'): array

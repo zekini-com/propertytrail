@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import CaptureSignOff from './CaptureSignOff';
 
 const review = (status: string, signed: object | null = null) => ({
@@ -20,9 +20,15 @@ const review = (status: string, signed: object | null = null) => ({
 
 const props = { apiBase: '/api/v1', token: 'secret', unlock: null, passkeyRegistered: false, onUnlock: vi.fn(), onFix: vi.fn(), onBack: vi.fn() };
 
+beforeEach(() => {
+    // jsdom has no canvas and logs "Not implemented" through console.error; the pad only needs a context object.
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as CanvasRenderingContext2D);
+});
+
 afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
 });
 
 describe('tenant sign-off', () => {
