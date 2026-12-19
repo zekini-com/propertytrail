@@ -12,10 +12,12 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 use Zekini\Auth\Enums\TermsAcceptanceSource;
 use Zekini\GoogleSignIn\Contracts\SignedInResponder;
+use Zekini\GoogleSignIn\Sso\FleetSso;
 
 /**
- * What happens once Google has identified a user. Google does not stand in for two-factor authentication:
- * such an account goes to the code step, signed out. Everyone else is signed in and lands on the app.
+ * What happens once Google or Fleet SSO has identified a user. Google does not stand in for two-factor
+ * authentication: such an account goes to the code step, signed out. Fleet SSO does (standards
+ * docs/authentication.md section 10). Everyone else is signed in and lands on the app.
  */
 final readonly class GoogleSignedInResponder implements SignedInResponder
 {
@@ -29,7 +31,11 @@ final readonly class GoogleSignedInResponder implements SignedInResponder
         // Before the user is authenticated, the order that is safe against session fixation.
         $request->session()->regenerate();
 
-        if ($user instanceof User && $user->getAttribute('two_factor_confirmed_at') !== null) {
+        if (
+            $user instanceof User
+            && $user->getAttribute('two_factor_confirmed_at') !== null
+            && !FleetSso::signedIn($request)
+        ) {
             $request->session()->put(['login.id' => $user->getKey(), 'login.remember' => false]);
 
             return redirect('/app?auth_error=google_two_factor');
@@ -38,7 +44,7 @@ final readonly class GoogleSignedInResponder implements SignedInResponder
         Auth::login($user);
         $request->session()->put('two_factor_verified', true);
 
-        // The sign-in page states, under the Google button, that continuing accepts the terms.
+        // The sign-in page states, under the Google and SSO buttons, that continuing accepts the terms.
         if ($user instanceof User && !$this->users->hasAcceptedTerms($user)) {
             $this->users->acceptTerms($user, TermsAcceptanceSource::Social);
         }

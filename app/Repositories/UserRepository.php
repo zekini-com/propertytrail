@@ -27,6 +27,11 @@ final class UserRepository
         return User::query()->where('google_id', $googleId)->first();
     }
 
+    public function findBySsoSubject(string $subject): ?User
+    {
+        return User::query()->where('sso_subject', $subject)->first();
+    }
+
     /** The email is matched without regard to case, as sign-in does. */
     public function findByEmail(string $email): ?User
     {

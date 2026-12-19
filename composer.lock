@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d02491233dcb7755049b347ca70d79c8",
+    "content-hash": "7940c661d5943758f8598c7b1d2f8080",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -10012,11 +10012,11 @@
         },
         {
             "name": "zekini/google-signin",
-            "version": "v1.1.0",
+            "version": "v1.4.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:zekini-com/google-signin.git",
-                "reference": "1991ea9151970a665b11931d3b4942922f83e8f8"
+                "reference": "c5574a92d45850fddf3a2417fe2b2ef7be9e5f7b"
             },
             "require": {
                 "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
@@ -10076,7 +10076,7 @@
                 "sign-in",
                 "socialite"
             ],
-            "time": "2026-12-01T04:51:24+00:00"
+            "time": "2026-12-19T09:00:26+00:00"
         },
         {
             "name": "zekini/pulse-laravel-sdk",

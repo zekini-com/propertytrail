@@ -19,6 +19,7 @@ use Laravel\Sanctum\HasApiTokens;
  * @property int $id
  * @property string $name
  * @property string $email
+ * @property string|null $sso_subject
  */
 #[Fillable([
     'uuid',
@@ -31,7 +32,7 @@ use Laravel\Sanctum\HasApiTokens;
     'two_factor_recovery_codes',
     'two_factor_confirmed_at',
 ])]
-#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
+#[Hidden(['password', 'remember_token', 'sso_subject', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     use HasApiTokens;

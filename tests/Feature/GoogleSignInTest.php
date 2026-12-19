@@ -4,25 +4,12 @@ declare(strict_types=1);
 
 use App\Models\TermsAcceptance;
 use App\Models\User;
-use Laravel\Socialite\Facades\Socialite;
-use Laravel\Socialite\Two\User as GoogleUser;
 
 use function Pest\Laravel\get;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(fn() => resetTenant());
-
-function fakeGoogleUser(string $email, bool $verified = true, string $id = 'google-123'): void
-{
-    $googleUser = new GoogleUser()->setRaw(['email_verified' => $verified])->map([
-        'id' => $id,
-        'name' => 'Google Person',
-        'email' => $email,
-    ]);
-
-    Socialite::shouldReceive('driver->user')->andReturn($googleUser);
-}
 
 it('creates an account with its own organisation from a verified Google email', function (): void {
     fakeGoogleUser('new-google@example.test');
