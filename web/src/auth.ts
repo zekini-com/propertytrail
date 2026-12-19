@@ -9,6 +9,9 @@ export type Bootstrap = AuthBootstrap & {
     termsUrl: string;
     currentOrganisationId: number | null;
     googleEnabled: boolean;
+    ssoEnabled?: boolean;
+    /** This session began at Fleet SSO, so signing out has to end it there too. */
+    ssoSession?: boolean;
     /** Where the websocket is (App\Support\RealtimeConfig); null while live updates are off. */
     realtime?: RealtimeConfig | null;
 };

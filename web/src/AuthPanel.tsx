@@ -9,8 +9,8 @@ import {
 import { type FormEvent, useEffect, useState } from 'react';
 import type { Bootstrap } from './auth';
 
-/** Why the last Google sign-in was refused. The server hands it over once, so a reload does not repeat it. */
-function useGoogleNotice(enabled: boolean): string | null {
+/** Why the last Google or SSO sign-in was refused. The server hands it over once, so a reload does not repeat it. */
+function useSignInNotice(enabled: boolean): string | null {
     const [notice, setNotice] = useState<string | null>(null);
 
     useEffect(() => {
@@ -97,7 +97,9 @@ function GoogleTwoFactor({ bootstrap }: { bootstrap: Bootstrap }) {
 export function AuthPanel({ bootstrap }: { bootstrap: Bootstrap }) {
     const [organisationName, setOrganisationName] = useState('');
     const [authError] = useState(() => new URLSearchParams(window.location.search).get('auth_error') ?? '');
-    const googleError = useGoogleNotice(bootstrap.googleEnabled && authError === '');
+    const signInError = useSignInNotice((bootstrap.googleEnabled || bootstrap.ssoEnabled === true) && authError === '');
+
+    const providers = [bootstrap.googleEnabled && 'Google', bootstrap.ssoEnabled && 'SSO'].filter(Boolean).join(' or ');
 
     // Read once, then drop it from the address bar so it does not come back after a reload or sign-out.
     useEffect(() => {
@@ -145,18 +147,25 @@ export function AuthPanel({ bootstrap }: { bootstrap: Bootstrap }) {
                 </>
             }
             socialLogin={
-                bootstrap.googleEnabled ? (
-                    <>
-                        {googleError && (
-                            <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
-                                {googleError}
-                            </p>
-                        )}
+                <>
+                    {signInError && (
+                        <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">
+                            {signInError}
+                        </p>
+                    )}
+                    {bootstrap.googleEnabled && (
                         <a href="/auth/google" className={`${buttonClass('secondary')} w-full`}>
                             Continue with Google
                         </a>
+                    )}
+                    {bootstrap.ssoEnabled && (
+                        <a href="/auth/sso" className={`${buttonClass('secondary')} w-full`}>
+                            Sign in with SSO
+                        </a>
+                    )}
+                    {providers !== '' && (
                         <p className="text-xs font-normal text-slate-500">
-                            By continuing with Google you accept the{' '}
+                            By continuing with {providers} you accept the{' '}
                             <a
                                 href={bootstrap.termsUrl}
                                 target="_blank"
@@ -167,12 +176,13 @@ export function AuthPanel({ bootstrap }: { bootstrap: Bootstrap }) {
                             </a>
                             .
                         </p>
-                    </>
-                ) : (
-                    <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
-                        Google sign-in is not configured yet. Ask the owner to add the Google OAuth client details.
-                    </p>
-                )
+                    )}
+                    {!bootstrap.googleEnabled && (
+                        <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-500">
+                            Google sign-in is not configured yet. Ask the owner to add the Google OAuth client details.
+                        </p>
+                    )}
+                </>
             }
         />
     );

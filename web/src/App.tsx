@@ -10,6 +10,7 @@ import { ProfileMenu } from './ProfileMenu';
 import PublicFooter from './PublicFooter';
 import SetupPanel from './SetupPanel';
 import { fetchMe, firstError, logout, type AuthUser, type Bootstrap } from './auth';
+import { signOutOfSso } from './ssoSignOut';
 import { WALLBOARD_API_BASE } from './wallboard';
 
 type Health = {
@@ -63,6 +64,12 @@ export default function App() {
 
         setSigningOut(true);
         setLogoutError(null);
+
+        if (bootstrap.ssoSession === true) {
+            signOutOfSso(bootstrap.csrfToken);
+
+            return;
+        }
 
         try {
             const result = await logout(bootstrap);

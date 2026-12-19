@@ -8,6 +8,8 @@ use App\Models\Organisation;
 use App\Models\User;
 use App\Support\Tenancy\CurrentOrganisation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\User as GoogleUser;
 use Tests\ConsoleErrorGuard;
 use Tests\TestCase;
 use Zekini\Auth\Enums\TermsAcceptanceSource;
@@ -61,4 +63,16 @@ function propertyPayload(string $name = 'Main House'): array
 function resetTenant(): void
 {
     app(CurrentOrganisation::class)->clear();
+}
+
+/** The person Google names at the next callback. */
+function fakeGoogleUser(string $email, bool $verified = true, string $id = 'google-123'): void
+{
+    $googleUser = new GoogleUser()->setRaw(['email_verified' => $verified])->map([
+        'id' => $id,
+        'name' => 'Google Person',
+        'email' => $email,
+    ]);
+
+    Socialite::shouldReceive('driver->user')->andReturn($googleUser);
 }

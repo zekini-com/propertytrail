@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Throwable;
 use Zekini\Auth\Support\AuthBootstrap;
+use Zekini\GoogleSignIn\Sso\FleetSso;
 
 final class SpaController extends Controller
 {
@@ -46,6 +47,8 @@ final class SpaController extends Controller
                     && config('services.google.client_id') !== ''
                     && is_string(config('services.google.client_secret'))
                     && config('services.google.client_secret') !== '',
+            'ssoEnabled' => FleetSso::enabled(),
+            'ssoSession' => FleetSso::signedIn($request),
             ...AuthBootstrap::for($request),
             // After the spread: the package sends its own, unset, termsUrl.
             'termsUrl' => url('/terms'),

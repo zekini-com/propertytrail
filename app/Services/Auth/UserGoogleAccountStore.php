@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Auth;
 
-use App\Factories\OrganisationWriteFactory;
 use App\Factories\UserWriteFactory;
 use App\Models\User;
 use App\Repositories\UserRepository;
 use Illuminate\Contracts\Auth\Authenticatable;
-use Illuminate\Support\Str;
 use Zekini\GoogleSignIn\Contracts\GoogleAccountStore;
 use Zekini\GoogleSignIn\GoogleIdentity;
 
@@ -22,7 +20,7 @@ final readonly class UserGoogleAccountStore implements GoogleAccountStore
     public function __construct(
         private UserRepository $users,
         private UserWriteFactory $userWrites,
-        private OrganisationWriteFactory $organisations,
+        private ProviderAccountOpener $accounts,
     ) {}
 
     #[\Override]
@@ -53,25 +51,10 @@ final readonly class UserGoogleAccountStore implements GoogleAccountStore
         }
     }
 
-    /** A first Google sign-in opens the account with an organisation of its own, as registering does. */
     #[\Override]
     public function createUser(GoogleIdentity $identity): ?Authenticatable
     {
-        $name = $identity->name ?? '';
-
-        $organisation = $this->organisations->create([
-            'name' => ($name !== '' ? $name : 'My') . ' Organisation',
-        ]);
-
-        $user = $this->userWrites->create([
-            'name' => $name !== '' ? $name : 'PropertyTrail User',
-            'email' => $identity->email,
-            'password' => Str::random(32),
-        ]);
-
-        $this->userWrites->attachToOrganisation($user, $organisation, 'admin');
-
-        return $user;
+        return $this->accounts->open($identity);
     }
 
     /**

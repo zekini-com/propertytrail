@@ -38,6 +38,7 @@ use App\Repositories\PropertyRepository;
 use App\Repositories\UserRepository;
 use App\Services\Auth\GoogleSignedInResponder;
 use App\Services\Auth\UserGoogleAccountStore;
+use App\Services\Auth\UserSsoAccountStore;
 use App\Services\AuthEventSubscriber;
 use App\Services\InspectionTemplateService;
 use App\Support\PulseRequestView;
@@ -54,6 +55,8 @@ use Illuminate\Support\ServiceProvider;
 use Laravel\Socialite\Facades\Socialite;
 use Zekini\GoogleSignIn\Contracts\GoogleAccountStore;
 use Zekini\GoogleSignIn\Contracts\SignedInResponder;
+use Zekini\GoogleSignIn\Contracts\SsoAccountStore;
+use Zekini\GoogleSignIn\Contracts\TracksSsoLinks;
 use Zekini\PulseSdk\PulseClient;
 
 class AppServiceProvider extends ServiceProvider
@@ -81,6 +84,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PropertyRegisterAdapterInterface::class, FleetAccountingRegisterAdapter::class);
 
         $this->app->bind(GoogleAccountStore::class, UserGoogleAccountStore::class);
+        $this->app->bind(SsoAccountStore::class, UserSsoAccountStore::class);
+        $this->app->bind(TracksSsoLinks::class, UserSsoAccountStore::class);
         $this->app->bind(SignedInResponder::class, GoogleSignedInResponder::class);
 
         // On the mail manager's own resolution, not in boot(): an early resolution of the default mailer
