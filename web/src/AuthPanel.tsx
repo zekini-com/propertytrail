@@ -8,6 +8,7 @@ import {
 } from '@zekini/auth';
 import { type FormEvent, useEffect, useState } from 'react';
 import type { Bootstrap } from './auth';
+import SsoSignInButton from './SsoSignInButton';
 
 /** Why the last Google or SSO sign-in was refused. The server hands it over once, so a reload does not repeat it. */
 function useSignInNotice(enabled: boolean): string | null {
@@ -158,11 +159,7 @@ export function AuthPanel({ bootstrap }: { bootstrap: Bootstrap }) {
                             Continue with Google
                         </a>
                     )}
-                    {bootstrap.ssoEnabled && (
-                        <a href="/auth/sso" className={`${buttonClass('secondary')} w-full`}>
-                            Sign in with SSO
-                        </a>
-                    )}
+                    {bootstrap.ssoEnabled && <SsoSignInButton className={`${buttonClass('secondary')} w-full`} />}
                     {providers !== '' && (
                         <p className="text-xs font-normal text-slate-500">
                             By continuing with {providers} you accept the{' '}
