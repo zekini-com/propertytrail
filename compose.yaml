@@ -19,10 +19,11 @@ services:
             XDEBUG_MODE: '${SAIL_XDEBUG_MODE:-off}'
             XDEBUG_CONFIG: '${SAIL_XDEBUG_CONFIG:-client_host=host.docker.internal}'
             IGNITION_LOCAL_SITES_PATH: '${PWD}'
-            GIT_SSH_COMMAND: 'ssh -i /run/secrets/pulse_sdk_deploy -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/var/www/html/.github-known-hosts'
+            GIT_SSH_COMMAND: 'ssh -F /run/fleet-packages/config -o UserKnownHostsFile=/run/fleet-packages/known_hosts -o StrictHostKeyChecking=yes'
+            GIT_CONFIG_GLOBAL: /run/fleet-packages/gitconfig
         volumes:
             - '.:/var/www/html'
-            - '${PULSE_SDK_DEPLOY_KEY:-/dev/null}:/run/secrets/pulse_sdk_deploy:ro'
+            - '${FLEET_PACKAGES_DIR:?set FLEET_PACKAGES_DIR in .env}:/run/fleet-packages:ro'
         networks:
             - sail
         depends_on:
