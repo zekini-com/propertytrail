@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 use Zekini\Auth\Enums\TermsAcceptanceSource;
+use Zekini\Auth\Services\FreshSignIn;
 use Zekini\GoogleSignIn\Contracts\SignedInResponder;
 use Zekini\GoogleSignIn\Sso\FleetSso;
 
@@ -23,6 +24,7 @@ final readonly class GoogleSignedInResponder implements SignedInResponder
 {
     public function __construct(
         private UserWriteFactory $users,
+        private FreshSignIn $freshSignIn,
     ) {}
 
     #[\Override]
@@ -43,6 +45,11 @@ final readonly class GoogleSignedInResponder implements SignedInResponder
 
         Auth::login($user);
         $request->session()->put('two_factor_verified', true);
+
+        // Fleet SSO can sign somebody in with no prompt, so only Google counts as the person being there.
+        if (!FleetSso::signedIn($request)) {
+            $this->freshSignIn->record($request, $user);
+        }
 
         // The sign-in page states, under the Google and SSO buttons, that continuing accepts the terms.
         if ($user instanceof User && !$this->users->hasAcceptedTerms($user)) {

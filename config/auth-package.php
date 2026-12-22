@@ -40,7 +40,7 @@ return [
     ],
     'api_session' => [
         'enabled' => (bool) env('AUTH_API_SESSION_ENFORCEMENT', true),
-        'open_paths' => ['login', 'logout', 'two-factor/*', 'GET:user', 'api-tokens'],
+        'open_paths' => ['login', 'logout', 'two-factor/challenge', 'GET:user', 'api-tokens'],
     ],
     'step_up' => [
         'max_attempts' => (int) env('AUTH_TWO_FACTOR_STEP_UP_MAX_ATTEMPTS', 5),
@@ -51,4 +51,7 @@ return [
         'password_max_attempts' => (int) env('AUTH_PASSWORD_STEP_UP_MAX_ATTEMPTS', 5),
         'password_decay_seconds' => (int) env('AUTH_PASSWORD_STEP_UP_DECAY_SECONDS', 60),
     ],
+    // Google opens accounts with a password nobody was shown, so a Google sign-in from the last minutes stands in for
+    // it when turning two-factor on, adding a passkey or changing the email.
+    'fresh_sign_in_minutes' => (int) env('AUTH_FRESH_SIGN_IN_MINUTES', 10),
 ];

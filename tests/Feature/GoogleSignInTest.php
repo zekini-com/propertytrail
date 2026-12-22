@@ -6,6 +6,7 @@ use App\Models\TermsAcceptance;
 use App\Models\User;
 
 use function Pest\Laravel\get;
+use function Pest\Laravel\postJson;
 
 uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
@@ -100,4 +101,14 @@ it('does not send the visitor to Google without a client id', function (): void 
 
 it('keeps the address an older app bundle links to', function (): void {
     get('/auth/google/redirect')->assertRedirect('/auth/google');
+});
+
+it('lets somebody who joined through Google turn two-factor on without a password they never had', function (): void {
+    fakeGoogleUser('no-password@example.test');
+    get('/auth/google/callback')->assertRedirect('/app');
+
+    postJson('/api/v1/auth/two-factor/enable')->assertOk();
+
+    $this->travel(11)->minutes();
+    postJson('/api/v1/auth/two-factor/enable')->assertForbidden();
 });
