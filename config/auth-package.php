@@ -40,7 +40,7 @@ return [
     ],
     'api_session' => [
         'enabled' => (bool) env('AUTH_API_SESSION_ENFORCEMENT', true),
-        'open_paths' => ['login', 'logout', 'two-factor/*', 'GET:user', 'api-tokens'],
+        'open_paths' => ['login', 'logout', 'two-factor/challenge', 'GET:user', 'api-tokens'],
     ],
     'step_up' => [
         'max_attempts' => (int) env('AUTH_TWO_FACTOR_STEP_UP_MAX_ATTEMPTS', 5),
