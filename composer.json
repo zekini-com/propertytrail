@@ -35,7 +35,7 @@
         }
     ],
     "require": {
-        "php": "^8.4",
+        "php": "^8.5",
         "dedoc/scramble": "^0.13.42",
         "dompdf/dompdf": "^3.1",
         "guzzlehttp/guzzle": "^7.10",

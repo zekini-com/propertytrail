@@ -1,4 +1,8 @@
 {
+    "agents": [
+        "claude_code",
+        "opencode"
+    ],
     "cloud": true,
     "guidelines": true,
     "mcp": true,
@@ -11,6 +15,7 @@
         "laravel-best-practices",
         "testing-best-practices",
         "socialite-development",
+        "echo-development",
         "tailwindcss-development"
     ]
 }
