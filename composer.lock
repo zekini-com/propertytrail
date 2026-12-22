@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9a7a9b698b3bb0388ecafaaaba3674eb",
+    "content-hash": "3a37bf09541cbc6fafc7b2b4139a1ecb",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -9875,11 +9875,11 @@
         },
         {
             "name": "zekini/auth",
-            "version": "v0.8.0",
+            "version": "v0.8.1",
             "source": {
                 "type": "git",
                 "url": "git@github.com:zekini-com/auth.git",
-                "reference": "5f2cd7893ce35979c80e2fb51a7339cb3401e932"
+                "reference": "57734808053d48131a7ce39d2063f8eb474d3a4c"
             },
             "require": {
                 "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
@@ -9942,7 +9942,7 @@
                 "turnstile",
                 "two-factor"
             ],
-            "time": "2026-12-22T20:10:56+00:00"
+            "time": "2026-12-22T21:09:54+00:00"
         },
         {
             "name": "zekini/bot-check",

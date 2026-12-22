@@ -210,22 +210,21 @@ it('refuses a removed person a Google sign-in', function (): void {
     $this->assertGuest();
 });
 
-it('refuses a removed person a password reset', function (): void {
-    ['user' => $user] = tenantUser('sso-reset');
-    $token = app('auth.password.broker')->createToken($user);
-    $password = $user->refresh()->getAttribute('password');
-    ssoPolicy(['disabled_emails' => [$user->email]]);
+// These repeat zekini/auth's work without its checks: no code to turn two-factor off, no password to change the email.
+it('answers none of the routes Fortify brings', function (string $method, string $path): void {
+    ['user' => $user] = tenantUser('fortify-routes');
 
-    postJson(route('password.email'), ['email' => $user->email])->assertJsonValidationErrorFor('email');
-    postJson(route('password.update'), [
-        'email' => $user->email,
-        'token' => $token,
-        'password' => 'a-New-passw0rd-here',
-        'password_confirmation' => 'a-New-passw0rd-here',
-    ])->assertJsonValidationErrorFor('email');
+    $status = $this->actingAs($user)->json($method, $path)->status();
 
-    expect($user->refresh()->getAttribute('password'))->toBe($password);
-});
+    expect($status)->toBeIn([404, 405]);
+})->with([
+    ['DELETE', '/user/two-factor-authentication'],
+    ['POST',   '/user/two-factor-recovery-codes'],
+    ['PUT',    '/user/profile-information'],
+    ['PUT',    '/user/password'],
+    ['POST',   '/forgot-password'],
+    ['POST',   '/reset-password'],
+]);
 
 it('refuses, then deletes, the API tokens of a removed person and keeps their data', function (): void {
     ['organisation' => $organisation, 'user' => $user] = tenantUser('sso-token');
