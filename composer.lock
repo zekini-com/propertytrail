@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "294aa39ad3a1b5ae5f28436db1491540",
+    "content-hash": "c1ab6fd58809982eda59cdedb1b1ba5e",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -10080,11 +10080,11 @@
         },
         {
             "name": "zekini/pulse-laravel-sdk",
-            "version": "v0.5.1",
+            "version": "v0.5.2",
             "source": {
                 "type": "git",
                 "url": "git@github.com:zekini-com/pulse-laravel-sdk.git",
-                "reference": "712cd36f9848369bc72b8e9d57d2a024cef591a1"
+                "reference": "502ae949d4f6355a6d4293f81e9519a886c278b6"
             },
             "require": {
                 "illuminate/bus": "^13.26",
@@ -10144,7 +10144,7 @@
                 "pulse",
                 "telemetry"
             ],
-            "time": "2026-12-23T04:28:11+00:00"
+            "time": "2026-12-23T05:21:56+00:00"
         },
         {
             "name": "zekini/restore-from-prod",
@@ -15447,5 +15447,5 @@
         "php": "^8.5"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }
