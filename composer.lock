@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5579440f20c193b04352f593bf58b5d2",
+    "content-hash": "cf72de24988e11e0ebc4ac7a3e158ce6",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -10220,11 +10220,11 @@
         },
         {
             "name": "zekini/wallboard",
-            "version": "v0.17.0",
+            "version": "v0.18.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:zekini-com/wallboard.git",
-                "reference": "96b3e1a7af79dee2371f269033a356230b735685"
+                "reference": "5c5b25f2f39865bcabf9d3ffd65b0cedef2ec00b"
             },
             "require": {
                 "illuminate/broadcasting": "^11.0 || ^12.0 || ^13.0",
@@ -10236,7 +10236,7 @@
                 "php": "^8.4"
             },
             "require-dev": {
-                "carthage-software/mago": "1.42.0",
+                "carthage-software/mago": "1.46.0",
                 "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
                 "pestphp/pest": "^4.7",
                 "pestphp/pest-plugin-laravel": "^4.1"
@@ -10283,7 +10283,7 @@
                 "laravel",
                 "wallboard"
             ],
-            "time": "2026-12-05T10:19:07+00:00"
+            "time": "2026-12-23T11:27:00+00:00"
         }
     ],
     "packages-dev": [
@@ -15448,5 +15448,5 @@
         "php": "^8.5"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }

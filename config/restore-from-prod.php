@@ -142,6 +142,7 @@ return [
 
         // Dashboards (zekini/wallboard). A share link and its passcode are credentials; the seats identify screens.
         'wallboard_dashboards' => ['columns' => [
+            'share_channel' => 'nulled',
             'share_token' => 'nulled',
             'share_passcode_hash' => 'nulled',
             'share_seats' => 'nulled',
