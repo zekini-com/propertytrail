@@ -396,3 +396,36 @@ it('rejects a lease upload without a phase or with a room from another property'
         ))
         ->assertUnprocessable();
 });
+
+it('refuses to replace a photo that belongs to another record', function (): void {
+    $upload = fn(
+        int $leaseId,
+        string $bytes,
+        ?int $replaces = null,
+    ) => ($this->client)()->postJson('/api/v1/evidence/upload', leasePhotoPayload(
+        $leaseId,
+        $bytes,
+        'incoming',
+        null,
+        '2026-01-02 10:00:00',
+        $replaces,
+    ));
+    $otherLease = ($this->client)()
+        ->postJson('/api/v1/properties/' . $this->property['id'] . '/leases', [
+            'lease_reference' => 'LEASE-OTHER',
+            'tenant_name' => 'B. Tenant',
+            'start_date' => '2027-01-01',
+            'status' => 'active',
+        ])
+        ->assertCreated()
+        ->json('data');
+
+    $upload($otherLease['id'], 'their-bytes')->assertCreated();
+    $theirs = EvidenceLink::query()->sole();
+
+    $upload($this->lease['id'], 'my-bytes', $theirs->id)
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'The photo being replaced does not belong to this record.');
+
+    expect(EvidenceLink::query()->count())->toBe(1);
+});

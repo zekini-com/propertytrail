@@ -157,6 +157,7 @@ return [
         'fleet_sso_unlinked_accounts' => $truncate,
         'capture_passkeys' => $truncate,
         'billing_event_outboxes' => $truncate,
+        'billing_webhook_events' => $truncate,
         'jobs' => $truncate,
         'job_batches' => $truncate,
         'failed_jobs' => $truncate,

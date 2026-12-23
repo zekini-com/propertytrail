@@ -65,6 +65,12 @@ final class InspectionSignature extends Model
         return $this->belongsTo(Inspection::class);
     }
 
+    /** The tenant's signature was drawn in a staff member's session, not on the tenant's own link. */
+    public function recordedByStaff(): bool
+    {
+        return $this->party === self::PARTY_TENANT && $this->signed_via === self::VIA_APP;
+    }
+
     /** @return array<string, mixed> */
     public function payload(bool $withImage = false): array
     {
@@ -74,6 +80,7 @@ final class InspectionSignature extends Model
                 'signer_name' => $this->signer_name,
                 'signed_at' => $this->signed_at->toIso8601String(),
                 'signed_via' => $this->signed_via,
+                'recorded_by_staff' => $this->recordedByStaff(),
             ] + ($withImage ? ['signature_image' => $this->signature_image] : [])
         );
     }

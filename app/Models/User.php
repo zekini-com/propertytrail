@@ -42,6 +42,16 @@ class User extends Authenticatable
     use Notifiable;
     use TwoFactorAuthenticatable;
 
+    /** A new password ends every API token, whichever route changed it. */
+    protected static function booted(): void
+    {
+        static::updated(static function (User $user): void {
+            if ($user->wasChanged('password')) {
+                $user->tokens()->delete();
+            }
+        });
+    }
+
     /**
      * @return array<string, string>
      */

@@ -9,6 +9,7 @@ use App\Models\Inspection;
 use App\Models\SigningAccessLog;
 use App\Models\SigningToken;
 use App\Support\Tenancy\CurrentOrganisation;
+use Illuminate\Support\Facades\View;
 
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
@@ -52,7 +53,7 @@ it('lets the landlord sign in the app and records the timestamp and audit event'
         'party' => 'landlord',
         'signer_name' => 'Lara Landlord',
         'signature' => PNG_SIGNATURE,
-    ])->assertCreated()->assertJsonPath('data.signatures.0.party', 'landlord')->assertJsonPath('data.signatures.0.signed_via', 'app')->assertJsonPath('data.signatures.0.signer_name', 'Lara Landlord');
+    ])->assertCreated()->assertJsonPath('data.signatures.0.party', 'landlord')->assertJsonPath('data.signatures.0.signed_via', 'app')->assertJsonPath('data.signatures.0.signer_name', 'Lara Landlord')->assertJsonPath('data.signatures.0.recorded_by_staff', false);
 
     $audit = AuditLog::query()->where('event', 'signed')->firstOrFail();
     expect($audit->new_values['party'])->toBe('landlord')->and($audit->new_values)->not->toHaveKey('signature_image');
@@ -108,6 +109,8 @@ it('lets a tenant sign from a link with no account and the link is single use', 
         ->toHaveCount(1)
         ->and($payload->json('data.signatures.0.signed_via'))
         ->toBe('link')
+        ->and($payload->json('data.signatures.0.recorded_by_staff'))
+        ->toBeFalse()
         ->and($payload->json('data.signatures.0.signed_at'))
         ->not->toBeNull();
 });
@@ -160,4 +163,24 @@ it('issuing a new link revokes the previous live link for that party', function 
     $this->app['auth']->forgetGuards();
 
     getJson("/api/v1/sign/{$first}")->assertStatus(410);
+});
+
+it('says so when a tenant signature was recorded in a staff session', function (): void {
+    ($this->asOwner)()->postJson("/api/v1/inspections/{$this->inspection->id}/signatures", [
+        'party' => 'tenant',
+        'signer_name' => 'Tom Tenant',
+        'signature' => PNG_SIGNATURE,
+    ])->assertCreated()->assertJsonPath('data.signatures.0.recorded_by_staff', true);
+
+    $data = [];
+    View::composer('reports.inspection', function ($view) use (&$data): void {
+        $data = $view->getData();
+    });
+    ($this->asOwner)()->postJson("/api/v1/inspections/{$this->inspection->id}/signatures", [
+        'party' => 'landlord',
+        'signer_name' => 'Lara Landlord',
+        'signature' => PNG_SIGNATURE,
+    ])->assertCreated();
+
+    expect(substr_count(view('reports.inspection', $data)->render(), 'Recorded in a staff session'))->toBe(1);
 });

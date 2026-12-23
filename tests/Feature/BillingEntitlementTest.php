@@ -12,6 +12,7 @@ use App\Services\SigningService;
 use App\Support\FleetServiceToken;
 use App\Support\Tenancy\CurrentOrganisation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 
 use function Pest\Laravel\withHeader;
@@ -111,6 +112,7 @@ it('accepts a signed webhook, changes only that tenant and rejects a bad signatu
 
     $beta = app(App\Factories\OrganisationWriteFactory::class)->create(['name' => 'Organisation Beta']);
     $payload = [
+        'event_id' => 'evt-upgrade',
         'event_type' => 'customer_upgraded',
         'data' => [
             'organisation_uuid' => $this->organisation->uuid,
@@ -274,4 +276,58 @@ it('queues a failed Fleet Accounting event for retry', function (): void {
     $eventRequests = collect(Http::recorded())
         ->filter(fn(array $pair): bool => str_contains($pair[0]->url(), '/api/v1/machine/events'));
     expect($eventRequests)->toHaveCount(2);
+});
+
+it('ignores a replayed billing webhook and refuses one without an event id', function (): void {
+    config(['services.accounting.webhook_secret' => 'webhook-secret']);
+    $send = fn(array $payload) => $this->postJson('/api/v1/billing/webhook', $payload, [
+        'X-Fleet-Signature' => hash_hmac('sha256', json_encode($payload, JSON_THROW_ON_ERROR), 'webhook-secret'),
+    ]);
+    $data = ['organisation_uuid' => $this->organisation->uuid, 'plan_code' => 'landlord'];
+    $upgrade = ['event_id' => 'evt-1', 'event_type' => 'customer_upgraded', 'data' => $data];
+
+    $send($upgrade)->assertOk();
+    expect($this->organisation->refresh()->settings['plan'])->toBe('landlord');
+
+    $send(['event_id' => 'evt-2', 'event_type' => 'subscription_cancelled', 'data' => $data])->assertOk();
+    $send($upgrade)->assertOk();
+    expect($this->organisation->refresh()->settings['plan'])->toBe('free');
+
+    $send(['event_type' => 'customer_upgraded', 'data' => $data])->assertUnprocessable();
+    expect($this->organisation->refresh()->settings['plan'])->toBe('free');
+});
+
+it('allows one organisation per person on the free plan', function (): void {
+    $open = fn() => billingClient($this->user, $this->organisation->id)->postJson('/api/v1/organisations', [
+        'name' => 'Another',
+    ]);
+
+    $open()->assertPaymentRequired()->assertJsonPath('code', 'plan_limit')->assertJsonPath('upgrade.plan', 'starter');
+    expect($this->user->organisations()->count())->toBe(1);
+
+    $this->organisation->forceFill(['settings' => ['plan' => 'starter']])->save();
+
+    $open()->assertCreated();
+    $open()->assertPaymentRequired();
+});
+
+it('holds the organisation row while it checks a limit and records the usage', function (): void {
+    app(CurrentOrganisation::class)->set($this->organisation->id);
+    $outside = DB::transactionLevel();
+    $steps = [];
+    DB::listen(function ($query) use (&$steps): void {
+        if (str_contains($query->sql, 'for update') && str_contains($query->sql, '"organisations"')) {
+            $steps[] = ['lock', DB::transactionLevel()];
+        }
+        if (str_starts_with($query->sql, 'insert into "usage_records"')) {
+            $steps[] = ['usage', DB::transactionLevel()];
+        }
+    });
+
+    app(PropertyWriteFactory::class)->create(propertyPayload('Locked House'));
+
+    expect(array_column($steps, 0))
+        ->toBe(['lock', 'usage'])
+        ->and(min(array_column($steps, 1)))
+        ->toBeGreaterThan($outside);
 });

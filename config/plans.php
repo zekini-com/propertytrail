@@ -12,6 +12,7 @@ return [
 
     'default_plan' => 'free',
 
+    // ai_review_monthly_calls: one call reviews one room; counted per organisation per UTC month.
     'plans' => [
         'free' => [
             'name' => 'Free',
@@ -19,6 +20,7 @@ return [
             'property_limit' => 1,
             'inspection_allowance' => 1,
             'signing_link_limit' => 2,
+            'ai_review_monthly_calls' => 40,
             'watermark' => true,
             'custom_logo' => false,
         ],
@@ -28,6 +30,7 @@ return [
             'property_limit' => 3,
             'inspection_allowance' => null,
             'signing_link_limit' => 50,
+            'ai_review_monthly_calls' => 120,
             'watermark' => false,
             'custom_logo' => true,
         ],
@@ -37,6 +40,7 @@ return [
             'property_limit' => 10,
             'inspection_allowance' => null,
             'signing_link_limit' => 200,
+            'ai_review_monthly_calls' => 300,
             'watermark' => false,
             'custom_logo' => true,
         ],
@@ -46,6 +50,7 @@ return [
             'property_limit' => 30,
             'inspection_allowance' => null,
             'signing_link_limit' => 500,
+            'ai_review_monthly_calls' => 600,
             'watermark' => false,
             'custom_logo' => true,
         ],
@@ -55,6 +60,7 @@ return [
             'property_limit' => 100,
             'inspection_allowance' => null,
             'signing_link_limit' => null,
+            'ai_review_monthly_calls' => 1_000,
             'watermark' => false,
             'custom_logo' => true,
         ],

@@ -9,6 +9,7 @@ use App\Models\Property;
 use App\Models\UsageRecord;
 use App\Services\Billing\EntitlementService;
 use App\Support\Tenancy\CurrentOrganisation;
+use Illuminate\Support\Facades\DB;
 
 final class PropertyWriteFactory
 {
@@ -27,17 +28,19 @@ final class PropertyWriteFactory
             $organisation = $candidate instanceof Organisation ? $candidate : null;
         }
 
-        if ($organisation !== null) {
-            $this->billing->assertCan('property', $organisation);
-        }
+        return DB::transaction(function () use ($data, $organisation): Property {
+            if ($organisation !== null) {
+                $this->billing->assertCan('property', $organisation);
+            }
 
-        $property = Property::query()->create($data);
+            $property = Property::query()->create($data);
 
-        if ($organisation !== null) {
-            $this->billing->recordUsage(UsageRecord::KIND_PROPERTY, $organisation, $property->id, 'property');
-        }
+            if ($organisation !== null) {
+                $this->billing->recordUsage(UsageRecord::KIND_PROPERTY, $organisation, $property->id, 'property');
+            }
 
-        return $property;
+            return $property;
+        });
     }
 
     /** @param array<string, mixed> $data */

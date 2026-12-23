@@ -17,10 +17,12 @@ use App\Models\OrganisationInvitation;
 use App\Models\User;
 use App\Repositories\OrganisationRepository;
 use App\Repositories\UserRepository;
+use App\Services\Billing\EntitlementService;
 use App\Services\ReportBrandingService;
 use App\Support\Tenancy\CurrentOrganisation;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -33,6 +35,7 @@ final class OrganisationController extends Controller
         private readonly UserWriteFactory $userWriteFactory,
         private readonly CurrentOrganisation $currentOrganisation,
         private readonly ReportBrandingService $branding,
+        private readonly EntitlementService $billing,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -50,8 +53,18 @@ final class OrganisationController extends Controller
     {
         /** @var array<string, mixed> $data */
         $data = $request->validated();
-        $organisation = $this->factory->create($data);
-        $this->userWriteFactory->attachToOrganisation($request->user(), $organisation, 'admin');
+        /** @var User $user */
+        $user = $request->user();
+
+        /** @var Organisation $organisation */
+        $organisation = DB::transaction(function () use ($user, $data): Organisation {
+            $this->billing->assertCanOpenOrganisation($user);
+
+            $organisation = $this->factory->create($data);
+            $this->userWriteFactory->attachToOrganisation($user, $organisation, 'admin');
+
+            return $organisation;
+        });
 
         return response()->json(['data' => $organisation], Response::HTTP_CREATED);
     }

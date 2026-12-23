@@ -11,7 +11,9 @@ use App\Models\AreaRoom;
 use App\Models\CaptureSignOff;
 use App\Models\EvidenceLink;
 use App\Models\Lease;
+use App\Models\Organisation;
 use App\Repositories\AreaRoomRepository;
+use App\Services\Billing\EntitlementService;
 use App\Support\PlainJpeg;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -35,10 +37,13 @@ final class AiRoomReviewService
 
     public const REASON_CAP = 'The AI review has reached its monthly limit.';
 
+    public const REASON_PLAN_CAP = 'Your plan has used its AI reviews for this month.';
+
     public function __construct(
         private readonly AiVisionAdapterInterface $vision,
         private readonly StorageAdapterInterface $storage,
         private readonly AreaRoomRepository $areas,
+        private readonly EntitlementService $billing,
     ) {}
 
     /** Null means the review may start; otherwise why it may not. */
@@ -94,8 +99,10 @@ final class AiRoomReviewService
                 continue;
             }
 
-            if (!$this->withinCap()) {
-                return self::REASON_CAP;
+            $capReached = $this->capReached($lease);
+
+            if ($capReached !== null) {
+                return $capReached;
             }
 
             try {
@@ -208,12 +215,28 @@ final class AiRoomReviewService
         return $sent;
     }
 
-    /** Counts this call against the month; false once the month's cap is used. */
-    private function withinCap(): bool
+    /**
+     * Counts this call against the organisation's plan, then against the whole app. Null while both have room.
+     * An organisation over its plan is stopped first, so its attempts never use up the shared allowance.
+     */
+    private function capReached(Lease $lease): ?string
     {
-        $key = 'ai-review-calls:' . now()->utc()->format('Y-m');
+        $month = 'ai-review-calls:' . now()->utc()->format('Y-m');
+        $organisation = Organisation::query()->find($lease->organisation_id);
+        $plan = $organisation instanceof Organisation ? $this->billing->plan($organisation) : [];
+        $allowance = (int) ($plan['ai_review_monthly_calls'] ?? 0);
+
+        return match (true) {
+            $this->countCall($month . ':organisation:' . $lease->organisation_id) > $allowance => self::REASON_PLAN_CAP,
+            $this->countCall($month) > (int) config('ai.review.monthly_call_cap') => self::REASON_CAP,
+            default => null,
+        };
+    }
+
+    private function countCall(string $key): int
+    {
         Cache::add($key, 0, now()->utc()->endOfMonth()->addDay());
 
-        return Cache::increment($key) <= (int) config('ai.review.monthly_call_cap');
+        return (int) Cache::increment($key);
     }
 }

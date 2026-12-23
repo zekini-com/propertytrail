@@ -7,6 +7,7 @@ export type InspectionSignature = {
     signer_name: string;
     signed_at: string;
     signed_via: string;
+    recorded_by_staff?: boolean;
     signature_image: string;
 };
 
@@ -86,6 +87,11 @@ export default function SignaturesPanel({ apiBase, headers, inspectionId, signat
                                 <p className="text-slate-600">
                                     {signed.signer_name} · {new Date(signed.signed_at).toLocaleString()}
                                 </p>
+                                {signed.recorded_by_staff === true && (
+                                    <p className="text-slate-600">
+                                        Recorded in a staff session, not through the tenant&apos;s own link
+                                    </p>
+                                )}
                             </div>
                         ) : (
                             <span className="ml-3 inline-flex gap-2">
