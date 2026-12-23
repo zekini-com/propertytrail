@@ -8,6 +8,7 @@ use App\Http\Middleware\ForbidProxyTransform;
 use App\Http\Middleware\NoIndexHeader;
 use App\Http\Middleware\RequireResolvedOrganisationForWrites;
 use App\Http\Middleware\ResolveCurrentOrganisation;
+use App\Support\Auth\QuietSsoPolicyOutage;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -66,6 +67,8 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn(Request $request) => $request->is('api/*') || $request->expectsJson());
+
+        $exceptions->report(new QuietSsoPolicyOutage());
 
         $exceptions->render(function (PlanLimitExceeded $exception, Request $request): ?JsonResponse {
             if (!$request->is('api/*') && !$request->expectsJson()) {
