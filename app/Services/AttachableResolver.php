@@ -36,7 +36,10 @@ final class AttachableResolver
             return $this->itemGuard->refusal($id, $data['replaces_link_id'] ?? null);
         }
 
-        if (isset($data['replaces_link_id']) && !$this->ownsPhoto($type, $id, (int) $data['replaces_link_id'])) {
+        if (
+            ($data['replaces_link_id'] ?? null) !== null
+            && !$this->ownsPhoto($type, $id, (int) $data['replaces_link_id'])
+        ) {
             return 'The photo being replaced does not belong to this record.';
         }
 
