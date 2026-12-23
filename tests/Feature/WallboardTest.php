@@ -273,3 +273,46 @@ it('serves the wall page to a screen that is not signed in, and tells the browse
 
     $this->get('/wall')->assertOk()->assertSee('"realtime":null', false);
 });
+
+it('answers figures only to a screen that has its seat on a link with a screen cap', function (): void {
+    ['user' => $admin] = tenantUser('wall-gate');
+    actingAs($admin);
+    $token = wallboardShareToken(wallboardDashboard(WallboardMeasures::PROPERTIES), ['max_viewers' => 1]);
+    app('auth')->forgetGuards();
+    resetTenant();
+
+    $link = ['X-Share-Token' => $token];
+    $first = ['REMOTE_ADDR' => '198.51.100.10'];
+
+    $this->withServerVariables($first)->getJson('/api/v1/wallboard-values/shared', $link)->assertStatus(423);
+    $channel = $this
+        ->withServerVariables($first)
+        ->getJson('/api/v1/wallboard/shared', $link)
+        ->assertOk()
+        ->json('data.channel');
+    $this->withServerVariables($first)->getJson('/api/v1/wallboard-values/shared', $link)->assertOk();
+    $this
+        ->withServerVariables(['REMOTE_ADDR' => '198.51.100.11'])
+        ->getJson('/api/v1/wallboard-values/shared', $link)
+        ->assertStatus(423);
+
+    expect($channel)->toBeString()->not->toBe('');
+});
+
+it('names no live channel to a passcode link before its passcode', function (): void {
+    ['user' => $admin] = tenantUser('wall-gate');
+    actingAs($admin);
+    $token = wallboardShareToken(wallboardDashboard(WallboardMeasures::PROPERTIES), ['passcode' => 'open-sesame']);
+    app('auth')->forgetGuards();
+    resetTenant();
+
+    $link = ['X-Share-Token' => $token];
+
+    $locked = $this->getJson('/api/v1/wallboard/shared', $link)->assertStatus(428);
+    $channel = $this
+        ->getJson('/api/v1/wallboard/shared', $link + ['X-Share-Passcode' => 'open-sesame'])
+        ->assertOk()
+        ->json('data.channel');
+
+    expect($channel)->toBeString()->not->toBe('')->and($locked->getContent())->not->toContain($channel);
+});

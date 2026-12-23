@@ -10,13 +10,12 @@ use App\Support\Wallboard\WallboardCounts;
 use App\Support\Wallboard\WallboardViewer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Symfony\Component\HttpFoundation\Response;
 use Zekini\Wallboard\Contracts\MeasureRegistry;
 use Zekini\Wallboard\Contracts\ViewerResolver;
-use Zekini\Wallboard\Repositories\DashboardRepository;
 use Zekini\Wallboard\Support\Measure;
 use Zekini\Wallboard\Support\SharedDashboardBuilder;
+use Zekini\Wallboard\Support\ShareGate;
 
 /**
  * The figures a dashboard screen loads once, before it follows the pushes: the wallboard package draws the panes
@@ -51,27 +50,15 @@ final class WallboardValueController extends Controller
 
     /**
      * The same for a share link's kiosk, which is not signed in: only the measures on that one dashboard, and only
-     * while the link is live and its passcode, when it has one, is right. The token arrives in a header, never the URL.
+     * past the package's own gate: a live link, its passcode, and a screen that has its seat. The token arrives in a
+     * header, never the URL.
      */
-    public function shared(
-        Request $request,
-        DashboardRepository $dashboards,
-        SharedDashboardBuilder $builder,
-    ): JsonResponse {
-        $token = $request->header('X-Share-Token');
-        $dashboard = is_string($token) && $token !== '' ? $dashboards->findByShareToken($token) : null;
+    public function shared(Request $request, ShareGate $gate, SharedDashboardBuilder $builder): JsonResponse
+    {
+        $dashboard = $gate->check($request);
 
-        if ($dashboard === null || !ctype_digit((string) $dashboard->client_id)) {
+        if (!ctype_digit((string) $dashboard->client_id)) {
             abort(Response::HTTP_NOT_FOUND);
-        }
-
-        $passcode = $request->header('X-Share-Passcode');
-
-        if (
-            $dashboard->share_passcode_hash !== null
-            && !Hash::check(is_string($passcode) ? $passcode : '', $dashboard->share_passcode_hash)
-        ) {
-            abort(Response::HTTP_PRECONDITION_REQUIRED, 'This link needs a passcode.');
         }
 
         $measures = [];
