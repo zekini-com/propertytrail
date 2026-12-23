@@ -155,6 +155,9 @@
                 <img src="{{ $signature->signature_image }}" alt=""><br>
                 {{ $signature->signer_name }}<br>
                 <span class="muted">Signed {{ $signature->signed_at->format('j F Y, H:i') }}</span>
+                @if ($signature->recordedByStaff())
+                    <br><span class="muted">Recorded in a staff session, not through the tenant's own link</span>
+                @endif
             @endif
         </div>
     @endforeach

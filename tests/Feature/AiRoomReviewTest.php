@@ -259,3 +259,30 @@ it('rejects an unknown request kind', function (): void {
         'kind' => 'liability',
     ])->assertUnprocessable();
 });
+
+it('counts AI calls per organisation against its plan, so one customer cannot use up another\'s', function (): void {
+    config(['plans.plans.free.ai_review_monthly_calls' => 1]);
+    ($this->signOff)();
+
+    ($this->review)()->assertCreated();
+    ($this->review)()
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Your plan has used its AI reviews for this month.');
+    expect($this->vision->calls)->toHaveCount(1);
+
+    // The same lease under another organisation stands in for a second customer's own review.
+    $other = tenantUser('airev-other')['organisation'];
+    $lease = App\Models\Lease::query()->allOrganisations()->findOrFail($this->lease['id']);
+    app(App\Support\Tenancy\CurrentOrganisation::class)->set($this->organisation->id);
+    $lease->organisation_id = $other->id;
+
+    expect(app(App\Services\AiRoomReviewService::class)->run($lease, 'incoming'))->toHaveKey('flags');
+    expect($this->vision->calls)->toHaveCount(2);
+});
+
+it('still stops every organisation at the app-wide limit', function (): void {
+    config(['ai.review.monthly_call_cap' => 0]);
+    ($this->signOff)();
+
+    ($this->review)()->assertUnprocessable()->assertJsonPath('message', 'The AI review has reached its monthly limit.');
+});

@@ -166,3 +166,24 @@ it('refuses domain writes when no organisation is resolved', function (): void {
 
     expect($organisation->exists)->toBeTrue();
 });
+
+it('ends every API token when the password changes, and only then', function (): void {
+    ['user' => $user] = tenantUser('tokens');
+    $user->createToken('integration');
+
+    actingAs($user)
+        ->withSession(['two_factor_verified' => true])
+        ->patchJson('/api/v1/auth/user', ['name' => 'Renamed'])
+        ->assertOk();
+    expect($user->tokens()->count())->toBe(1);
+
+    actingAs($user)
+        ->withSession(['two_factor_verified' => true])
+        ->patchJson('/api/v1/auth/user', [
+            'current_password' => 'password',
+            'password' => 'another-long-password-77',
+            'password_confirmation' => 'another-long-password-77',
+        ])
+        ->assertOk();
+    expect($user->tokens()->count())->toBe(0);
+});

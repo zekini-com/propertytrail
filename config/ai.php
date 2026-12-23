@@ -26,6 +26,7 @@ return [
         'max_photos_per_room' => 6,
         'max_rooms_per_run' => 40,
         // Calls per UTC month across the app; the fleet's allowance is shared (ai-inference.md 1a).
+        // Each organisation is held to its own plan first (config/plans.php, ai_review_monthly_calls).
         'monthly_call_cap' => (int) env('AI_REVIEW_MONTHLY_CALL_CAP', 2000),
     ],
 

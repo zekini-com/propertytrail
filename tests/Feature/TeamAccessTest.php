@@ -22,6 +22,8 @@ it('lets an admin invite a manager and the manager accepts once', function (): v
         'password' => 'password',
     ]);
 
+    app(UserWriteFactory::class)->markEmailVerified($manager);
+
     $response = actingAs($this->user)
         ->withHeader('X-Organisation-Id', (string) $this->organisation->id)
         ->postJson("/api/v1/organisations/{$this->organisation->id}/invitations", [
@@ -92,6 +94,8 @@ it('changes the role of an existing member who accepts, but never demotes an adm
         'password' => 'password',
     ]);
     $users->attachToOrganisation($member, $this->organisation, 'viewer');
+    $users->markEmailVerified($member);
+    $users->markEmailVerified($this->user);
     $url = "/api/v1/organisations/{$this->organisation->id}/invitations";
     $as = fn($user) => actingAs($user)->withHeader('X-Organisation-Id', (string) $this->organisation->id);
 
@@ -119,4 +123,24 @@ it('lets only an admin change the organisation', function (): void {
         ->withHeader('X-Organisation-Id', (string) $this->organisation->id)
         ->putJson("/api/v1/organisations/{$this->organisation->id}", ['name' => 'Renamed'])
         ->assertForbidden();
+});
+
+it('does not let somebody who only registered the invited address accept', function (): void {
+    $squatter = app(UserWriteFactory::class)->create([
+        'name' => 'Squatter',
+        'email' => 'invited@example.test',
+        'password' => 'password',
+    ]);
+    $token = actingAs($this->user)
+        ->withHeader('X-Organisation-Id', (string) $this->organisation->id)
+        ->postJson("/api/v1/organisations/{$this->organisation->id}/invitations", [
+            'email' => 'invited@example.test',
+            'role' => 'viewer',
+        ])
+        ->json('token');
+    resetTenant();
+
+    actingAs($squatter)->postJson("/api/v1/invitations/{$token}/accept")->assertForbidden();
+
+    expect($squatter->fresh()->roleIn($this->organisation))->toBeNull();
 });

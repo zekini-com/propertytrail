@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\AreaRoom;
+use App\Models\EvidenceLink;
 use App\Models\InspectionItem;
 use App\Models\Lease;
 use App\Models\Property;
@@ -33,6 +34,12 @@ final class AttachableResolver
             return $this->itemGuard->refusal($id, $data['replaces_link_id'] ?? null);
         }
 
+        $replaces = $data['replaces_link_id'] ?? null;
+
+        if ($replaces !== null && !$this->ownsPhoto($type, $id, (int) $replaces)) {
+            return 'The photo being replaced does not belong to this record.';
+        }
+
         if ($type !== Lease::class || !is_numeric($data['area_room_id'] ?? null)) {
             return null;
         }
@@ -54,5 +61,15 @@ final class AttachableResolver
             InspectionItem::class => InspectionItem::query()->find($id) !== null,
             default => false,
         };
+    }
+
+    /** @param class-string $type */
+    private function ownsPhoto(string $type, int $id, int $linkId): bool
+    {
+        return EvidenceLink::query()
+            ->whereKey($linkId)
+            ->where('attachable_type', new $type()->getMorphClass())
+            ->where('attachable_id', $id)
+            ->exists();
     }
 }

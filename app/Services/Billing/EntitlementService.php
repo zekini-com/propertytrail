@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Services\Billing;
 
 use App\Contracts\Adapters\AccountingAdapterInterface;
+use App\Enums\OrganisationRole;
 use App\Exceptions\PlanLimitExceeded;
 use App\Models\BillingEventOutbox;
 use App\Models\Organisation;
 use App\Models\Subscription;
 use App\Models\UsageRecord;
+use App\Models\User;
 use App\Support\Tenancy\CurrentOrganisation;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 use Throwable;
@@ -67,6 +70,10 @@ final class EntitlementService
         return $subscription->status ?? Subscription::STATUS_ACTIVE;
     }
 
+    /**
+     * Refuses an action the plan has no room for. Call it in the transaction that also records the usage: the row
+     * lock makes a parallel request wait and then count what this one used.
+     */
     public function assertCan(string $action, Organisation $organisation): void
     {
         $plan = $this->plan($organisation);
@@ -91,6 +98,8 @@ final class EntitlementService
         if (!is_int($limit)) {
             return;
         }
+
+        Organisation::query()->whereKey($organisation->id)->lockForUpdate()->first();
 
         $period = $kind === UsageRecord::KIND_SIGNING_LINK ? Carbon::now()->startOfMonth()->toDateString() : null;
 
@@ -119,6 +128,38 @@ final class EntitlementService
             $nextCode ?? '',
             (int) ($nextPlan['price_monthly_cents'] ?? 0),
         );
+    }
+
+    /**
+     * One free organisation per person, or opening more would multiply the free plan. Call it in the transaction
+     * that opens the organisation; the row lock stops two parallel requests both passing.
+     */
+    public function assertCanOpenOrganisation(User $user): void
+    {
+        User::query()->whereKey($user->getKey())->lockForUpdate()->first();
+
+        $administered = $user->organisations()->wherePivot('role', OrganisationRole::Admin->value)->get();
+
+        foreach ($administered as $organisation) {
+            $plan = $this->plan($organisation);
+
+            if ((int) ($plan['price_monthly_cents'] ?? 0) > 0) {
+                continue;
+            }
+
+            $code = $this->planCode($organisation);
+            [$nextCode, $nextPlan] = $this->nextPlan($code);
+
+            throw new PlanLimitExceeded(
+                sprintf(
+                    'You already have an organisation on the %s plan. Upgrade it before you open another.',
+                    (string) ($plan['name'] ?? $code),
+                ),
+                $code,
+                $nextCode ?? '',
+                (int) ($nextPlan['price_monthly_cents'] ?? 0),
+            );
+        }
     }
 
     public function usageCount(Organisation $organisation, string $kind, ?string $periodStart = null): int
@@ -222,6 +263,36 @@ final class EntitlementService
         $signature = str_starts_with($signature, 'sha256=') ? substr($signature, 7) : $signature;
 
         return hash_equals(hash_hmac('sha256', $rawBody, $secret), $signature);
+    }
+
+    /**
+     * Applies a signed webhook once. The signature never expires, so a repeated event_id (which is inside the signed
+     * body) is accepted and ignored: replaying an old upgrade must not restore a paid plan.
+     *
+     * @param  array<array-key, mixed>  $payload
+     *
+     * @return bool False when the webhook carries no event_id.
+     */
+    public function receiveWebhook(array $payload): bool
+    {
+        $eventId = $payload['event_id'] ?? null;
+
+        if (!is_string($eventId) || $eventId === '' || strlen($eventId) > 191) {
+            return false;
+        }
+
+        DB::transaction(function () use ($payload, $eventId): void {
+            $recorded = DB::table('billing_webhook_events')->insertOrIgnore([
+                'event_id' => $eventId,
+                'created_at' => Carbon::now(),
+            ]);
+
+            if ($recorded === 1) {
+                $this->applySubscriptionEvent($payload);
+            }
+        });
+
+        return true;
     }
 
     public function applySubscriptionEvent(array $payload): void

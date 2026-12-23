@@ -26,7 +26,11 @@ final class BillingController extends Controller
             return response()->json(['message' => 'Invalid webhook signature.'], HttpResponse::HTTP_FORBIDDEN);
         }
 
-        $billing->applySubscriptionEvent($request->json()->all());
+        if (!$billing->receiveWebhook($request->json()->all())) {
+            return response()->json([
+                'message' => 'The webhook has no event_id.',
+            ], HttpResponse::HTTP_UNPROCESSABLE_ENTITY);
+        }
 
         return response()->json(['data' => ['received' => true]]);
     }

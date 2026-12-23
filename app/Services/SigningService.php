@@ -51,11 +51,12 @@ final class SigningService
         }
 
         $organisation = Organisation::query()->find($inspection->organisation_id);
-        if ($organisation !== null) {
-            $this->billing->assertCan('signing_link', $organisation);
-        }
 
         return DB::transaction(function () use ($inspection, $party, $organisation): array {
+            if ($organisation !== null) {
+                $this->billing->assertCan('signing_link', $organisation);
+            }
+
             SigningToken::query()
                 ->where('inspection_id', $inspection->id)
                 ->where('party', $party)
