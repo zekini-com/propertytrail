@@ -35,6 +35,7 @@
         <env name="DB_PASSWORD" value="secret"/>
         <env name="DB_URL" value=""/>
         <env name="FILESYSTEM_DISK" value="local"/>
+        <env name="FLEET_SSO_VERIFY_ID_TOKEN" value="false"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Zekini\GoogleSignIn\GoogleSignInServiceProvider;
+use Zekini\GoogleSignIn\Sso\FleetSso;
 
 use function Pest\Laravel\get;
 use function Pest\Laravel\postJson;
@@ -206,6 +207,35 @@ it('refuses a removed person a Google sign-in', function (): void {
     fakeGoogleUser($user->email);
 
     get('/auth/google/callback')->assertRedirect('/login');
+
+    $this->assertGuest();
+});
+
+it('refuses a removed person whose linked Google address is another one', function (): void {
+    ['user' => $user] = tenantUser('sso-google-other');
+    $user->forceFill(['email_verified_at' => now(), 'google_id' => 'google-123'])->save();
+    ssoPolicy(['disabled_emails' => [$user->email]]);
+    fakeGoogleUser('private@example.net');
+
+    get('/auth/google/callback')->assertRedirect('/login');
+
+    $this->assertGuest();
+});
+
+it('asks for the second code after Google although an SSO sign-in left its mark', function (): void {
+    ['user' => $user] = tenantUser('sso-google-mark');
+    $user->forceFill([
+        'email_verified_at' => now(),
+        'google_id' => 'google-123',
+        'two_factor_secret' => 'secret',
+        'two_factor_recovery_codes' => '[]',
+        'two_factor_confirmed_at' => now(),
+    ])->save();
+    fakeGoogleUser($user->email);
+
+    $this->withSession([FleetSso::SESSION_KEY => ['sid' => 'sid-1', 'email' => $user->email]])->get(
+        '/auth/google/callback',
+    )->assertRedirect('/app?auth_error=google_two_factor');
 
     $this->assertGuest();
 });

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c1ab6fd58809982eda59cdedb1b1ba5e",
+    "content-hash": "5579440f20c193b04352f593bf58b5d2",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -10012,13 +10012,14 @@
         },
         {
             "name": "zekini/google-signin",
-            "version": "v1.4.0",
+            "version": "v1.7.1",
             "source": {
                 "type": "git",
                 "url": "git@github.com:zekini-com/google-signin.git",
-                "reference": "c5574a92d45850fddf3a2417fe2b2ef7be9e5f7b"
+                "reference": "cc76823742107c61e608204a16d9d41f802fa5d2"
             },
             "require": {
+                "firebase/php-jwt": "^6.4 || ^7.0",
                 "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
                 "illuminate/database": "^11.0 || ^12.0 || ^13.0",
                 "illuminate/http": "^11.0 || ^12.0 || ^13.0",
@@ -10069,14 +10070,14 @@
             "license": [
                 "proprietary"
             ],
-            "description": "Quick Google sign-in for fleet Laravel products: Socialite redirect and callback, a linker that never trusts an unverified email, a store contract the product implements, Blade and React buttons.",
+            "description": "Quick Google sign-in for fleet Laravel products, with GitHub, Facebook and Bitbucket off by default: Socialite redirect and callback, a linker that never trusts an unverified email, a store contract the product implements, Blade and React buttons.",
             "keywords": [
                 "google",
                 "laravel",
                 "sign-in",
                 "socialite"
             ],
-            "time": "2026-12-19T09:00:26+00:00"
+            "time": "2026-12-23T03:45:20+00:00"
         },
         {
             "name": "zekini/pulse-laravel-sdk",
@@ -15447,5 +15448,5 @@
         "php": "^8.5"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
