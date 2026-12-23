@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "924488137d86f940649d73911fe83a7a",
+    "content-hash": "294aa39ad3a1b5ae5f28436db1491540",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -10080,11 +10080,11 @@
         },
         {
             "name": "zekini/pulse-laravel-sdk",
-            "version": "v0.2.1",
+            "version": "v0.5.1",
             "source": {
                 "type": "git",
                 "url": "git@github.com:zekini-com/pulse-laravel-sdk.git",
-                "reference": "ed8ea2609e7af3fd5542419a2faf96396943ad51"
+                "reference": "712cd36f9848369bc72b8e9d57d2a024cef591a1"
             },
             "require": {
                 "illuminate/bus": "^13.26",
@@ -10094,7 +10094,7 @@
                 "illuminate/routing": "^13.26",
                 "illuminate/support": "^13.26",
                 "monolog/monolog": "^3.7",
-                "php": "^8.4"
+                "php": "^8.5"
             },
             "require-dev": {
                 "carthage-software/mago": "1.42.0",
@@ -10144,7 +10144,7 @@
                 "pulse",
                 "telemetry"
             ],
-            "time": "2026-11-16T02:48:40+00:00"
+            "time": "2026-12-23T04:28:11+00:00"
         },
         {
             "name": "zekini/restore-from-prod",
@@ -15447,5 +15447,5 @@
         "php": "^8.5"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

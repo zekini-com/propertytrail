@@ -49,7 +49,7 @@
         "zekini/api-contract": "^1.0",
         "zekini/auth": "^0.8.2",
         "zekini/google-signin": "^1.4",
-        "zekini/pulse-laravel-sdk": "^0.2",
+        "zekini/pulse-laravel-sdk": "^0.5",
         "zekini/restore-from-prod": "^0.5",
         "zekini/wallboard": "^0.17"
     },
