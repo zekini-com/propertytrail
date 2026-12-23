@@ -24,9 +24,9 @@ function switchPulseOn(): void
         'services.pulse.api_base' => 'https://pulse.test',
         'pulse-sdk.enabled' => true,
         'pulse-sdk.base_url' => 'https://pulse.test',
-        'pulse-sdk.write_key' => 'test-write-key',
+        'pulse-sdk.write_key' => 'test-server-key',
         'pulse-sdk.audit.endpoint' => 'https://pulse.test',
-        'pulse-sdk.audit.write_key' => 'test-write-key',
+        'pulse-sdk.audit.write_key' => 'test-server-key',
     ]);
 
     Http::fake(['pulse.test/*' => Http::response([], 202)]);
@@ -73,6 +73,12 @@ it('serves the tag with the masking settings and lets the policy run it', functi
         || str_contains($policy, "'sha256-" . base64_encode(hash('sha256', $inline[1], true)) . "'"),
     )->toBeTrue();
 })->with(['/app', '/', '/privacy', '/terms']);
+
+it('gives the browser the public key, never the server key', function (string $path): void {
+    switchPulseOn();
+
+    get($path)->assertOk()->assertSee('test-write-key', false)->assertDontSee('test-server-key', false);
+})->with(['/app', '/']);
 
 it('keeps inline script allowed on the app page, which a hash would cancel', function (): void {
     switchPulseOn();
@@ -150,7 +156,7 @@ it('records a sign-in, a failure and a sign-out here and in Pulse', function ():
 
     Http::assertSent(
         static fn(OutboundRequest $request): bool => $request->url() === 'https://pulse.test/api/auth-events'
-        && $request->hasHeader('Authorization', 'Bearer test-write-key'),
+        && $request->hasHeader('Authorization', 'Bearer test-server-key'),
     );
 });
 
@@ -208,7 +214,7 @@ it('sends an app event to Pulse, and nothing without a key', function (): void {
 
     app(PulseAdapterInterface::class)->track('inspection_submitted', ['inspection_id' => 7]);
 
-    $sent = sentToPulse('/api/environments/test-write-key/events');
+    $sent = sentToPulse('/api/events');
     expect($sent)
         ->toHaveCount(1)
         ->and($sent[0]['name'])
@@ -217,4 +223,9 @@ it('sends an app event to Pulse, and nothing without a key', function (): void {
         ->toBe(['inspection_id' => 7])
         ->and($sent[0]['external_user_id'])
         ->toBe((string) $user->id);
+
+    Http::assertSent(
+        static fn(OutboundRequest $request): bool => $request->url() === 'https://pulse.test/api/events'
+        && $request->hasHeader('Authorization', 'Bearer test-server-key'),
+    );
 });

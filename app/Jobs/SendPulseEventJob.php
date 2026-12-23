@@ -8,7 +8,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
 
-/** One app event for Pulse. A failure is dropped: telemetry is never worth a retry storm. */
+/**
+ * One app event for Pulse. A failure is dropped: telemetry is never worth a retry storm.
+ * The key goes in a header, never in the URL.
+ */
 final class SendPulseEventJob implements ShouldQueue
 {
     use Queueable;
@@ -26,11 +29,11 @@ final class SendPulseEventJob implements ShouldQueue
     public function handle(): void
     {
         $base = rtrim((string) config('pulse-sdk.base_url'), '/');
-        $writeKey = (string) config('pulse-sdk.write_key');
 
         Http::timeout(5)
             ->acceptJson()
-            ->post($base . '/api/environments/' . $writeKey . '/events', [
+            ->withToken((string) config('pulse-sdk.write_key'))
+            ->post($base . '/api/events', [
                 'name' => $this->name,
                 'properties' => $this->properties,
                 'external_user_id' => $this->userRef,
