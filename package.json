@@ -16,6 +16,6 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "devDependencies": {
-        "playwright": "^1.66.0"
+        "playwright": "1.65.2"
     }
 }
