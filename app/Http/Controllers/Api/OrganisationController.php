@@ -56,6 +56,7 @@ final class OrganisationController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        /** @var Organisation $organisation */
         $organisation = DB::transaction(function () use ($user, $data): Organisation {
             $this->billing->assertCanOpenOrganisation($user);
 

@@ -12,6 +12,8 @@ use App\Models\Property;
 use App\Repositories\AreaRoomRepository;
 use App\Repositories\LeaseRepository;
 use App\Repositories\PropertyRepository;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 final class AttachableResolver
 {
@@ -25,7 +27,7 @@ final class AttachableResolver
     /**
      * Returns a refusal message when the upload may not attach to this record, else null.
      *
-     * @param class-string $type
+     * @param class-string<Model> $type
      * @param array<string, mixed> $data
      */
     public function refusal(string $type, int $id, array $data): ?string
@@ -34,9 +36,7 @@ final class AttachableResolver
             return $this->itemGuard->refusal($id, $data['replaces_link_id'] ?? null);
         }
 
-        $replaces = $data['replaces_link_id'] ?? null;
-
-        if ($replaces !== null && !$this->ownsPhoto($type, $id, (int) $replaces)) {
+        if (isset($data['replaces_link_id']) && !$this->ownsPhoto($type, $id, (int) $data['replaces_link_id'])) {
             return 'The photo being replaced does not belong to this record.';
         }
 
@@ -51,7 +51,7 @@ final class AttachableResolver
             : null;
     }
 
-    /** @param class-string $type */
+    /** @param class-string<Model> $type */
     public function exists(string $type, int $id): bool
     {
         return match ($type) {
@@ -63,12 +63,12 @@ final class AttachableResolver
         };
     }
 
-    /** @param class-string $type */
+    /** @param class-string<Model> $type */
     private function ownsPhoto(string $type, int $id, int $linkId): bool
     {
         return EvidenceLink::query()
             ->whereKey($linkId)
-            ->where('attachable_type', new $type()->getMorphClass())
+            ->where('attachable_type', Relation::getMorphAlias($type))
             ->where('attachable_id', $id)
             ->exists();
     }

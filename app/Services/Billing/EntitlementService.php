@@ -275,9 +275,9 @@ final class EntitlementService
      */
     public function receiveWebhook(array $payload): bool
     {
-        $eventId = $payload['event_id'] ?? null;
+        $eventId = is_string($payload['event_id'] ?? null) ? $payload['event_id'] : '';
 
-        if (!is_string($eventId) || $eventId === '' || strlen($eventId) > 191) {
+        if ($eventId === '' || strlen($eventId) > 191) {
             return false;
         }
 

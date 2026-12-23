@@ -303,12 +303,6 @@ count = 1
 [[issues]]
 file = "app/Http/Controllers/Api/OrganisationController.php"
 code = "mixed-argument"
-message = 'Invalid argument type for argument #1 of `App\Factories\UserWriteFactory::attachToOrganisation`: expected `App\Models\User`, but found `mixed`.'
-count = 1
-
-[[issues]]
-file = "app/Http/Controllers/Api/OrganisationController.php"
-code = "mixed-argument"
 message = 'Invalid argument type for argument #1 of `App\Repositories\OrganisationRepository::allForUser`: expected `int`, but found `mixed`.'
 count = 1
 

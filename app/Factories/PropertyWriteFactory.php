@@ -28,7 +28,8 @@ final class PropertyWriteFactory
             $organisation = $candidate instanceof Organisation ? $candidate : null;
         }
 
-        return DB::transaction(function () use ($data, $organisation): Property {
+        /** @var Property $created */
+        $created = DB::transaction(function () use ($data, $organisation): Property {
             if ($organisation !== null) {
                 $this->billing->assertCan('property', $organisation);
             }
@@ -41,6 +42,8 @@ final class PropertyWriteFactory
 
             return $property;
         });
+
+        return $created;
     }
 
     /** @param array<string, mixed> $data */
