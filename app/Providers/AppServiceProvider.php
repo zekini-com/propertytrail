@@ -41,14 +41,12 @@ use App\Services\Auth\UserGoogleAccountStore;
 use App\Services\Auth\UserSsoAccountStore;
 use App\Services\AuthEventSubscriber;
 use App\Services\InspectionTemplateService;
-use App\Support\PulseRequestView;
 use App\Support\Tenancy\CurrentOrganisation;
 use App\Support\Wallboard\WallboardMeasures;
 use App\Support\Wallboard\WallboardPush;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\ServiceProvider;
@@ -57,22 +55,12 @@ use Zekini\GoogleSignIn\Contracts\GoogleAccountStore;
 use Zekini\GoogleSignIn\Contracts\SignedInResponder;
 use Zekini\GoogleSignIn\Contracts\SsoAccountStore;
 use Zekini\GoogleSignIn\Contracts\TracksSsoLinks;
-use Zekini\PulseSdk\PulseClient;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->singleton(CurrentOrganisation::class);
-
-        // Package providers register first, so this replaces the SDK's own binding.
-        $this->app->singleton(
-            PulseClient::class,
-            static fn(Application $app): PulseClient => new PulseClient(
-                $app->make(HttpFactory::class),
-                new PulseRequestView(),
-            ),
-        );
 
         $this->app->bind(StorageAdapterInterface::class, R2StorageAdapter::class);
         $this->app->bind(AccountingAdapterInterface::class, FleetAccountingAdapter::class);
