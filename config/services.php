@@ -65,8 +65,9 @@ return [
         'measurement_id' => env('GA4_MEASUREMENT_ID'),
     ],
 
-    // Where an operational alarm is posted, out of band (standards docs/monitoring.md). Unset, it is only logged.
+    // Where an operational alarm goes, out of band (standards docs/monitoring.md). Both unset, it is only logged.
     'ops_alert' => [
+        'email' => env('OPS_ALERT_EMAIL'),
         'webhook_url' => env('OPS_ALERT_WEBHOOK_URL'),
     ],
 

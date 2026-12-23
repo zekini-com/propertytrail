@@ -23,20 +23,28 @@ final readonly class NewestArchive
         public CarbonImmutable $takenAt,
     ) {}
 
-    public static function find(): self
+    /** @return list<string> every database archive in the bucket, oldest first */
+    public static function paths(): array
     {
-        $disk = Storage::disk((string) config('backup.archive_disk'));
         $archives = array_values(array_filter(
-            $disk->files((string) config('backup.archive_prefix')),
+            Storage::disk((string) config('backup.archive_disk'))->files((string) config('backup.archive_prefix')),
             static fn(string $path): bool => preg_match(self::PATTERN, $path) === 1,
         ));
+
+        // The date in the name sorts as text, so the last one is the newest.
+        sort($archives);
+
+        return $archives;
+    }
+
+    public static function find(): self
+    {
+        $archives = self::paths();
 
         if ($archives === []) {
             throw new RuntimeException('No database archive is in the bucket.');
         }
 
-        // The date in the name sorts as text, so the last one is the newest.
-        sort($archives);
         $newest = $archives[count($archives) - 1];
 
         $matches = [];
