@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Support\Backup\NewestArchive;
+use App\Support\Backup\RestoreProofLog;
 use App\Support\OpsAlert;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -60,15 +61,18 @@ final class VerifyRestore extends Command
 
             $this->assertRestored();
             $this->info('Restore proof passed.');
+            RestoreProofLog::proven();
 
             $scrubber->run(ScratchDatabase::CONNECTION);
             $manifest = $snapshot->publish($scratch);
 
+            RestoreProofLog::passed();
             $this->info('Published ' . DevSnapshot::LATEST . " ({$manifest->bytes} bytes).");
 
             return self::SUCCESS;
         } catch (Throwable $exception) {
             report($exception);
+            RestoreProofLog::failed($exception->getMessage());
             OpsAlert::raise("The weekly restore proof failed, nothing was published: {$exception->getMessage()}");
             $this->error("Restore proof failed, nothing published: {$exception->getMessage()}");
 
