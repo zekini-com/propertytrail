@@ -68,7 +68,7 @@ export default function CameraScreen({ instruction, onPhoto, onCancel, facing = 
     }
 
     return (
-        <main className="flex h-[100dvh] flex-col gap-2 bg-slate-950 p-3 text-white">
+        <main className="flex h-[calc(100dvh-var(--env-bar,0px))] flex-col gap-2 bg-slate-950 p-3 text-white">
             <p className="text-center">{instruction}</p>
             {live ? (
                 <video ref={videoRef} playsInline muted className="min-h-0 w-full flex-1 object-contain" />

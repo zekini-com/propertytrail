@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cf72de24988e11e0ebc4ac7a3e158ce6",
+    "content-hash": "404209aa64a4f5554f1afa793ea8312c",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -10026,6 +10026,72 @@
                 "octane"
             ],
             "time": "2026-12-23T03:20:42+00:00"
+        },
+        {
+            "name": "zekini/app-chrome",
+            "version": "v0.1.0",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:zekini-com/app-chrome.git",
+                "reference": "e808b33b1dd374fcc8cf92be85d1660649f0d857"
+            },
+            "require": {
+                "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/http": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/routing": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/support": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/view": "^11.0 || ^12.0 || ^13.0",
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "carthage-software/mago": "1.46.0",
+                "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
+                "pestphp/pest": "^4.7",
+                "pestphp/pest-plugin-laravel": "^4.1"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Zekini\\AppChrome\\AppChromeServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Zekini\\AppChrome\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Zekini\\AppChrome\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "pest"
+                ],
+                "format": [
+                    "mago format"
+                ],
+                "lint": [
+                    "mago lint --fail-on-out-of-sync-baseline"
+                ],
+                "analyse": [
+                    "mago analyse --baseline mago-analyse-baseline.toml --fail-on-out-of-sync-baseline"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Page furniture every Zekini app shows: the non-prod environment label (bar, tag helper, JSON route) and the shared footer.",
+            "keywords": [
+                "banner",
+                "environment",
+                "footer",
+                "laravel"
+            ],
+            "time": "2026-12-25T04:28:27+00:00"
         },
         {
             "name": "zekini/auth",

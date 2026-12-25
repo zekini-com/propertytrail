@@ -1,3 +1,12 @@
+/** The shared copyright line every page ends in; its words come from the server (zekini/app-chrome). */
+export function SiteFooterLine() {
+    return (
+        <p data-zekini-footer className="mt-2">
+            {window.__PROPERTYTRAIL_BOOTSTRAP__?.siteFooter}
+        </p>
+    );
+}
+
 /** The footer every public page ends in (standards brand-and-styleguide.md "The public footer"). */
 export default function PublicFooter() {
     return (
@@ -8,7 +17,7 @@ export default function PublicFooter() {
                 <a href="/refund-and-cancellation" className="underline">Refund and Cancellation</a>
                 <a href="/brand" className="underline">Brand</a>
             </nav>
-            <p className="mt-2">© {new Date().getFullYear()} Zekini CC</p>
+            <SiteFooterLine />
         </footer>
     );
 }

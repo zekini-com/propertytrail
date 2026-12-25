@@ -56,14 +56,16 @@ it('keeps each legal version constant on the date its page states as effective',
 ]);
 
 it('ends every public server page in the public footer', function (string $path): void {
-    $footer = str((string) get($path)->assertOk()->getContent())->after('<footer')->before('</footer>')->toString();
+    $html = (string) get($path)->assertOk()->getContent();
+    $footer = str($html)->after('<footer')->before('</footer>')->toString();
 
     expect($footer)
         ->toContain('href="/terms"')
         ->toContain('href="/privacy"')
         ->toContain('href="/refund-and-cancellation"')
-        ->toContain('href="/brand"')
-        ->toContain('© ' . now()->year . ' Zekini CC');
+        ->toContain('href="/brand"');
+    expect(str($html)->after('<footer data-zekini-footer>')->before('</footer>')->toString())
+        ->toContain('&copy; ' . now()->year . ' KZN2026 (PTY) Ltd');
 })->with(['/', '/privacy', '/terms', '/refund-and-cancellation', '/faq', '/resources', '/help', '/sample-report']);
 
 it('gives the page shell the icon, apple-touch and manifest links and the theme colour', function (): void {

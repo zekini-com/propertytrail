@@ -48,6 +48,7 @@
     .prose h2 { margin-top: 2rem; }
     footer { border-top: 1px solid #e2e8f0; background: #fff; }
     footer p { color: #475569; font-size: .9rem; }
+    footer[data-zekini-footer] { border-top: 0; padding: 0 1.25rem 2rem; text-align: center; color: #475569; font-size: .9rem; }
     .consent { position: fixed; inset: auto 0 0 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .75rem; padding: .75rem 1.25rem; background: #fff; border-top: 1px solid #cbd5e1; }
     .consent[hidden] { display: none; }
     @media print { .masthead nav, .cta, footer { display: none; } body { background: #fff; } .card { border: 0; padding: 0 0 .75rem 0; } }
@@ -83,9 +84,9 @@
             <a href="/refund-and-cancellation">Refund and Cancellation</a> · <a href="/brand">Brand</a> ·
             <a href="/app">Open the app</a>
         </nav>
-        <p>© {{ now()->year }} Zekini CC</p>
     </div>
 </footer>
+<x-zekini::footer />
 @if ($analyticsId = \App\Support\Ga4Tag::measurementId())
 <div id="consent" class="consent" role="region" aria-label="Analytics consent" hidden>
     <p>May we use Google Analytics to measure visits to this website? <a href="/privacy">Privacy notice</a></p>

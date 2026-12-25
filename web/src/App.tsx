@@ -7,7 +7,7 @@ import LeasePhotosPanel from './LeasePhotosPanel';
 import OrganisationSwitcher from './OrganisationSwitcher';
 import PlanPanel from './PlanPanel';
 import { ProfileMenu } from './ProfileMenu';
-import PublicFooter from './PublicFooter';
+import PublicFooter, { SiteFooterLine } from './PublicFooter';
 import SetupPanel from './SetupPanel';
 import { fetchMe, firstError, logout, type AuthUser, type Bootstrap } from './auth';
 import { signOutOfSso } from './ssoSignOut';
@@ -217,7 +217,13 @@ export default function App() {
                     </>
                 )}
             </div>
-            {!bootstrap.authenticated && <PublicFooter />}
+            {bootstrap.authenticated ? (
+                <footer className="mx-auto mt-8 max-w-4xl text-sm text-slate-600">
+                    <SiteFooterLine />
+                </footer>
+            ) : (
+                <PublicFooter />
+            )}
         </main>
     );
 }

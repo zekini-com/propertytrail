@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Marketing;
 
 use App\Http\Controllers\Controller;
 use App\Services\Marketing\SampleReportService;
+use App\Support\EnvironmentStamp;
 use App\Support\PublicPage;
 use Illuminate\Http\Response;
 
@@ -33,7 +34,8 @@ final class SampleReportController extends Controller
     {
         return response($this->samples->bytes(), Response::HTTP_OK, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="propertytrail-sample-report.pdf"',
+            'Content-Disposition' =>
+                'attachment; filename="' . EnvironmentStamp::tagged('propertytrail-sample-report.pdf') . '"',
             'Cache-Control' => 'no-store, no-cache, must-revalidate, max-age=0',
             'Pragma' => 'no-cache',
             'X-Content-Type-Options' => 'nosniff',

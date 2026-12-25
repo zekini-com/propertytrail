@@ -103,7 +103,7 @@ export function Screen({ step, onBack, progress, onStop, notice, error, queued, 
 
     return (
         <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col bg-slate-50 font-sans text-slate-900 antialiased">
-            <header className="sticky top-0 z-10 bg-white">
+            <header className="sticky top-[var(--env-bar,0px)] z-10 bg-white">
                 <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
                     <div className="flex min-w-0 items-center gap-2">
                         <button

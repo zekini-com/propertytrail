@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Support\Discoverability\SeoHeadTags;
 use App\Support\PulseBrowser;
 use App\Support\RealtimeConfig;
+use App\Support\SiteFooter;
 use App\Support\SpaBuild;
 use App\Support\Tenancy\CurrentOrganisation;
 use App\Support\ThemeBoot;
@@ -40,6 +41,7 @@ final class SpaController extends Controller
             'appName' => config('app.name'),
             'version' => config('app.version'),
             'build' => SpaBuild::id(),
+            'siteFooter' => SiteFooter::line(),
             'currentOrganisationId' => $this->currentOrganisation->id(),
             'realtime' => RealtimeConfig::forBrowser(),
             'googleEnabled' =>
