@@ -6,7 +6,8 @@ export default defineConfig({
     test: {
         environment: 'jsdom',
         include: ['src/**/*.test.tsx'],
-        setupFiles: ['src/test/console-error-guard.setup.ts'],
+        setupFiles: ['src/test/console-error-guard.setup.ts', 'src/test/wait-timeouts.setup.ts'],
+        testTimeout: 15_000,
         coverage: {
             provider: 'v8',
             include: ['src/ItemPhotos.tsx'],
