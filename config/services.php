@@ -54,6 +54,14 @@ return [
         'token' => env('FLEET_PUSH_TOKEN'),
     ],
 
+    // Aegis checks every room name and photo before the AI review sends it. Without a url and token the review
+    // is off. The timeout is above the 20 seconds Aegis allows itself to read one file.
+    'aegis' => [
+        'url' => env('AEGIS_URL'),
+        'token' => env('AEGIS_TOKEN'),
+        'timeout' => (int) env('AEGIS_TIMEOUT', 30),
+    ],
+
     // The browser SDK. No write key means no tag at all, so only the production host has one.
     'pulse' => [
         'api_base' => env('PULSE_API_BASE') ?: 'https://pulse.zekini.co.za',

@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Contracts\Adapters\AiVisionAdapterInterface;
-use App\Contracts\Adapters\StorageAdapterInterface;
 use App\Models\AiReviewFlag;
 use App\Models\AreaRoom;
 use App\Models\CaptureSignOff;
@@ -14,7 +13,6 @@ use App\Models\Lease;
 use App\Models\Organisation;
 use App\Repositories\AreaRoomRepository;
 use App\Services\Billing\EntitlementService;
-use App\Support\PlainJpeg;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +20,8 @@ use Throwable;
 
 /**
  * Asks the AI for possible concerns in each captured room. It starts once the property is captured and
- * every area is named, can be switched off, and sends a provider only a room's name and its photos.
+ * every area is named, can be switched off, and sends a provider only a room's name and its photos, each
+ * checked first. A photo the check holds is never sent; it is marked for a person to look at.
  * What comes back are suggestions for a person to approve; none is a finding.
  */
 final class AiRoomReviewService
@@ -41,7 +40,7 @@ final class AiRoomReviewService
 
     public function __construct(
         private readonly AiVisionAdapterInterface $vision,
-        private readonly StorageAdapterInterface $storage,
+        private readonly AiPhotoHoldService $holds,
         private readonly AreaRoomRepository $areas,
         private readonly EntitlementService $billing,
     ) {}
@@ -50,7 +49,8 @@ final class AiRoomReviewService
     public function refusal(Lease $lease, string $phase): ?string
     {
         return match (true) {
-            config('ai.review.enabled') !== true || !$this->vision->configured() => self::REASON_OFF,
+            config('ai.review.enabled') !== true || !$this->vision->configured() || !$this->holds->configured()
+                => self::REASON_OFF,
             !CaptureSignOff::query()->where('lease_id', $lease->getKey())->where('phase', $phase)->exists()
                 => self::REASON_NOT_CAPTURED,
             $this->areas->coveredByLease($lease)->contains(static fn(AreaRoom $area): bool => trim($area->name) === '')
@@ -79,21 +79,35 @@ final class AiRoomReviewService
             return ['refusal' => $found];
         }
 
-        return ['flags' => $this->store($lease, $phase, $found)];
+        return ['flags' => $this->store($lease, $phase, $found['looks'], $found['checked'])];
     }
 
     /**
-     * Asks the provider about each room that has photos. A string is the reason it stopped.
+     * Checks each room that has photos, then asks the provider about the clean ones. A string is the reason
+     * it stopped. `checked` holds every photo's result: null for clean, otherwise why it was held.
      *
-     * @return list<array{room: AreaRoom, link_ids: list<int>, concerns: list<array{concern: string, confidence: int}>}>|string
+     * @return array{looks: list<array{room: AreaRoom, link_ids: list<int>, concerns: list<array{concern: string, confidence: int}>}>, checked: array<int, ?string>}|string
      */
     private function look(Lease $lease, string $phase): array|string
     {
         $found = [];
+        $checked = [];
 
         /** @var AreaRoom $room */
         foreach ($this->areas->coveredByLease($lease)->take((int) config('ai.review.max_rooms_per_run')) as $room) {
-            $sent = $this->readable($this->roomPhotos($lease, $phase, $room));
+            $photos = $this->holds->readable($this->roomPhotos($lease, $phase, $room));
+
+            try {
+                $results = $this->holds->check($room, $photos);
+            } catch (Throwable) {
+                return self::REASON_UNAVAILABLE;
+            }
+
+            $checked += $results;
+            $sent = array_values(array_filter(
+                $photos,
+                static fn(array $photo): bool => $results[$photo['link_id']] === null,
+            ));
 
             if ($sent === []) {
                 continue;
@@ -117,17 +131,20 @@ final class AiRoomReviewService
             $found[] = ['room' => $room, 'link_ids' => array_column($sent, 'link_id'), 'concerns' => $concerns];
         }
 
-        return $found;
+        return ['looks' => $found, 'checked' => $checked];
     }
 
     /**
      * @param list<array{room: AreaRoom, link_ids: list<int>, concerns: list<array{concern: string, confidence: int}>}> $found
+     * @param array<int, ?string> $checked
      * @return list<AiReviewFlag>
      */
-    private function store(Lease $lease, string $phase, array $found): array
+    private function store(Lease $lease, string $phase, array $found, array $checked): array
     {
         /** @var list<AiReviewFlag> $flags */
-        $flags = DB::transaction(function () use ($lease, $phase, $found): array {
+        $flags = DB::transaction(function () use ($lease, $phase, $found, $checked): array {
+            $this->holds->mark($checked);
+
             $stale = AiReviewFlag::query()
                 ->where('lease_id', $lease->getKey())
                 ->where('phase', $phase)
@@ -191,28 +208,6 @@ final class AiRoomReviewService
         }
 
         return $held;
-    }
-
-    /**
-     * Re-encodes each photo as a plain JPEG, which drops camera metadata such as GPS. A photo that cannot
-     * be re-encoded is not sent.
-     *
-     * @param list<array{link_id: int, path: string}> $photos
-     * @return list<array{link_id: int, mime: string, bytes: string}>
-     */
-    private function readable(array $photos): array
-    {
-        $sent = [];
-
-        foreach ($photos as $photo) {
-            $bytes = PlainJpeg::from($this->storage->get($photo['path']));
-
-            if ($bytes !== null) {
-                $sent[] = ['link_id' => $photo['link_id'], 'mime' => 'image/jpeg', 'bytes' => $bytes];
-            }
-        }
-
-        return $sent;
     }
 
     /**

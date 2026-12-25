@@ -8,6 +8,8 @@
  |
  | What a provider is sent: the photos of one room (re-encoded, so camera metadata such as GPS is
  | dropped) and the room's name. Never a tenant name, contact, lease reference, address or property name.
+ | Aegis checks each of them first (services.aegis) and only what it calls clean is sent; a held photo is
+ | marked on its evidence link for a person. Without Aegis configured the review is off.
  |
  | Fleet standard docs/ai-provider-rotation.md: `carries` is `customer` (property photos), so a leg
  | must clear both data gates. Anthropic's paid API does (docs/ai-providers.md, 2026-10-22).

@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Contracts\Adapters\AiInputCheckInterface;
 use App\Contracts\Adapters\AiVisionAdapterInterface;
 use App\Contracts\Adapters\StorageAdapterInterface;
 use App\Contracts\Adapters\WhatsAppAdapterInterface;
 use App\Models\AiReviewFlag;
 use App\Models\CaptureSignOff;
+use App\Models\EvidenceLink;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\FakeStorageAdapter;
@@ -49,6 +51,45 @@ beforeEach(function (): void {
         }
     };
     app()->instance(AiVisionAdapterInterface::class, $this->vision);
+
+    $this->inputCheck = new class implements AiInputCheckInterface {
+        /** @var array<string, string> reference => why it is held */
+        public array $held = [];
+
+        /** @var array<string, string> reference => the bytes or text checked */
+        public array $seen = [];
+
+        public bool $configured = true;
+
+        public bool $fails = false;
+
+        public function configured(): bool
+        {
+            return $this->configured;
+        }
+
+        public function photo(string $reference, string $jpeg): ?string
+        {
+            return $this->answer($reference, $jpeg);
+        }
+
+        public function text(string $reference, string $text): ?string
+        {
+            return $this->answer($reference, $text);
+        }
+
+        private function answer(string $reference, string $input): ?string
+        {
+            if ($this->fails) {
+                throw new RuntimeException('down');
+            }
+
+            $this->seen[$reference] = $input;
+
+            return $this->held[$reference] ?? null;
+        }
+    };
+    app()->instance(AiInputCheckInterface::class, $this->inputCheck);
 
     $this->whatsApp = new class implements WhatsAppAdapterInterface {
         /** @var list<array{recipient: string, message: string}> */
@@ -285,4 +326,71 @@ it('still stops every organisation at the app-wide limit', function (): void {
     ($this->signOff)();
 
     ($this->review)()->assertUnprocessable()->assertJsonPath('message', 'The AI review has reached its monthly limit.');
+});
+
+it('sends only photos the check calls clean, and marks a held one for a person until it is clean', function (): void {
+    $second = ($this->tenant)('post', 'photos', [
+        ...$this->hall,
+        'file' => UploadedFile::fake()->image('note.jpg', 40, 40),
+    ])->assertCreated()->json('data.id');
+    $first = EvidenceLink::query()->allOrganisations()->where('id', '!=', $second)->sole()->id;
+    ($this->signOff)();
+    $this->inputCheck->held = ['evidence-link-' . $second => 'block'];
+
+    ($this->review)()
+        ->assertCreated()
+        ->assertJsonPath('data.0.before_evidence_link_ids', [$first])
+        ->assertJsonCount(1, 'meta.held_photos')
+        ->assertJsonPath('meta.held_photos.0.evidence_link_id', $second)
+        ->assertJsonPath('meta.held_photos.0.area_room_id', $this->roomId)
+        ->assertJsonPath('meta.held_photos.0.reason', 'block');
+
+    // The model gets the very bytes that were checked, and none of the held photo.
+    expect(array_column($this->vision->calls[0]['photos'], 'bytes'))
+        ->toBe([$this->inputCheck->seen['evidence-link-' . $first]])
+        ->and($this->inputCheck->seen['area-room-' . $this->roomId])
+        ->toBe('Hall');
+
+    $url = '/api/v1/leases/' . $this->lease['id'] . '/ai-review';
+    ($this->staff)()->getJson($url)->assertOk()->assertJsonPath('meta.held_photos.0.evidence_link_id', $second);
+
+    $this->inputCheck->held = [];
+    ($this->review)()->assertCreated()->assertJsonPath('meta.held_photos', []);
+    expect($this->vision->calls[1]['photos'])->toHaveCount(2);
+});
+
+it('makes no AI call and uses no allowance for a room with nothing clean', function (): void {
+    config(['plans.plans.free.ai_review_monthly_calls' => 1]);
+    ($this->signOff)();
+    $photo = 'evidence-link-' . EvidenceLink::query()->allOrganisations()->sole()->id;
+    $this->inputCheck->held = [$photo => 'unsupported'];
+
+    ($this->review)()->assertCreated()->assertJsonPath('data', [])->assertJsonCount(1, 'meta.held_photos');
+    expect($this->vision->calls)->toBe([]);
+
+    $this->inputCheck->held = [];
+    ($this->review)()->assertCreated()->assertJsonCount(1, 'data');
+});
+
+it('sends nothing from a room whose name is held', function (): void {
+    ($this->signOff)();
+    $this->inputCheck->held = ['area-room-' . $this->roomId => 'block'];
+
+    ($this->review)()->assertCreated()->assertJsonPath('meta.held_photos.0.reason', 'room_name');
+    expect($this->vision->calls)->toBe([]);
+});
+
+it('changes nothing when the check cannot answer, and is off when it is not set up', function (): void {
+    ($this->signOff)();
+    ($this->review)()->assertCreated();
+
+    $this->inputCheck->fails = true;
+    ($this->review)()
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'The AI review is unavailable right now. Nothing was changed.');
+
+    $this->inputCheck->configured = false;
+    ($this->review)()->assertUnprocessable()->assertJsonPath('message', 'The AI review is switched off.');
+
+    expect($this->vision->calls)->toHaveCount(1)->and(AiReviewFlag::query()->count())->toBe(1);
 });
