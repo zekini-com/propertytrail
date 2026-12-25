@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Adapters\AegisAdapter;
 use App\Adapters\AnthropicVisionAdapter;
 use App\Adapters\FleetAccountingAdapter;
 use App\Adapters\FleetAccountingRegisterAdapter;
@@ -13,6 +14,7 @@ use App\Adapters\R2StorageAdapter;
 use App\Adapters\ZekiniMailAdapter;
 use App\Adapters\ZekiniWhatsAppAdapter;
 use App\Contracts\Adapters\AccountingAdapterInterface;
+use App\Contracts\Adapters\AiInputCheckInterface;
 use App\Contracts\Adapters\AiVisionAdapterInterface;
 use App\Contracts\Adapters\MailAdapterInterface;
 use App\Contracts\Adapters\PropertyRegisterAdapterInterface;
@@ -74,6 +76,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(PulseAdapterInterface::class, PulseAdapter::class);
         $this->app->bind(PushAdapterInterface::class, FleetPushAdapter::class);
         $this->app->bind(AiVisionAdapterInterface::class, AnthropicVisionAdapter::class);
+        $this->app->bind(AiInputCheckInterface::class, AegisAdapter::class);
         $this->app->bind(PropertyRegisterAdapterInterface::class, FleetAccountingRegisterAdapter::class);
 
         $this->app->bind(GoogleAccountStore::class, UserGoogleAccountStore::class);

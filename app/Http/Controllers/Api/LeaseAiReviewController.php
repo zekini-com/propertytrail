@@ -10,6 +10,7 @@ use App\Http\Requests\AiReviewRunRequest;
 use App\Models\AiReviewFlag;
 use App\Repositories\LeaseRepository;
 use App\Services\AiFollowUpService;
+use App\Services\AiPhotoHoldService;
 use App\Services\AiRoomReviewService;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -25,6 +26,7 @@ final class LeaseAiReviewController extends Controller
         private readonly LeaseRepository $leases,
         private readonly AiRoomReviewService $review,
         private readonly AiFollowUpService $followUps,
+        private readonly AiPhotoHoldService $holds,
     ) {}
 
     public function index(int $lease): JsonResponse
@@ -47,7 +49,7 @@ final class LeaseAiReviewController extends Controller
             $listed[] = $this->payload($flag);
         }
 
-        return response()->json(['data' => $listed]);
+        return response()->json(['data' => $listed, 'meta' => ['held_photos' => $this->holds->held($lease)]]);
     }
 
     public function run(AiReviewRunRequest $request, int $lease): JsonResponse
@@ -70,7 +72,10 @@ final class LeaseAiReviewController extends Controller
             $flags[] = $this->payload($created);
         }
 
-        return response()->json(['data' => $flags], Response::HTTP_CREATED);
+        return response()->json([
+            'data' => $flags,
+            'meta' => ['held_photos' => $this->holds->held($lease)],
+        ], Response::HTTP_CREATED);
     }
 
     public function approve(AiReviewApproveRequest $request, int $lease, int $flag): JsonResponse
