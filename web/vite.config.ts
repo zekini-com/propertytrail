@@ -7,6 +7,8 @@ export default defineConfig({
     build: {
         outDir: '../public/spa',
         emptyOutDir: false,
+        // Tenants capture on their own, often older, phones: keep the browser floor vite 5 built for (PTR-82).
+        target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
     },
     server: {
         host: true,
