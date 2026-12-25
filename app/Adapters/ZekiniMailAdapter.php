@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Adapters;
 
 use App\Contracts\Adapters\MailAdapterInterface;
+use App\Support\EnvironmentStamp;
 use App\Support\FleetServiceToken;
 use Illuminate\Support\Facades\Http;
 use Zekini\ApiContract\OutboundHeaders;
@@ -22,6 +23,7 @@ final class ZekiniMailAdapter implements MailAdapterInterface
      */
     public function send(array $payload): array
     {
+        $html = $payload['html'] ?? null;
         $instruction = [
             'idempotency_key' => $payload['idempotency_key'],
             'sender' => [
@@ -29,8 +31,11 @@ final class ZekiniMailAdapter implements MailAdapterInterface
                 'name' => config('services.fleet_mail.sender_name'),
             ],
             'recipients' => [['address' => $payload['to']]],
-            'subject' => $payload['subject'],
-            'body' => array_filter(['text' => $payload['text'], 'html' => $payload['html'] ?? null]),
+            'subject' => EnvironmentStamp::tagged($payload['subject']),
+            'body' => array_filter([
+                'text' => EnvironmentStamp::text($payload['text']),
+                'html' => $html === null ? null : EnvironmentStamp::html($html),
+            ]),
             'provider' => [
                 'name' => config('services.fleet_mail.provider'),
                 'credential_ref' => config('services.fleet_mail.credential_ref'),
@@ -38,8 +43,13 @@ final class ZekiniMailAdapter implements MailAdapterInterface
             'bounce_policy' => ['on_hard_bounce' => 'suppress', 'on_complaint' => 'suppress'],
         ];
 
-        if (($payload['attachments'] ?? []) !== []) {
-            $instruction['attachments'] = $payload['attachments'];
+        $attachments = $payload['attachments'] ?? [];
+
+        if ($attachments !== []) {
+            $instruction['attachments'] = array_map(static fn(array $file): array => [
+                ...$file,
+                'filename' => EnvironmentStamp::tagged($file['filename']),
+            ], $attachments);
         }
 
         $response = Http::withHeaders(app(OutboundHeaders::class)->make())

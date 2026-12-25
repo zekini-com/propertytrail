@@ -8,6 +8,7 @@ use App\Http\Middleware\ForbidProxyTransform;
 use App\Http\Middleware\NoIndexHeader;
 use App\Http\Middleware\RequireResolvedOrganisationForWrites;
 use App\Http\Middleware\ResolveCurrentOrganisation;
+use App\Http\Middleware\ShowEnvironmentLabel;
 use App\Support\Auth\QuietSsoPolicyOutage;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -43,6 +44,9 @@ return Application::configure(basePath: dirname(__DIR__))
         'middleware' => ['api', 'auth:sanctum'],
     ])
     ->withMiddleware(function (Middleware $middleware): void {
+        // Outermost, so the maintenance page and every other error page are labelled too.
+        $middleware->prepend(ShowEnvironmentLabel::class);
+
         $middleware->api(prepend: [
             // First, so a refused call is recorded too.
             'audit-api-call',

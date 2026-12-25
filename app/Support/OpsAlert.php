@@ -50,7 +50,9 @@ final class OpsAlert
         }
 
         try {
-            Http::timeout(10)->post($url, ['text' => (string) config('app.name') . ': ' . $message]);
+            Http::timeout(10)->post($url, [
+                'text' => EnvironmentStamp::tagged((string) config('app.name') . ': ' . $message),
+            ]);
         } catch (Throwable $exception) {
             report($exception);
         }

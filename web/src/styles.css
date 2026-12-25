@@ -79,7 +79,7 @@
 /* The way out of the wall display, drawn over the package's own full-screen kiosk. */
 .wallboard-exit {
     position: fixed;
-    top: 1rem;
+    top: calc(1rem + var(--env-bar, 0px));
     right: 1rem;
     padding: 0.375rem 0.75rem;
     border: 1px solid var(--line);

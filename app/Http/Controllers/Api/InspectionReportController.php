@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Repositories\InspectionRepository;
 use App\Services\ReportLinkService;
 use App\Services\ReportService;
+use App\Support\EnvironmentStamp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -52,8 +53,8 @@ final class InspectionReportController extends Controller
             'Content-Type' => 'application/pdf',
             'Content-Disposition' => HeaderUtils::makeDisposition(
                 HeaderUtils::DISPOSITION_ATTACHMENT,
-                $report->reference . '.pdf',
-                'report-' . $report->id . '.pdf',
+                EnvironmentStamp::tagged($report->reference . '.pdf'),
+                EnvironmentStamp::tagged('report-' . $report->id . '.pdf'),
             ),
             'X-Content-Type-Options' => 'nosniff',
         ]);

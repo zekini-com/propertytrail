@@ -6,6 +6,8 @@ export type Bootstrap = AuthBootstrap & {
     version: string;
     /** Which build of the app the server handed this page (App\Support\SpaBuild). */
     build?: string;
+    /** `© <year> <owner> · v<version>`, as zekini/app-chrome writes it (App\Support\SiteFooter). */
+    siteFooter?: string;
     termsUrl: string;
     currentOrganisationId: number | null;
     googleEnabled: boolean;

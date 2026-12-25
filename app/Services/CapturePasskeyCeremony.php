@@ -32,7 +32,7 @@ class CapturePasskeyCeremony
     {
         $defaults = new GenerateRegistrationOptions();
         $options = PublicKeyCredentialCreationOptions::create(
-            rp: PublicKeyCredentialRpEntity::create(name: Passkeys::relyingPartyName(), id: Passkeys::relyingPartyId()),
+            rp: PublicKeyCredentialRpEntity::create(name: Passkeys::relyingPartyId(), id: Passkeys::relyingPartyId()),
             user: PublicKeyCredentialUserEntity::create(name: $label, id: $userHandle, displayName: $label),
             challenge: random_bytes(32),
             pubKeyCredParams: $defaults->supportedAlgorithms(),

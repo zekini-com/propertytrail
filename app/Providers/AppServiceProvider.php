@@ -28,6 +28,7 @@ use App\Factories\OrganisationWriteFactory;
 use App\Factories\PropertyWriteFactory;
 use App\Factories\UserWriteFactory;
 use App\Mail\FleetMailTransport;
+use App\Mail\LabelOutgoingMail;
 use App\Repositories\AreaRoomRepository;
 use App\Repositories\AuditLogRepository;
 use App\Repositories\EvidenceRepository;
@@ -41,16 +42,20 @@ use App\Services\Auth\UserGoogleAccountStore;
 use App\Services\Auth\UserSsoAccountStore;
 use App\Services\AuthEventSubscriber;
 use App\Services\InspectionTemplateService;
+use App\Support\EnvironmentStamp;
 use App\Support\Tenancy\CurrentOrganisation;
 use App\Support\Wallboard\WallboardMeasures;
 use App\Support\Wallboard\WallboardPush;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Socialite\Facades\Socialite;
+use Psr\Http\Message\RequestInterface;
 use Zekini\GoogleSignIn\Contracts\GoogleAccountStore;
 use Zekini\GoogleSignIn\Contracts\SignedInResponder;
 use Zekini\GoogleSignIn\Contracts\SsoAccountStore;
@@ -115,6 +120,16 @@ class AppServiceProvider extends ServiceProvider
         EncryptCookies::except([(string) config('auth-package.trusted_devices.cookie')]);
 
         Event::subscribe(AuthEventSubscriber::class);
+        Event::listen(MessageSending::class, LabelOutgoingMail::class);
+
+        // Outside production every call this app makes names its environment; on production it adds nothing.
+        Http::globalRequestMiddleware(static function (RequestInterface $request): RequestInterface {
+            foreach (EnvironmentStamp::headers() as $name => $value) {
+                $request = $request->withHeader($name, $value);
+            }
+
+            return $request;
+        });
 
         // A dashboard figure moves when a record behind it is saved or deleted: push it, never poll for it.
         foreach (array_keys(WallboardMeasures::MOVED_BY) as $model) {

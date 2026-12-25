@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Adapters;
 
 use App\Contracts\Adapters\PushAdapterInterface;
+use App\Support\EnvironmentStamp;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -69,7 +70,7 @@ final class FleetPushAdapter implements PushAdapterInterface
             'idempotency_key' => $idempotencyKey,
             'caller_reference' => self::CALLER_REFERENCE,
             'participant_references' => [$participantReference],
-            'payload' => ['title' => $title, 'body' => $body, 'url' => $url],
+            'payload' => ['title' => EnvironmentStamp::tagged($title), 'body' => $body, 'url' => $url],
         ])->throw()->json() ?? [];
     }
 

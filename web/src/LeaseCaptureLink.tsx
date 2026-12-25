@@ -236,7 +236,7 @@ export default function LeaseCaptureLink({ url, leaseReference, headers }: Props
             {signOffs
                 .filter((signOff) => signOff.id === reviewing)
                 .map((signOff) => (
-                    <div key={signOff.id} role="dialog" aria-modal="true" aria-label="Signed record" className="fixed inset-0 z-50 overflow-y-auto bg-slate-100 font-sans">
+                    <div key={signOff.id} role="dialog" aria-modal="true" aria-label="Signed record" className="fixed inset-x-0 bottom-0 top-[var(--env-bar,0px)] z-50 overflow-y-auto bg-slate-100 font-sans">
                         <div className="sticky top-0 z-10 border-b border-slate-800 bg-slate-900 text-white shadow-md">
                             <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
                                 <div className="flex items-center gap-3">

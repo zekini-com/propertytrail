@@ -1,5 +1,6 @@
 import { Button, Card } from './ui';
 import { useEffect, useState } from 'react';
+import { SiteFooterLine } from './PublicFooter';
 import SignaturePad from './SignaturePad';
 
 type Summary = { party: string; phase: string; property_name: string; inspected_at: string | null; expires_at: string };
@@ -84,6 +85,9 @@ export default function SignPage({ apiBase, token }: Props) {
                         </p>
                     )}
                 </Card>
+                <footer className="text-sm text-slate-600">
+                    <SiteFooterLine />
+                </footer>
             </div>
         </main>
     );

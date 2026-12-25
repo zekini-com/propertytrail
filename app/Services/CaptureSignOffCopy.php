@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Models\CaptureSignOff;
+use App\Support\EnvironmentStamp;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -42,7 +43,8 @@ final class CaptureSignOffCopy
     {
         return response($this->render($signOff), Response::HTTP_OK, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="' . $signOff->reference() . '.pdf"',
+            'Content-Disposition' =>
+                'attachment; filename="' . EnvironmentStamp::tagged($signOff->reference() . '.pdf') . '"',
             'Cache-Control' => 'no-store, private',
             'X-Content-Type-Options' => 'nosniff',
         ]);

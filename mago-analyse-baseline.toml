@@ -121,12 +121,6 @@ message = 'Could not infer a precise return type for function `App\Adapters\Zeki
 count = 1
 
 [[issues]]
-file = "app/Adapters/ZekiniMailAdapter.php"
-code = "possibly-undefined-string-array-index"
-message = "Possibly undefined array key 'attachments' accessed on `array{'attachments'?: list<array{'content': string, 'content_type': string, 'filename': string}>, 'html'?: string, 'idempotency_key': string, 'subject': string, 'text': string, 'to': string}`."
-count = 1
-
-[[issues]]
 file = "app/Adapters/ZekiniWhatsAppAdapter.php"
 code = "mixed-return-statement"
 message = 'Could not infer a precise return type for function `App\Adapters\ZekiniWhatsAppAdapter::sendMessage`. Saw type `nonnull`.'

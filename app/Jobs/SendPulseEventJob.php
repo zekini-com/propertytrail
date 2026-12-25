@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs;
 
+use App\Support\EnvironmentStamp;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
@@ -35,7 +36,7 @@ final class SendPulseEventJob implements ShouldQueue
             ->withToken((string) config('pulse-sdk.write_key'))
             ->post($base . '/api/events', [
                 'name' => $this->name,
-                'properties' => $this->properties,
+                'properties' => [...$this->properties, ...EnvironmentStamp::fields()],
                 'external_user_id' => $this->userRef,
                 'occurred_at' => $this->occurredAt,
             ])

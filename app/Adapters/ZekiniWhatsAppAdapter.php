@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Adapters;
 
 use App\Contracts\Adapters\WhatsAppAdapterInterface;
+use App\Support\EnvironmentStamp;
 use App\Support\FleetServiceToken;
 use Illuminate\Support\Facades\Http;
 use Zekini\ApiContract\OutboundHeaders;
@@ -31,7 +32,7 @@ final class ZekiniWhatsAppAdapter implements WhatsAppAdapterInterface
                 'template' => [
                     'id' => config('services.whatsapp.template_id'),
                     'language' => config('services.whatsapp.template_language'),
-                    'variables' => [$message],
+                    'variables' => [EnvironmentStamp::tagged($message)],
                 ],
                 'provider' => [
                     'name' => config('services.whatsapp.provider'),

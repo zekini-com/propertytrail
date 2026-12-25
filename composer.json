@@ -7,6 +7,10 @@
     "repositories": [
         {
             "type": "git",
+            "url": "git@github.com:zekini-com/app-chrome.git"
+        },
+        {
+            "type": "git",
             "url": "git@github.com:zekini-com/auth.git"
         },
         {
@@ -47,6 +51,7 @@
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
         "zekini/api-contract": "^1.0",
+        "zekini/app-chrome": "^0.1",
         "zekini/auth": "^0.8.2",
         "zekini/google-signin": "^1.7.1",
         "zekini/pulse-laravel-sdk": "^0.5.2",

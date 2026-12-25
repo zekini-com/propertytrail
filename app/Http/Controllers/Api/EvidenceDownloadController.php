@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api;
 use App\Contracts\Adapters\StorageAdapterInterface;
 use App\Http\Controllers\Controller;
 use App\Repositories\EvidenceRepository;
+use App\Support\EnvironmentStamp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -32,8 +33,8 @@ final class EvidenceDownloadController extends Controller
             'Content-Type' => $record->mime_type,
             'Content-Disposition' => HeaderUtils::makeDisposition(
                 HeaderUtils::DISPOSITION_ATTACHMENT,
-                $record->file_name,
-                'evidence-' . $record->id,
+                EnvironmentStamp::tagged($record->file_name),
+                EnvironmentStamp::tagged('evidence-' . $record->id),
             ),
             'X-Content-Type-Options' => 'nosniff',
         ]);
