@@ -7,7 +7,7 @@ use App\Support\OpsAlert;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Zekini\RestoreFromProd\Scrub\DevSnapshot;
@@ -84,12 +84,9 @@ it('records a failed proof with its reason and keeps the last pass', function ()
     ]);
 });
 
-it('emails an operational alarm and still posts it when the mail fails', function (): void {
-    config([
-        'services.ops_alert.email' => 'ops@example.test',
-        'services.ops_alert.webhook_url' => 'https://alerts.test/hook',
-    ]);
-    Http::fake();
+it('emails an operational alarm and still logs it when the mail fails', function (): void {
+    config(['services.ops_alert.email' => 'ops@example.test']);
+    Log::spy();
 
     OpsAlert::raise('Something broke');
 
@@ -101,5 +98,6 @@ it('emails an operational alarm and still posts it when the mail fails', functio
     Mail::shouldReceive('raw')->andThrow(new RuntimeException('mail is down'));
     OpsAlert::raise('Something else broke');
 
-    Http::assertSentCount(2);
+    Log::shouldHaveReceived('critical')->with('Something broke')->once();
+    Log::shouldHaveReceived('critical')->with('Something else broke')->once();
 });

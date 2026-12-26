@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\SystemController;
+use App\Http\Controllers\ClientErrorController;
 use App\Http\Controllers\DiscoverabilityController;
 use App\Http\Controllers\Marketing\AboutController;
 use App\Http\Controllers\Marketing\FaqController;
@@ -37,6 +38,8 @@ Route::get('help/{article}', [HelpController::class, 'article']);
 Route::get('sample-report', SampleReportController::class);
 Route::get('sample-report/download', [SampleReportController::class, 'download']);
 Route::get('version', [SystemController::class, 'version']);
+// Errors in people's browsers: a beacon with no user, session or CSRF token.
+Route::post('client-errors', ClientErrorController::class)->middleware('throttle:20,1')->withoutMiddleware('web');
 Route::post('auth/logout', WebLogoutController::class);
 // Google sign-in itself is zekini/google-signin's (auth/google, auth/google/callback, auth/notice). This is
 // the address an app bundle cached before that package still links to.

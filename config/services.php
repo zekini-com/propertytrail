@@ -73,10 +73,10 @@ return [
         'measurement_id' => env('GA4_MEASUREMENT_ID'),
     ],
 
-    // Where an operational alarm goes, out of band (standards docs/monitoring.md). Both unset, it is only logged.
+    // Where an operational alarm is emailed. Unset, it is only logged; the daily log sweep files a card either way
+    // (standards docs/paging.md).
     'ops_alert' => [
         'email' => env('OPS_ALERT_EMAIL'),
-        'webhook_url' => env('OPS_ALERT_WEBHOOK_URL'),
     ],
 
     'google' => [

@@ -41,7 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
     // Channel sign-in for the app's own signed-in users, on the same session the API uses.
     ->withBroadcasting(__DIR__ . '/../routes/channels.php', [
         'prefix' => 'api',
-        'middleware' => ['api', 'auth:sanctum'],
+        'middleware' => ['api', 'auth:sanctum', 'zekini.auth.two-factor-session'],
     ])
     ->withMiddleware(function (Middleware $middleware): void {
         // Outermost, so the maintenance page and every other error page are labelled too.

@@ -48,7 +48,7 @@ it('links a verified local account to the matching Google email', function (): v
     expect($user->refresh()->google_id)->toBe('google-123');
 });
 
-it('does not link a local account whose email was never verified', function (): void {
+it('does not link a local account whose email was never verified auth-rule:unverified-join', function (): void {
     ['user' => $user] = tenantUser('google-unverified-local');
     $user->forceFill(['email_verified_at' => null])->save();
     fakeGoogleUser($user->email);

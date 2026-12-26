@@ -8,13 +8,13 @@ declare(strict_types=1);
  */
 return [
     'actors' => [
-        // No probe: a probe that posts a test message cannot be told from the alert it carries, and one that
-        // does not post proves nothing about whether a real alert would land.
-        'ops_alerting' => [
-            'label' => 'Ops alert webhook (out-of-band paging)',
-            'config' => ['services.ops_alert.webhook_url'],
+        // No probe: a probe that sends a test message cannot be told from the alert it carries, and one that
+        // does not send proves nothing about whether a real alert would land.
+        'ops_alert_email' => [
+            'label' => 'Ops alert email',
+            'config' => ['services.ops_alert.email'],
             'silent' => [
-                'services.ops_alert.webhook_url' => [null, ''],
+                'services.ops_alert.email' => [null, ''],
             ],
             'probe' => null,
             'severity' => 'critical',

@@ -7,7 +7,6 @@ use App\Contracts\Adapters\PushAdapterInterface;
 use App\Contracts\Adapters\WhatsAppAdapterInterface;
 use App\Jobs\SendPulseEventJob;
 use App\Services\PdfRenderer;
-use App\Support\OpsAlert;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -32,8 +31,6 @@ function fakeFleet(): void
         'services.fleet_mail.url' => 'http://mail.test',
         'services.whatsapp.url' => 'http://whatsapp.test',
         'services.push.url' => 'http://push.test',
-        'services.ops_alert.webhook_url' => 'http://ops.test/hook',
-        'services.ops_alert.email' => '',
         'pulse-sdk.base_url' => 'http://pulse.test',
     ]);
     Http::fake([
@@ -197,21 +194,18 @@ it('labels framework mail once, whichever mailer carries it', function (): void 
         ->body->text->toBe("hello\n\nSTAGING · anonymised data\n");
 });
 
-it('labels WhatsApp, push, ops alerts and Pulse events', function (): void {
+it('labels WhatsApp, push and Pulse events', function (): void {
     fakeFleet();
     onStaging();
 
     app(WhatsAppAdapterInterface::class)->sendMessage('k', '+27000000000', 'Please sign');
     app(PushAdapterInterface::class)->notifyParticipant('k', 'p1', 'Reminder', 'Body', 'http://x.test');
-    OpsAlert::raise('backup failed');
     new SendPulseEventJob('report_locked', ['id' => 1], 'u1', now()->toIso8601String())->handle();
 
     expect(sentTo('http://whatsapp.test/api/v1/instructions')['template']['variables'])
         ->toBe(['[STG] Please sign'])
         ->and(sentTo('http://push.test/api/v1/instructions')['payload']['title'])
         ->toBe('[STG] Reminder')
-        ->and(sentTo('http://ops.test/hook')['text'])
-        ->toStartWith('[STG] ')
         ->and(sentTo('http://pulse.test/api/events')['properties'])
         ->toBe(['id' => 1, 'environment' => 'staging'])
         ->and(sentTo('http://pulse.test/api/events')['header'])

@@ -107,7 +107,8 @@ Route::get('wallboard-values/shared', [WallboardValueController::class, 'shared'
     'throttle:wallboard-shared',
 );
 
-Route::middleware('auth:sanctum')->group(function (): void {
+// A session that still owes its second factor reaches nothing here.
+Route::middleware(['auth:sanctum', 'zekini.auth.two-factor-session'])->group(function (): void {
     Route::get('organisations', [OrganisationController::class, 'index']);
     Route::post('organisations', [OrganisationController::class, 'store']);
     Route::post('organisations/switch', [OrganisationController::class, 'switch']);

@@ -2,6 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
+{!! \App\Support\ErrorReporterTag::tag() !!}
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f172a">
 <title>{{ $title }} · {{ config('app.name') }}</title>
