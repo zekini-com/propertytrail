@@ -122,7 +122,7 @@ it('finds a linked person again after their address changed', function (): void 
     $this->assertAuthenticatedAs($user);
 });
 
-it('ends what a stranger who registered the address first could still use', function (): void {
+it('ends what a stranger who registered the address first could still use auth-rule:unverified-join', function (): void {
     ['user' => $user] = tenantUser('sso-squatted');
     $user->forceFill(['email_verified_at' => null])->save();
     $user->createToken('stranger');
@@ -179,7 +179,7 @@ it('signs out at Fleet SSO too', function (): void {
     get('/login')->assertOk();
 });
 
-it('ends the web session of a removed person, on pages and on API calls', function (string $path): void {
+it('ends the web session of a removed person, on pages and on API calls auth-rule:deactivated-signed-out', function (string $path): void {
     ['user' => $user] = tenantUser('sso-session');
     ssoPolicy(['disabled_emails' => [$user->email]]);
 
@@ -256,7 +256,7 @@ it('answers none of the routes Fortify brings', function (string $method, string
     ['POST',   '/reset-password'],
 ]);
 
-it('refuses, then deletes, the API tokens of a removed person and keeps their data', function (): void {
+it('refuses, then deletes, the API tokens of a removed person and keeps their data auth-rule:deactivated-signed-out', function (): void {
     ['organisation' => $organisation, 'user' => $user] = tenantUser('sso-token');
     $token = $user->createToken('integration')->plainTextToken;
     $this->actingAs($user)->postJson('/api/v1/properties', propertyPayload())->assertCreated();

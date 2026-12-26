@@ -12,8 +12,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
+use Zekini\Auth\Contracts\SessionRepository;
+use Zekini\Auth\Contracts\TrustedDeviceFactory;
 
 /**
  * @property int $id
@@ -42,14 +46,38 @@ class User extends Authenticatable
     use Notifiable;
     use TwoFactorAuthenticatable;
 
-    /** A new password ends every API token, whichever route changed it. */
+    /**
+     * A new password ends every other way in, whichever route changed it: API tokens, trusted devices, "remember me"
+     * and every session but the one that made the change.
+     */
     protected static function booted(): void
     {
+        static::updating(static function (User $user): void {
+            if ($user->isDirty('password')) {
+                $user->setRememberToken(Str::random(60));
+            }
+        });
+
         static::updated(static function (User $user): void {
             if ($user->wasChanged('password')) {
                 $user->tokens()->delete();
+                app(TrustedDeviceFactory::class)->revokeAllFor($user->id);
+                $user->endOtherSessions();
             }
         });
+    }
+
+    private function endOtherSessions(): void
+    {
+        $sessions = app(SessionRepository::class);
+
+        if (request()->hasSession() && Auth::guard('web')->id() === $this->id) {
+            $sessions->revokeOthers($this->id, request()->session()->getId());
+
+            return;
+        }
+
+        $sessions->revokeAll($this->id);
     }
 
     /**

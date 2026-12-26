@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Zekini\RestoreFromProd\Scrub\DevEncryptionKey;
 use Zekini\RestoreFromProd\Scrub\ScrubCoverage;
@@ -15,9 +15,8 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(function (): void {
     Storage::fake('s3');
-    Http::fake(['alerts.test/*' => Http::response()]);
+    Log::spy();
     config([
-        'services.ops_alert.webhook_url' => 'https://alerts.test/hook',
         'restore-from-prod.scratch_database' => 'restore_check_propertytrail',
         'backup.archive_password' => 'secret',
     ]);
@@ -32,7 +31,9 @@ it('fails loudly and publishes nothing without a scratch database', function ():
 
     artisan('db:verify-restore')->assertFailed();
 
-    Http::assertSent(static fn($request): bool => str_contains((string) $request['text'], 'restore proof failed'));
+    Log::shouldHaveReceived('critical')
+        ->withArgs(static fn(string $message): bool => str_contains($message, 'restore proof failed'))
+        ->once();
     expect(Storage::disk('s3')->allFiles())->toBe([]);
 });
 
@@ -55,7 +56,7 @@ it('fails when the newest archive is older than two nights', function (): void {
 
     artisan('db:verify-restore')->expectsOutputToContain('hours old')->assertFailed();
 
-    Http::assertSentCount(1);
+    Log::shouldHaveReceived('critical')->once();
 });
 
 it('fails when the newest archive does not decrypt, and leaves no working files', function (): void {

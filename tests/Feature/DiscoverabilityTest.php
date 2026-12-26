@@ -177,7 +177,7 @@ it('asks for consent, allows the tag and names it in the privacy notice in produ
 
     expect((string) $response->headers->get('Content-Security-Policy'))
         ->toContain("'sha256-" . base64_encode(hash('sha256', $match[1], true)) . "'")
-        ->toContain('connect-src https://*.google-analytics.com');
+        ->toContain("connect-src 'self' https://*.google-analytics.com");
 
     get('/privacy')->assertSee('Google Analytics 4');
     get('/app')->assertDontSee('googletagmanager');

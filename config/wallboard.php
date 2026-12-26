@@ -14,7 +14,7 @@ return [
     'edit_right' => WallboardViewer::EDIT,
 
     // The same stack as every other signed-in route, so a caller is resolved to one organisation first.
-    'middleware' => ['api', 'auth:sanctum'],
+    'middleware' => ['api', 'auth:sanctum', 'zekini.auth.two-factor-session'],
 
     'registry' => WallboardMeasures::class,
 

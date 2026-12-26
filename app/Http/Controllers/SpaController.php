@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Support\Auth\OwedTwoFactor;
 use App\Support\Discoverability\SeoHeadTags;
+use App\Support\ErrorReporterTag;
 use App\Support\PulseBrowser;
 use App\Support\RealtimeConfig;
 use App\Support\SiteFooter;
@@ -21,6 +23,7 @@ final class SpaController extends Controller
 {
     public function __construct(
         private readonly CurrentOrganisation $currentOrganisation,
+        private readonly OwedTwoFactor $owedTwoFactor,
     ) {}
 
     public function __invoke(Request $request): Response
@@ -35,6 +38,10 @@ final class SpaController extends Controller
 
         if ($html === false) {
             abort(Response::HTTP_INTERNAL_SERVER_ERROR, 'SPA shell is missing.');
+        }
+
+        if ($this->owedTwoFactor->returnToCodeStep($request)) {
+            $this->currentOrganisation->clear();
         }
 
         $bootstrap = [
@@ -59,7 +66,7 @@ final class SpaController extends Controller
         $script =
             '<script>window.__PROPERTYTRAIL_BOOTSTRAP__=' . json_encode($bootstrap, JSON_THROW_ON_ERROR) . ';</script>';
         $html = str_replace('</head>', ThemeBoot::tag() . $script . PulseBrowser::tags() . '</head>', $html);
-        $html = SeoHeadTags::spaShell($html);
+        $html = ErrorReporterTag::inject(SeoHeadTags::spaShell($html));
 
         return response($html, Response::HTTP_OK, [
             'Content-Type' => 'text/html; charset=utf-8',
