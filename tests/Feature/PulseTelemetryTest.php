@@ -178,21 +178,6 @@ it('does not call a two-factor password step a sign-in, and records the code ste
     expect(AuthEvent::query()->orderBy('id')->pluck('event')->all())->toBe(['mfa_fail', 'login_ok', 'mfa_pass']);
 });
 
-it('records a sign-up', function (): void {
-    postJson(
-        '/api/v1/auth/register',
-        [
-            'name' => 'New Person',
-            'email' => 'new-person@example.test',
-            'password' => 'a-long-Passw0rd!',
-            'accept_terms' => true,
-        ],
-        ['Referer' => config('app.url')],
-    )->assertCreated();
-
-    expect(AuthEvent::query()->pluck('event')->all())->toContain('sign_up');
-});
-
 it('keeps auth events for 90 days', function (): void {
     foreach ([91, 89] as $days) {
         AuthEvent::query()->create(['event' => 'logout', 'outcome' => 'ok', 'occurred_at' => now()->subDays($days)]);

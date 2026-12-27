@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Models\TermsAcceptance;
 use App\Models\User;
 
 use function Pest\Laravel\get;
@@ -12,17 +11,13 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 
 beforeEach(fn() => resetTenant());
 
-it('creates an account with its own organisation from a verified Google email', function (): void {
+it('opens no account for a stranger from Google', function (): void {
     fakeGoogleUser('new-google@example.test');
 
-    get('/auth/google/callback')->assertRedirect('/app');
+    get('/auth/google/callback')->assertRedirect('/login')->assertSessionHas('error');
 
-    $user = User::query()->where('email', 'new-google@example.test')->firstOrFail();
-    $this->assertAuthenticatedAs($user);
-    expect($user->email_verified_at)->not->toBeNull();
-    expect($user->google_id)->toBe('google-123');
-    expect($user->organisations()->wherePivot('role', 'admin')->count())->toBe(1);
-    expect(TermsAcceptance::query()->where('user_id', $user->id)->sole()->getAttribute('source'))->toBe('social');
+    $this->assertGuest();
+    expect(User::query()->where('email', 'new-google@example.test')->exists())->toBeFalse();
 });
 
 it('refuses an email Google has not verified and says why once', function (): void {
@@ -103,8 +98,10 @@ it('keeps the address an older app bundle links to', function (): void {
     get('/auth/google/redirect')->assertRedirect('/auth/google');
 });
 
-it('lets somebody who joined through Google turn two-factor on without a password they never had', function (): void {
-    fakeGoogleUser('no-password@example.test');
+it('lets somebody fresh from Google turn two-factor on without a password', function (): void {
+    ['user' => $user] = tenantUser('google-fresh');
+    $user->forceFill(['email_verified_at' => now()])->save();
+    fakeGoogleUser($user->email);
     get('/auth/google/callback')->assertRedirect('/app');
 
     postJson('/api/v1/auth/two-factor/enable')->assertOk();

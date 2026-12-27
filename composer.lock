@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "404209aa64a4f5554f1afa793ea8312c",
+    "content-hash": "9ca9019ca296a3d12499552ccbb1655f",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -10231,75 +10231,6 @@
             "time": "2026-12-23T03:18:40+00:00"
         },
         {
-            "name": "zekini/google-signin",
-            "version": "v1.7.1",
-            "source": {
-                "type": "git",
-                "url": "git@github.com:zekini-com/google-signin.git",
-                "reference": "cc76823742107c61e608204a16d9d41f802fa5d2"
-            },
-            "require": {
-                "firebase/php-jwt": "^6.4 || ^7.0",
-                "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
-                "illuminate/database": "^11.0 || ^12.0 || ^13.0",
-                "illuminate/http": "^11.0 || ^12.0 || ^13.0",
-                "illuminate/routing": "^11.0 || ^12.0 || ^13.0",
-                "illuminate/support": "^11.0 || ^12.0 || ^13.0",
-                "laravel/socialite": "^5.0",
-                "php": "^8.4",
-                "psr/http-message": "^1.0 || ^2.0"
-            },
-            "require-dev": {
-                "carthage-software/mago": "1.42.0",
-                "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
-                "pestphp/pest": "^4.7",
-                "pestphp/pest-plugin-laravel": "^4.1"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "Zekini\\GoogleSignIn\\GoogleSignInServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Zekini\\GoogleSignIn\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Zekini\\GoogleSignIn\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "test": [
-                    "pest"
-                ],
-                "format": [
-                    "mago format"
-                ],
-                "lint": [
-                    "mago lint"
-                ],
-                "analyse": [
-                    "mago analyse"
-                ]
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "Quick Google sign-in for fleet Laravel products, with GitHub, Facebook and Bitbucket off by default: Socialite redirect and callback, a linker that never trusts an unverified email, a store contract the product implements, Blade and React buttons.",
-            "keywords": [
-                "google",
-                "laravel",
-                "sign-in",
-                "socialite"
-            ],
-            "time": "2026-12-23T03:45:20+00:00"
-        },
-        {
             "name": "zekini/pulse-laravel-sdk",
             "version": "v0.5.2",
             "source": {
@@ -10437,6 +10368,79 @@
                 "scrub"
             ],
             "time": "2026-12-10T10:40:06+00:00"
+        },
+        {
+            "name": "zekini/sign-in",
+            "version": "v2.1.0",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:zekini-com/sign-in.git",
+                "reference": "55f17fed1a9e8cbb8da35e6325f221ff5fe51ae6"
+            },
+            "require": {
+                "firebase/php-jwt": "^6.4 || ^7.0",
+                "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/database": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/http": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/routing": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/support": "^11.0 || ^12.0 || ^13.0",
+                "laravel/socialite": "^5.0",
+                "php": "^8.4",
+                "psr/http-message": "^1.0 || ^2.0"
+            },
+            "replace": {
+                "zekini/google-signin": "self.version"
+            },
+            "require-dev": {
+                "carthage-software/mago": "1.42.0",
+                "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
+                "pestphp/pest": "^4.7",
+                "pestphp/pest-plugin-laravel": "^4.1"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Zekini\\GoogleSignIn\\GoogleSignInServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Zekini\\GoogleSignIn\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Zekini\\GoogleSignIn\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "pest"
+                ],
+                "format": [
+                    "mago format"
+                ],
+                "lint": [
+                    "mago lint"
+                ],
+                "analyse": [
+                    "mago analyse"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Sign-in for fleet Laravel products: Fleet SSO, the finished login page of an internal app, and Google (GitHub, Facebook and Bitbucket off by default).",
+            "keywords": [
+                "google",
+                "laravel",
+                "sign-in",
+                "socialite",
+                "sso"
+            ],
+            "time": "2026-12-27T02:11:47+00:00"
         },
         {
             "name": "zekini/wallboard",

@@ -17,8 +17,10 @@ return [
     'two_factor' => true,
     'user_relations' => ['organisations'],
     'routes' => [
-        'register' => true,
-        'login' => true,
+        // Internal only: nobody signs themselves up (standards docs/authentication.md section 10.1).
+        'register' => false,
+        // Off on a server once a real Fleet SSO sign-in has worked there.
+        'login' => (bool) env('AUTH_PASSWORD_LOGIN', true),
         'logout' => true,
         'me' => true,
         'terms' => true,

@@ -46,14 +46,14 @@ final readonly class GoogleSignedInResponder implements SignedInResponder
         Auth::login($user);
         $request->session()->put('two_factor_verified', true);
 
-        // Fleet SSO can sign somebody in with no prompt, so only Google counts as the person being there.
+        // Fleet SSO can sign somebody in with no prompt, and its page does not mention our terms, so only Google
+        // counts as the person being there and as accepting the terms stated under its button.
         if (!FleetSso::signedIn($request)) {
             $this->freshSignIn->record($request, $user);
-        }
 
-        // The sign-in page states, under the Google and SSO buttons, that continuing accepts the terms.
-        if ($user instanceof User && !$this->users->hasAcceptedTerms($user)) {
-            $this->users->acceptTerms($user, TermsAcceptanceSource::Social);
+            if ($user instanceof User && !$this->users->hasAcceptedTerms($user)) {
+                $this->users->acceptTerms($user, TermsAcceptanceSource::Social);
+            }
         }
 
         return redirect('/app');

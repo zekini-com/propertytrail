@@ -10,6 +10,7 @@ import { ProfileMenu } from './ProfileMenu';
 import PublicFooter, { SiteFooterLine } from './PublicFooter';
 import SetupPanel from './SetupPanel';
 import { fetchMe, firstError, logout, type AuthUser, type Bootstrap } from './auth';
+import { leavesForLoginPage } from './loginPage';
 import { signOutOfSso } from './ssoSignOut';
 import { WALLBOARD_API_BASE } from './wallboard';
 
@@ -32,6 +33,14 @@ export default function App() {
     const [signingOut, setSigningOut] = useState(false);
     const [logoutError, setLogoutError] = useState<string | null>(null);
     const [setupKey, setSetupKey] = useState(0);
+    const [leaving] = useState(() => leavesForLoginPage(bootstrap, window.location));
+
+    // A page load, not a route: the server answers /login with the shared SSO page.
+    useEffect(() => {
+        if (leaving) {
+            window.location.assign('/login');
+        }
+    }, [leaving]);
 
     useEffect(() => {
         fetch(`${bootstrap?.apiBase ?? '/api/v1'}/health`)
@@ -87,7 +96,7 @@ export default function App() {
         }
     }
 
-    if (bootstrap === undefined) {
+    if (bootstrap === undefined || leaving) {
         return <main className="min-h-screen bg-slate-50 p-8 text-slate-900">Loading…</main>;
     }
 
