@@ -84,11 +84,6 @@ final class AuthEventSubscriber
         $userId = $request->user((string) config('auth-package.guard'))?->getAuthIdentifier();
 
         match (true) {
-            $request->is($prefix . 'register') && $status === Response::HTTP_CREATED => $this->recorder->record(
-                'sign_up',
-                'ok',
-                $userId,
-            ),
             $request->is($prefix . 'api-tokens') && $status === Response::HTTP_CREATED => $this->recorder->record(
                 'api_key_created',
                 'ok',

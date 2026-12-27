@@ -20,7 +20,7 @@ final class ClientErrorController extends Controller
 
     public function __invoke(Request $request): Response
     {
-        $kind = $request->input('kind');
+        $kind = $this->clean($request->input('kind'));
         $message = mb_substr($this->clean($request->input('message')), 0, 300);
         $path = mb_substr((string) preg_replace('/[^\w\/.\-\[\]]/', '', $this->clean($request->input('url'))), 0, 100);
 

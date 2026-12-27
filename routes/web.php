@@ -41,7 +41,7 @@ Route::get('version', [SystemController::class, 'version']);
 // Errors in people's browsers: a beacon with no user, session or CSRF token.
 Route::post('client-errors', ClientErrorController::class)->middleware('throttle:20,1')->withoutMiddleware('web');
 Route::post('auth/logout', WebLogoutController::class);
-// Google sign-in itself is zekini/google-signin's (auth/google, auth/google/callback, auth/notice). This is
+// Google sign-in itself is zekini/sign-in's (auth/google, auth/google/callback, auth/notice). This is
 // the address an app bundle cached before that package still links to.
 Route::redirect('auth/google/redirect', '/auth/google');
 

@@ -12,15 +12,14 @@ use Zekini\GoogleSignIn\Contracts\GoogleAccountStore;
 use Zekini\GoogleSignIn\GoogleIdentity;
 
 /**
- * PropertyTrail's side of Google sign-in (zekini/google-signin): which user a Google identity is, and how
- * a first sign-in opens an account. The package decides the order and refuses an email Google has not verified.
+ * PropertyTrail's side of Google sign-in (zekini/sign-in): which user a Google identity is. The package
+ * decides the order and refuses an email Google has not verified.
  */
 final readonly class UserGoogleAccountStore implements GoogleAccountStore
 {
     public function __construct(
         private UserRepository $users,
         private UserWriteFactory $userWrites,
-        private ProviderAccountOpener $accounts,
     ) {}
 
     #[\Override]
@@ -51,10 +50,11 @@ final readonly class UserGoogleAccountStore implements GoogleAccountStore
         }
     }
 
+    /** Nobody: PropertyTrail is internal, and its people are added one by one. */
     #[\Override]
     public function createUser(GoogleIdentity $identity): ?Authenticatable
     {
-        return $this->accounts->open($identity);
+        return null;
     }
 
     /**

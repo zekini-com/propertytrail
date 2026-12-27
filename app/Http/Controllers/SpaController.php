@@ -57,6 +57,8 @@ final class SpaController extends Controller
                     && is_string(config('services.google.client_secret'))
                     && config('services.google.client_secret') !== '',
             'ssoEnabled' => FleetSso::enabled(),
+            // /login is the shared zekini SSO page, so the app has no sign-in page of its own to show.
+            'ssoLoginPage' => FleetSso::enabled() && config('fleet-sso.login_page') === true,
             'ssoSession' => FleetSso::signedIn($request),
             ...AuthBootstrap::for($request),
             // After the spread: the package sends its own, unset, termsUrl.

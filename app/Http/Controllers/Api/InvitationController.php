@@ -44,11 +44,11 @@ final class InvitationController extends Controller
             abort(Response::HTTP_FORBIDDEN, 'This invitation was issued to another email address.');
         }
 
-        // Registering takes any address, so a matching one proves nothing until Google or SSO has vouched for it.
+        // An address can be changed to any other, so a matching one proves nothing until SSO has vouched for it.
         if ($user->getAttribute('email_verified_at') === null) {
             abort(
                 Response::HTTP_FORBIDDEN,
-                'Sign in with Google or SSO once to confirm this email address, then accept the invitation.',
+                'Sign in with SSO once to confirm this email address, then accept the invitation.',
             );
         }
 

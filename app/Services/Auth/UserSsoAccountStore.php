@@ -22,7 +22,6 @@ final readonly class UserSsoAccountStore implements SsoAccountStore, TracksSsoLi
     public function __construct(
         private UserRepository $users,
         private UserWriteFactory $userWrites,
-        private ProviderAccountOpener $accounts,
     ) {}
 
     #[\Override]
@@ -57,10 +56,11 @@ final readonly class UserSsoAccountStore implements SsoAccountStore, TracksSsoLi
         $this->userWrites->linkSso($user, $subject);
     }
 
+    /** Nobody: PropertyTrail is internal, and its people are added one by one. */
     #[\Override]
     public function createUser(GoogleIdentity $identity): ?Authenticatable
     {
-        return $this->accounts->open($identity);
+        return null;
     }
 
     /**

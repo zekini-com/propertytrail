@@ -1,12 +1,6 @@
 variant = "loose"
 
 [[issues]]
-file = "app/Actions/Fortify/CreateNewUser.php"
-code = "incompatible-parameter-type"
-message = 'Parameter `$input` of `App\Actions\Fortify\CreateNewUser::create()` expects type `array<string, mixed>` but parent `Laravel\Fortify\Contracts\CreatesNewUsers::create()` expects type `array<array-key, mixed>`'
-count = 1
-
-[[issues]]
 file = "app/Actions/Fortify/ResetUserPassword.php"
 code = "docblock-type-mismatch"
 message = 'Docblock type `Illuminate\Foundation\Auth\User` for parameter `$user` is incompatible with native type `App\Models\User`.'
@@ -904,7 +898,7 @@ count = 1
 file = "app/Services/AuthEventSubscriber.php"
 code = "mixed-argument"
 message = 'Invalid argument type for argument #3 of `App\Services\AuthEventRecorder::record`: expected `int|null|string`, but found `mixed`.'
-count = 9
+count = 8
 
 [[issues]]
 file = "app/Services/AuthEventSubscriber.php"

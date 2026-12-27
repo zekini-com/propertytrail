@@ -86,19 +86,6 @@ it('offers SSO on the sign-in page beside the other ways in', function (): void 
     get('/login')->assertOk()->assertSee('"ssoEnabled":true', false)->assertSee('"ssoSession":false', false);
 });
 
-it('opens an account for a new person with only an organisation of their own', function (): void {
-    ['organisation' => $colleagues, 'user' => $colleague] = tenantUser('sso-colleague');
-    $colleague->forceFill(['email' => 'boss@acme.example'])->save();
-
-    signInWithSso('new@acme.example')->assertRedirect('/app');
-
-    $user = User::query()->where('email', 'new@acme.example')->firstOrFail();
-    $this->assertAuthenticatedAs($user);
-    expect($user->getAttribute('sso_subject'))->toBe('sub-1');
-    expect($user->organisations()->count())->toBe(1);
-    expect($user->roleIn($colleagues))->toBeNull();
-});
-
 it('signs an existing person in to their own account and leaves their role alone', function (): void {
     ['organisation' => $organisation, 'user' => $user] = tenantUser('sso-existing');
     $user->forceFill(['email_verified_at' => now()])->save();

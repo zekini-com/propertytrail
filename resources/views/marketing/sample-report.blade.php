@@ -15,7 +15,7 @@
     <p class="note">No real property, person or photograph appears in this document. The sample is generated on request and is not stored in any customer's account.</p>
     <div class="cta">
         <a class="button" href="/sample-report/download">Download the sample PDF</a>
-        <a class="button secondary" href="/app">Create an account</a>
+        <a class="button secondary" href="/app">Sign in</a>
     </div>
 </div>
 
