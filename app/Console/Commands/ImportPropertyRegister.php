@@ -7,6 +7,8 @@ namespace App\Console\Commands;
 use App\Services\PropertyRegisterImporter;
 use App\Support\RegisterClients;
 use Illuminate\Console\Command;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 final class ImportPropertyRegister extends Command
@@ -26,6 +28,14 @@ final class ImportPropertyRegister extends Command
             } catch (Throwable $exception) {
                 // The message only: never the credentials.
                 $this->error('Company ' . $client['company_id'] . ': ' . $exception->getMessage());
+                // The scheduler discards the console output, so the reason has to be in the log too. A query error
+                // quotes the tenant's details, so only its code is kept.
+                Log::warning('Property register import failed for a company.', [
+                    'company_id' => $client['company_id'],
+                    'error' => $exception instanceof QueryException
+                        ? 'Database error ' . $exception->getCode()
+                        : $exception->getMessage(),
+                ]);
                 $failed++;
             }
         }

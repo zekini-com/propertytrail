@@ -7,9 +7,12 @@ use App\Models\Property;
 use App\Models\RegisterLink;
 use App\Models\RegisterTenant;
 use App\Models\Site;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Sleep;
 
 use function Pest\Laravel\actingAs;
 
@@ -82,6 +85,7 @@ function registerBody(array $overrides = []): array
 
 beforeEach(function (): void {
     Cache::flush();
+    Sleep::fake();
     resetTenant();
     ['organisation' => $this->organisation, 'user' => $this->user] = tenantUser('register');
     config([
@@ -96,8 +100,9 @@ beforeEach(function (): void {
 
     $this->register = registerBody();
     $this->status = 200;
+    $this->token = static fn() => Http::response(['access_token' => 'tok-7']);
     Http::fake([
-        'accounting.test/oauth/token' => Http::response(['access_token' => 'tok-7']),
+        'accounting.test/oauth/token' => fn() => ($this->token)(),
         'accounting.test/api/v1/machine/property-register' => fn() => Http::response($this->register, $this->status),
     ]);
 
@@ -303,4 +308,44 @@ it('reports a failing company and still succeeds for the others', function (): v
     ($this->pull)()->assertFailed();
 
     expect(Property::query()->allOrganisations()->count())->toBe(1);
+});
+
+it('tries again when the token request times out or the server errors, and imports', function (): void {
+    $attempts = 0;
+    $this->token = static function () use (&$attempts) {
+        $attempts++;
+
+        return match ($attempts) {
+            1 => throw new ConnectionException('cURL error 28: Operation timed out'),
+            2 => Http::response(null, 503),
+            default => Http::response(['access_token' => 'tok-7']),
+        };
+    };
+
+    ($this->pull)()->assertSuccessful();
+
+    expect($attempts)->toBe(3)->and(Property::query()->allOrganisations()->count())->toBe(1);
+});
+
+it('does not repeat a refused token request, and logs why the company failed without its secret', function (): void {
+    Log::spy();
+    $attempts = 0;
+    $this->token = static function () use (&$attempts) {
+        $attempts++;
+
+        return Http::response(['error' => 'invalid_client'], 401);
+    };
+
+    ($this->pull)()->assertFailed();
+
+    expect($attempts)->toBe(1);
+    Log::shouldHaveReceived('warning')
+        ->once()
+        ->withArgs(
+            static fn(string $message, array $context): bool => (
+                $context['company_id'] === 7
+                && str_contains($context['error'], 'HTTP 401')
+                && !str_contains((string) json_encode($context), 'secret-7')
+            ),
+        );
 });
