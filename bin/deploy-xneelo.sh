@@ -83,6 +83,10 @@ step="composer install"
 step="migrate"
 "$PHP_BIN" artisan migrate --force
 
+# Switched off, this only reports. Switched on, it fails when a new table has no rule, and installs it.
+step="database wall"
+"$PHP_BIN" artisan ops:database-wall >/dev/null || "$PHP_BIN" artisan ops:database-wall --install
+
 step="cache config, routes and views"
 # Compiled views live in the release, so building them never clears the live release's copies.
 export VIEW_COMPILED_PATH="$RELEASE_DIR/bootstrap/cache/views"
