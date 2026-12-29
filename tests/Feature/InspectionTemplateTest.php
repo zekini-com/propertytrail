@@ -47,7 +47,7 @@ beforeEach(function (): void {
 it('seeds a default template per room type without duplicating or overwriting edits', function (): void {
     $this->seed(InspectionTemplateSeeder::class);
 
-    $templates = InspectionTemplate::query()->forOrganisation($this->organisation->id)->get();
+    $templates = InspectionTemplate::query()->forOrganisation($this->organisation->id)->with('items')->get();
     expect($templates)->toHaveCount(count(InspectionItemDefaults::roomTypes()));
 
     $kitchen = $templates->firstWhere('room_type', 'kitchen');

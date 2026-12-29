@@ -119,6 +119,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Outside production an N+1 throws; in production a missed eager load still renders.
+        Model::preventLazyLoading(!$this->app->isProduction());
+
         // Read from config, not env(): .env is not loaded once the config is cached.
         EncryptCookies::except([(string) config('auth-package.trusted_devices.cookie')]);
 
