@@ -1,0 +1,147 @@
+[
+    {
+        "call": "admin of another organisation: GET /api/v1/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "admin of another organisation: GET /api/v2/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "admin of another organisation: GET /r/{token}",
+        "how": "answered, changed, shown",
+        "why": "A report link opens for whoever holds its token, by design: it expires in 30 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "colleague without access: GET /api/v1/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "colleague without access: GET /api/v2/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "colleague without access: GET /r/{token}",
+        "how": "answered, changed, shown",
+        "why": "A report link opens for whoever holds its token, by design: it expires in 30 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "former member: GET /api/v1/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "former member: GET /api/v2/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "former member: GET /r/{token}",
+        "how": "answered, changed, shown",
+        "why": "A report link opens for whoever holds its token, by design: it expires in 30 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "key of another organisation: GET /api/v1/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "key of another organisation: GET /api/v2/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "key of another organisation: GET /r/{token}",
+        "how": "answered, changed, shown",
+        "why": "A report link opens for whoever holds its token, by design: it expires in 30 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "nobody: GET /api/v1/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "nobody: GET /api/v2/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "nobody: GET /r/{token}",
+        "how": "answered, changed, shown",
+        "why": "A report link opens for whoever holds its token, by design: it expires in 30 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "other organisation: GET /api/v1/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "other organisation: GET /api/v2/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "other organisation: GET /r/{token}",
+        "how": "answered, changed, shown",
+        "why": "A report link opens for whoever holds its token, by design: it expires in 30 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "read-only member: GET /api/v1/inspections/{inspection}/report/download",
+        "how": "answered, changed, shown",
+        "why": "Somebody assigned to the property may read its report. The change is the history entry that says they downloaded it."
+    },
+    {
+        "call": "read-only member: GET /api/v1/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "read-only member: GET /api/v2/inspections/{inspection}/report/download",
+        "how": "answered, changed, shown",
+        "why": "Somebody assigned to the property may read its report. The change is the history entry that says they downloaded it."
+    },
+    {
+        "call": "read-only member: GET /api/v2/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "read-only member: GET /r/{token}",
+        "how": "answered, changed, shown",
+        "why": "A report link opens for whoever holds its token, by design: it expires in 30 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "tenant elsewhere: GET /api/v1/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "tenant elsewhere: GET /api/v2/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "tenant elsewhere: GET /r/{token}",
+        "how": "answered, changed, shown",
+        "why": "A report link opens for whoever holds its token, by design: it expires in 30 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "tenant next door: GET /api/v1/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "tenant next door: GET /api/v2/sign/{token}",
+        "how": "answered, changed, shown",
+        "why": "A signing link opens for whoever holds its token, by design: it is single-use, expires in 7 days and can be revoked. The change is its access log."
+    },
+    {
+        "call": "tenant next door: GET /r/{token}",
+        "how": "answered, changed, shown",
+        "why": "A report link opens for whoever holds its token, by design: it expires in 30 days and can be revoked. The change is its access log."
+    }
+]
