@@ -1,6 +1,6 @@
 # PropertyTrail Terms of Service
 
-Effective 23 Nov 2026 — version 1.0-2026-11-23
+Effective 29 Dec 2026 — version 1.1-2026-12-29
 
 ## 1. About these terms
 
@@ -17,6 +17,8 @@ You keep ownership of the property records, photographs and other material you u
 ## 4. Acceptable use
 
 Use the service lawfully and do not attempt to disrupt it, access other users' data, bypass access controls or overload our systems. We may suspend an account that is used in breach of these terms.
+
+**No competing use.** You may not use the service, including its API, MCP server, connectors, integrations or exports, to build, train or improve a product or service that competes with it, or to extract data in order to move other customers or users to a competing product, unless we agree in writing. This does not limit your right to export your own data.
 
 ## 5. Availability and changes
 
