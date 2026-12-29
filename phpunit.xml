@@ -36,6 +36,8 @@
         <env name="DB_URL" value=""/>
         <env name="FILESYSTEM_DISK" value="local"/>
         <env name="FLEET_SSO_VERIFY_ID_TOKEN" value="false"/>
+        <!-- .env.example (what CI runs on) turns the shared login page on; a test that wants it sets it itself. -->
+        <env name="FLEET_SSO_LOGIN_PAGE" value="false"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

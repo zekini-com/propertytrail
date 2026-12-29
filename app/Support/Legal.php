@@ -11,7 +11,7 @@ final class Legal
 
     public const ABOUT_FILE = '.about';
 
-    public const TERMS_VERSION = '1.0-2026-11-23';
+    public const TERMS_VERSION = '1.1-2026-12-29';
 
     public const TERMS_FILE = '.terms';
 
