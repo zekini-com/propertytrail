@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Adapters;
 
 use App\Contracts\Adapters\AiInputCheckInterface;
+use App\Support\AegisAnswer;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
@@ -30,9 +31,10 @@ final class AegisAdapter implements AiInputCheckInterface
         $response = $this->request()->attach('file', $jpeg, 'photo.jpg', [
             'Content-Type' => 'image/jpeg',
         ])->post($this->url(), ['ref' => $reference, 'sha256' => $sha256]);
-        $held = $this->heldReason($response);
+        $body = AegisAnswer::open($response->json());
+        $held = $this->heldReason($response, $body);
 
-        if ($held === null && $response->json('sha256') !== $sha256) {
+        if ($held === null && ($body['sha256'] ?? null) !== $sha256) {
             throw new RuntimeException('Aegis answered for a different file.');
         }
 
@@ -41,19 +43,22 @@ final class AegisAdapter implements AiInputCheckInterface
 
     public function text(string $reference, string $text): ?string
     {
-        return $this->heldReason($this
+        $response = $this
             ->request()
             ->asJson()
             ->post($this->url(), [
                 'ref' => $reference,
                 'segments' => [['role' => 'untrusted_data', 'source' => 'tenant', 'text' => $text]],
-            ]));
+            ]);
+
+        return $this->heldReason($response, AegisAnswer::open($response->json()));
     }
 
-    private function heldReason(Response $response): ?string
+    /** @param array<array-key, mixed> $body */
+    private function heldReason(Response $response, array $body): ?string
     {
-        $verdict = (string) $response->json('verdict');
-        $reason = (string) $response->json('reason');
+        $verdict = $body['verdict'] ?? null;
+        $reason = $body['reason'] ?? null;
 
         if ($verdict === 'clean' && $response->ok()) {
             return null;

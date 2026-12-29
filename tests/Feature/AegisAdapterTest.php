@@ -39,7 +39,29 @@ it('holds a blocked photo and one that cannot be read', function (array $reply, 
     'block' => [['verdict' => 'block', 'reason' => null], 200, 'block'],
     'unreadable' => [['verdict' => 'failed', 'reason' => 'unsupported'], 200, 'unsupported'],
     'too large' => [['verdict' => 'failed', 'reason' => 'too_large'], 413, 'too_large'],
+    'block in the envelope' => [
+        ['meta' => [], 'request' => [], 'data' => ['verdict' => 'block', 'reason' => null], 'error' => null],
+        200,
+        'block',
+    ],
+    'too large in the envelope' => [
+        ['data' => null, 'error' => ['extra' => ['verdict' => 'failed', 'reason' => 'too_large']]],
+        413,
+        'too_large',
+    ],
 ]);
+
+it('passes a clean verdict inside the fleet envelope', function (): void {
+    Http::fake(['aegis.test/*' => Http::response([
+        'meta' => [],
+        'request' => [],
+        'data' => ['verdict' => 'clean', 'sha256' => hash('sha256', 'jpeg')],
+        'error' => null,
+    ])]);
+    $aegis = new AegisAdapter();
+
+    expect($aegis->photo('evidence-link-1', 'jpeg'))->toBeNull()->and($aegis->text('area-room-2', 'Hall'))->toBeNull();
+});
 
 it('throws when there is no usable verdict', function (array $reply, int $status): void {
     Http::fake(['aegis.test/*' => Http::response($reply, $status)]);
@@ -52,6 +74,25 @@ it('throws when there is no usable verdict', function (array $reply, int $status
     'clean for another file' => [['verdict' => 'clean', 'sha256' => hash('sha256', 'other')], 200],
     'no verdict' => [['ok' => true], 200],
     'bad token' => [['message' => 'Unauthenticated.'], 401],
+    'envelope with an error beside clean data' => [
+        [
+            'data' => ['verdict' => 'clean', 'sha256' => hash('sha256', 'jpeg')],
+            'error' => ['code' => 'server_error', 'extra' => null],
+        ],
+        200,
+    ],
+    'envelope with an error that says clean' => [
+        [
+            'data' => null,
+            'error' => ['extra' => ['verdict' => 'clean', 'sha256' => hash('sha256', 'jpeg')]],
+        ],
+        200,
+    ],
+    'envelope without a verdict' => [['data' => [], 'error' => null], 200],
+    'envelope clean for another file' => [
+        ['data' => ['verdict' => 'clean', 'sha256' => hash('sha256', 'other')], 'error' => null],
+        200,
+    ],
 ]);
 
 it('throws when Aegis cannot be reached or is not set up', function (): void {
