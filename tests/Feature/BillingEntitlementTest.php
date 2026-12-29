@@ -186,6 +186,15 @@ it('exposes the plan catalogue and usage without storing financial records', fun
     }
 });
 
+it('refuses the plan to somebody who was removed from their organisation', function (): void {
+    $this->user->organisations()->detach();
+
+    billingClient($this->user, $this->organisation->id)
+        ->getJson('/api/v1/billing/entitlement')
+        ->assertForbidden()
+        ->assertJsonPath('code', 'TENANT_REQUIRED');
+});
+
 it('sends a usage event to Fleet Accounting when configured and queues failures', function (): void {
     config([
         'services.accounting.url' => 'https://accounting.test',

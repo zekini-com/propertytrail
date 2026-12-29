@@ -15,6 +15,11 @@
             <directory>tests/Browser</directory>
         </testsuite>
     </testsuites>
+    <groups>
+        <exclude>
+            <group>attacker</group>
+        </exclude>
+    </groups>
     <source>
         <include>
             <directory>app</directory>

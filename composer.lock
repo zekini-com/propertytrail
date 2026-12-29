@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9ca9019ca296a3d12499552ccbb1655f",
+    "content-hash": "484034666c610bfc38b5a514ccf91159",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -15787,6 +15787,62 @@
                 "source": "https://github.com/ta-tikoma/phpunit-architecture-test/tree/0.8.7"
             },
             "time": "2026-02-17T17:25:14+00:00"
+        },
+        {
+            "name": "zekini/break-in-check",
+            "version": "v0.1.2",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:zekini-com/break-in-check.git",
+                "reference": "e8d3e97409d1c95e9afb963b0ad745fce8152ad2"
+            },
+            "require": {
+                "laravel/framework": "^12.0 || ^13.0",
+                "php": "^8.4",
+                "phpunit/phpunit": "^11.5 || ^12.0 || ^13.0"
+            },
+            "require-dev": {
+                "carthage-software/mago": "1.46.0",
+                "orchestra/testbench": "^10.0 || ^11.0",
+                "pestphp/pest": "^4.7",
+                "pestphp/pest-plugin-laravel": "^4.1"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Zekini\\BreakInCheck\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Zekini\\BreakInCheck\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "pest"
+                ],
+                "format": [
+                    "mago format"
+                ],
+                "lint": [
+                    "mago lint --fail-on-out-of-sync-baseline"
+                ],
+                "analyse": [
+                    "mago analyse --baseline mago-analyse-baseline.toml --fail-on-out-of-sync-baseline"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Calls every route and AI tool of a multi-tenant Laravel app as the wrong people, and reports who got in.",
+            "keywords": [
+                "laravel",
+                "multi-tenant",
+                "security",
+                "testing"
+            ],
+            "time": "2026-12-28T06:23:29+00:00"
         }
     ],
     "aliases": [],
@@ -15798,5 +15854,5 @@
         "php": "^8.5"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

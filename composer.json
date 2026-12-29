@@ -36,6 +36,10 @@
         {
             "type": "git",
             "url": "git@github.com:zekini-com/wallboard.git"
+        },
+        {
+            "type": "git",
+            "url": "git@github.com:zekini-com/break-in-check.git"
         }
     ],
     "require": {
@@ -69,7 +73,8 @@
         "nunomaduro/collision": "^8.6",
         "pestphp/pest": "^5.0",
         "pestphp/pest-plugin-browser": "^5.3",
-        "pestphp/pest-plugin-laravel": "^5.0"
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "zekini/break-in-check": "^0.1"
     },
     "autoload": {
         "psr-4": {
@@ -102,6 +107,12 @@
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
+        ],
+        "test:attacker": [
+            "Composer\\Config::disableProcessTimeout",
+            "@putenv ATTACKER=1",
+            "@php artisan config:clear --ansi @no_additional_args",
+            "@php artisan test --group=attacker"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
