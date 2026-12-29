@@ -10,6 +10,7 @@ use App\Http\Middleware\RequireResolvedOrganisationForWrites;
 use App\Http\Middleware\ResolveCurrentOrganisation;
 use App\Http\Middleware\ShowEnvironmentLabel;
 use App\Support\Auth\QuietSsoPolicyOutage;
+use App\Support\DatabaseWall\OpenWallForUnheldRoutes;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -50,6 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(prepend: [
             // First, so a refused call is recorded too.
             'audit-api-call',
+            OpenWallForUnheldRoutes::class,
             EnsureFrontendRequestsAreStateful::class,
             StartSession::class,
             ResolveCurrentOrganisation::class,
@@ -67,6 +69,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ResolveCurrentOrganisation::class,
             ForbidProxyTransform::class,
             NoIndexHeader::class,
+        ], prepend: [
+            OpenWallForUnheldRoutes::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

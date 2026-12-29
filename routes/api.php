@@ -110,7 +110,8 @@ Route::get('wallboard-values/shared', [WallboardValueController::class, 'shared'
 // A session that still owes its second factor reaches nothing here.
 Route::middleware(['auth:sanctum', 'zekini.auth.two-factor-session'])->group(function (): void {
     Route::get('organisations', [OrganisationController::class, 'index']);
-    Route::post('organisations', [OrganisationController::class, 'store']);
+    // Opens an organisation the person is not in until the end of the request.
+    Route::post('organisations', [OrganisationController::class, 'store'])->middleware('across.organisations');
     Route::post('organisations/switch', [OrganisationController::class, 'switch']);
     Route::put('organisations/{organisation}', [OrganisationController::class, 'update']);
     Route::post('organisations/{organisation}/logo', [OrganisationController::class, 'uploadLogo']);
@@ -121,7 +122,10 @@ Route::middleware(['auth:sanctum', 'zekini.auth.two-factor-session'])->group(fun
         OrganisationController::class,
         'invitations',
     ])->whereNumber('organisation');
-    Route::post('invitations/{token}/accept', [InvitationController::class, 'accept'])->where('token', '[A-Za-z0-9]+');
+    // The person joins an organisation they are not yet in; the token and their verified address are the check.
+    Route::post('invitations/{token}/accept', [InvitationController::class, 'accept'])
+        ->where('token', '[A-Za-z0-9]+')
+        ->middleware('across.organisations');
 
     Route::get('properties', [PropertyController::class, 'index']);
     Route::post('properties', [PropertyController::class, 'store']);

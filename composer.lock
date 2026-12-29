@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "484034666c610bfc38b5a514ccf91159",
+    "content-hash": "5d5fa4282b3e3e31c8acd58434e446b0",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -10229,6 +10229,68 @@
                 "turnstile"
             ],
             "time": "2026-12-23T03:18:40+00:00"
+        },
+        {
+            "name": "zekini/database-wall",
+            "version": "v0.2.1",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:zekini-com/database-wall.git",
+                "reference": "bc23d2401ce0968537a1f07320c592160a44fe29"
+            },
+            "require": {
+                "ext-pdo": "*",
+                "laravel/framework": "^12.0 || ^13.0",
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "carthage-software/mago": "1.46.0",
+                "orchestra/testbench": "^10.0 || ^11.0",
+                "pestphp/pest": "^4.7"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Zekini\\DatabaseWall\\DatabaseWallServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Zekini\\DatabaseWall\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Zekini\\DatabaseWall\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "pest"
+                ],
+                "format": [
+                    "mago format"
+                ],
+                "lint": [
+                    "mago lint"
+                ],
+                "analyse": [
+                    "mago analyse"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "PostgreSQL row-level security behind a Laravel app's own organisation filter.",
+            "keywords": [
+                "laravel",
+                "multi-tenant",
+                "row-level-security",
+                "security"
+            ],
+            "time": "2026-12-29T10:37:10+00:00"
         },
         {
             "name": "zekini/pulse-laravel-sdk",
