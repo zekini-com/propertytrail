@@ -10433,11 +10433,11 @@
         },
         {
             "name": "zekini/sign-in",
-            "version": "v2.1.2",
+            "version": "v2.1.3",
             "source": {
                 "type": "git",
                 "url": "git@github.com:zekini-com/sign-in.git",
-                "reference": "beff2acf5de6588fdc007fcfe47fa4b37fba1f44"
+                "reference": "ce5778495826d4f11c789eaf5048ce7968cbbcba"
             },
             "require": {
                 "firebase/php-jwt": "^6.4 || ^7.0",
@@ -10502,7 +10502,7 @@
                 "socialite",
                 "sso"
             ],
-            "time": "2026-12-29T18:24:21+00:00"
+            "time": "2026-12-30T06:48:52+00:00"
         },
         {
             "name": "zekini/wallboard",
