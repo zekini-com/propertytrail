@@ -151,6 +151,8 @@ return [
 
         // The rows themselves are the liability.
         'wallboard_pairings' => $truncate,
+        // Who a copy may send to is decided on that copy; it starts with nobody.
+        'outbound_testers' => $truncate,
         'sessions' => $truncate,
         'password_reset_tokens' => $truncate,
         'personal_access_tokens' => $truncate,
