@@ -55,6 +55,12 @@ message = 'Ambiguous property access: $id on class `Illuminate\Foundation\Auth\U
 count = 1
 
 [[issues]]
+file = "app/Adapters/AegisAdapter.php"
+code = "mixed-assignment"
+message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
+count = 2
+
+[[issues]]
 file = "app/Adapters/AnthropicVisionAdapter.php"
 code = "mixed-assignment"
 message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
@@ -94,12 +100,6 @@ count = 1
 file = "app/Adapters/FleetPushAdapter.php"
 code = "mixed-return-statement"
 message = 'Could not infer a precise return type for function `App\Adapters\FleetPushAdapter::notifyParticipant`. Saw type `nonnull`.'
-count = 1
-
-[[issues]]
-file = "app/Adapters/PulseAdapter.php"
-code = "possibly-invalid-argument"
-message = "Possible argument type mismatch for argument #1 of `rescue`: expected `DogShelter`, but possibly received `(closure(): void)`."
 count = 1
 
 [[issues]]
@@ -188,12 +188,6 @@ count = 1
 
 [[issues]]
 file = "app/Http/Controllers/Api/InspectionDeliveryController.php"
-code = "invalid-argument"
-message = 'Invalid argument type for argument #1 of `Illuminate\Support\Collection::map`: expected `(callable(stdClass, int): array<string, mixed>)`, but found `(closure(App\Models\Delivery): array<string, mixed>)`.'
-count = 1
-
-[[issues]]
-file = "app/Http/Controllers/Api/InspectionDeliveryController.php"
 code = "mixed-argument"
 message = 'Invalid argument type for argument #3 of `App\Services\ContactService::save`: expected `null|string`, but found `mixed`.'
 count = 1
@@ -214,12 +208,6 @@ count = 1
 file = "app/Http/Controllers/Api/LeaseAiReviewController.php"
 code = "mixed-assignment"
 message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
-count = 1
-
-[[issues]]
-file = "app/Http/Controllers/Api/LeaseCaptureSignOffController.php"
-code = "invalid-argument"
-message = '''Invalid argument type for argument #1 of `Illuminate\Database\Eloquent\Collection::map`: expected `(callable(Illuminate\Database\Eloquent\Model, int): array{'attention': list<string>, 'awaiting_acknowledgement': bool, 'capture_selfie_id': int|null, 'comment': null|string, 'completeness': array<string, mixed>, 'content_hash': string, 'countersign_hash': null|string, 'countersigned_at': null|string, 'countersigned_by': null|string, 'declaration_version': string, 'id': int, 'issues': list<array<string, mixed>>, 'phase': string, 'phone_unlocked': bool, 'reference': string, 'signed_at': string, 'signer_name': string, 'superseded': bool, 'tenant_disputed_issues': list<string>, 'tenant_position': string, 'version': int})`, but found `(closure(App\Models\CaptureSignOff): array{'attention': list<string>, 'awaiting_acknowledgement': bool, 'capture_selfie_id': int|null, 'comment': null|string, 'completeness': array<string, mixed>, 'content_hash': string, 'countersign_hash': null|string, 'countersigned_at': null|string, 'countersigned_by': null|string, 'declaration_version': string, 'id': int, 'issues': list<array<string, mixed>>, 'phase': string, 'phone_unlocked': bool, 'reference': string, 'signed_at': string, 'signer_name': string, 'superseded': bool, 'tenant_disputed_issues': list<string>, 'tenant_position': string, 'version': int})`.'''
 count = 1
 
 [[issues]]
@@ -321,7 +309,7 @@ count = 1
 [[issues]]
 file = "app/Http/Controllers/Api/PublicCaptureController.php"
 code = "mixed-argument"
-message = 'Invalid argument type for argument #1 of `Illuminate\Support\Collection::get`: expected `Stringable|UnitEnum|array-key|null`, but found `mixed`.'
+message = 'Invalid argument type for argument #1 of `Illuminate\Support\Collection::get`: expected `array-key|null`, but found `mixed`.'
 count = 1
 
 [[issues]]
@@ -578,12 +566,6 @@ count = 1
 
 [[issues]]
 file = "app/Models/CaptureLink.php"
-code = "mixed-assignment"
-message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
-count = 1
-
-[[issues]]
-file = "app/Models/CaptureLink.php"
 code = "redundant-docblock-type"
 message = "Redundant docblock type for variable `$tenantId`."
 count = 1
@@ -644,6 +626,12 @@ count = 1
 
 [[issues]]
 file = "app/Models/Concerns/BelongsToOrganisation.php"
+code = "docblock-type-mismatch"
+message = 'Docblock return type `Illuminate\Database\Eloquent\Relations\BelongsTo<App\Models\Organisation, App\Models\Concerns\BelongsToOrganisation&static>` is incompatible with native return type `Illuminate\Database\Eloquent\Relations\BelongsTo`.'
+count = 1
+
+[[issues]]
+file = "app/Models/Concerns/BelongsToOrganisation.php"
 code = "non-existent-property"
 message = 'Property `$organisation_id` does not exist on trait `App\Models\Concerns\BelongsToOrganisation`.'
 count = 1
@@ -686,18 +674,6 @@ count = 1
 
 [[issues]]
 file = "app/Models/Inspection.php"
-code = "invalid-return-statement"
-message = 'Invalid return type for function `App\Models\Inspection::sections`: expected `Illuminate\Database\Eloquent\Relations\HasMany<App\Models\InspectionSection, app\models\inspection>`, but found `$this(Illuminate\Database\Query\Builder)`.'
-count = 1
-
-[[issues]]
-file = "app/Models/Inspection.php"
-code = "invalid-return-statement"
-message = 'Invalid return type for function `App\Models\Inspection::signatures`: expected `Illuminate\Database\Eloquent\Relations\HasMany<App\Models\InspectionSignature, app\models\inspection>`, but found `$this(Illuminate\Database\Query\Builder)`.'
-count = 1
-
-[[issues]]
-file = "app/Models/Inspection.php"
 code = "mixed-assignment"
 message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
 count = 1
@@ -706,24 +682,12 @@ count = 1
 file = "app/Models/Inspection.php"
 code = "mixed-method-access"
 message = "Attempting to access a method on a non-object type (`mixed`)."
-count = 3
-
-[[issues]]
-file = "app/Models/Inspection.php"
-code = "mixed-property-access"
-message = "Attempting to access a property on a non-object type (`mixed`)."
-count = 3
+count = 2
 
 [[issues]]
 file = "app/Models/Inspection.php"
 code = "non-documented-property"
 message = 'Ambiguous property access: $signatures on class `App\Models\Inspection`.'
-count = 1
-
-[[issues]]
-file = "app/Models/InspectionSection.php"
-code = "invalid-return-statement"
-message = 'Invalid return type for function `App\Models\InspectionSection::items`: expected `Illuminate\Database\Eloquent\Relations\HasMany<App\Models\InspectionItem, app\models\inspectionsection>`, but found `$this(Illuminate\Database\Query\Builder)`.'
 count = 1
 
 [[issues]]
@@ -758,14 +722,8 @@ count = 1
 
 [[issues]]
 file = "app/Models/User.php"
-code = "docblock-type-mismatch"
-message = 'Docblock return type `Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Models\Organisation, App\Models\User&static, App\Models\OrganisationUser>` is incompatible with native return type `Illuminate\Database\Eloquent\Relations\BelongsToMany`.'
-count = 1
-
-[[issues]]
-file = "app/Models/User.php"
-code = "invalid-return-statement"
-message = '''Invalid return type for function `App\Models\User::organisations`: expected `Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Models\Organisation, app\models\user&static, App\Models\OrganisationUser, string('pivot')>`, but found `$this(Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Models\Organisation, app\models\user&static, unknown-ref(Illuminate\Database\Eloquent\Relations\Pivot), string('pivot')>)`.'''
+code = "less-specific-return-statement"
+message = '''Returned type `$this(Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Models\Organisation, app\models\user&static, Illuminate\Database\Eloquent\Relations\Pivot, string('pivot')>)` is less specific than the declared return type `Illuminate\Database\Eloquent\Relations\BelongsToMany<App\Models\Organisation, app\models\user&static, App\Models\OrganisationUser, string('pivot')>` for function `App\Models\User::organisations`.'''
 count = 1
 
 [[issues]]
@@ -830,68 +788,26 @@ count = 2
 
 [[issues]]
 file = "app/Repositories/AreaRoomRepository.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\AreaRoom>` for function `App\Repositories\AreaRoomRepository::allForProperty`.'
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$room`."
 count = 1
 
 [[issues]]
-file = "app/Repositories/AuditLogRepository.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\AuditLog>` for function `App\Repositories\AuditLogRepository::forActor`.'
+file = "app/Services/AiFollowUpAnswers.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$flag`."
 count = 1
 
 [[issues]]
-file = "app/Repositories/AuditLogRepository.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\AuditLog>` for function `App\Repositories\AuditLogRepository::forLease`.'
+file = "app/Services/AiFollowUpService.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$held`."
 count = 1
 
 [[issues]]
-file = "app/Repositories/AuditLogRepository.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\AuditLog>` for function `App\Repositories\AuditLogRepository::recent`.'
-count = 1
-
-[[issues]]
-file = "app/Repositories/AuditLogRepository.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\AuditLog>` for function `App\Repositories\AuditLogRepository::tenantActions`.'
-count = 1
-
-[[issues]]
-file = "app/Repositories/EvidenceRepository.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\EvidenceRecord>` for function `App\Repositories\EvidenceRepository::all`.'
-count = 1
-
-[[issues]]
-file = "app/Repositories/InspectionRepository.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\Inspection>` for function `App\Repositories\InspectionRepository::all`.'
-count = 1
-
-[[issues]]
-file = "app/Repositories/OrganisationRepository.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\Organisation>` for function `App\Repositories\OrganisationRepository::allForUser`.'
-count = 1
-
-[[issues]]
-file = "app/Repositories/PropertyRepository.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\Property>` for function `App\Repositories\PropertyRepository::all`.'
-count = 1
-
-[[issues]]
-file = "app/Repositories/UserRepository.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\User>` for function `App\Repositories\UserRepository::all`.'
-count = 1
-
-[[issues]]
-file = "app/Services/AuthEventRecorder.php"
-code = "possibly-invalid-argument"
-message = "Possible argument type mismatch for argument #1 of `rescue`: expected `DogShelter`, but possibly received `(closure(): void)`."
+file = "app/Services/AiRoomReviewService.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$room`."
 count = 1
 
 [[issues]]
@@ -950,8 +866,8 @@ count = 2
 
 [[issues]]
 file = "app/Services/Billing/EntitlementService.php"
-code = "non-documented-method"
-message = 'Ambiguous method call to `getmodels` on class `Illuminate\Database\Query\Builder`.'
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$rows`."
 count = 1
 
 [[issues]]
@@ -959,12 +875,6 @@ file = "app/Services/CaptureCountersignService.php"
 code = "invalid-type-cast"
 message = "Casting `mixed` to `array`."
 count = 2
-
-[[issues]]
-file = "app/Services/CaptureCountersignService.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\CaptureIssueResponse>` for function `App\Services\CaptureCountersignService::responses`.'
-count = 1
 
 [[issues]]
 file = "app/Services/CaptureCountersignService.php"
@@ -985,45 +895,21 @@ message = "Invalid left operand: type `mixed` cannot be reliably used in string 
 count = 1
 
 [[issues]]
-file = "app/Services/CaptureInventoryChecklistService.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\PropertyInventoryItem>` for function `App\Services\CaptureInventoryChecklistService::baseline`.'
-count = 1
-
-[[issues]]
-file = "app/Services/CaptureIssueHistory.php"
-code = "docblock-type-mismatch"
-message = "Docblock type mismatch for variable `$entry`."
-count = 1
-
-[[issues]]
 file = "app/Services/CaptureIssueHistory.php"
 code = "redundant-cast"
 message = "Redundant cast to `(string)`: the expression already has this type."
 count = 4
 
 [[issues]]
-file = "app/Services/CaptureLinkService.php"
-code = "invalid-return-statement"
-message = 'Invalid return type for function `App\Services\CaptureLinkService::current`: expected `App\Models\CaptureLink|null`, but found `null|stdClass`.'
-count = 1
-
-[[issues]]
-file = "app/Services/CaptureLinkService.php"
-code = "invalid-return-statement"
-message = 'Invalid return type for function `App\Services\CaptureLinkService::photos`: expected `Illuminate\Database\Eloquent\Builder<App\Models\EvidenceLink>`, but found `$this(Illuminate\Database\Query\Builder)`.'
+file = "app/Services/CaptureIssueHistory.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$entry`."
 count = 1
 
 [[issues]]
 file = "app/Services/CaptureLinkService.php"
 code = "mixed-argument"
 message = 'Invalid argument type for argument #1 of `App\Support\Tenancy\CurrentOrganisation::set`: expected `int`, but found `mixed`.'
-count = 1
-
-[[issues]]
-file = "app/Services/CaptureLinkService.php"
-code = "mixed-argument"
-message = 'Invalid argument type for argument #1 of `Illuminate\Database\Query\Builder::find`: expected `int|string`, but found `mixed`.'
 count = 1
 
 [[issues]]
@@ -1124,12 +1010,6 @@ count = 1
 
 [[issues]]
 file = "app/Services/CaptureRecordItemService.php"
-code = "less-specific-return-statement"
-message = 'Returned type `Illuminate\Support\Collection<int, stdClass>` is less specific than the declared return type `Illuminate\Database\Eloquent\Collection<int, App\Models\CaptureRecordItem>` for function `App\Services\CaptureRecordItemService::forLink`.'
-count = 1
-
-[[issues]]
-file = "app/Services/CaptureRecordItemService.php"
 code = "mixed-return-statement"
 message = 'Could not infer a precise return type for function `App\Services\CaptureRecordItemService::record`. Saw type `mixed`.'
 count = 1
@@ -1198,12 +1078,6 @@ count = 2
 file = "app/Services/CaptureSignOffService.php"
 code = "mixed-operand"
 message = "Invalid left operand: type `mixed` cannot be reliably used in string concatenation."
-count = 1
-
-[[issues]]
-file = "app/Services/ComparisonService.php"
-code = "invalid-return-statement"
-message = 'Invalid return type for function `App\Services\ComparisonService::baselineFor`: expected `App\Models\Inspection|null`, but found `null|stdClass`.'
 count = 1
 
 [[issues]]
@@ -1280,8 +1154,8 @@ count = 1
 
 [[issues]]
 file = "app/Services/InspectionReadiness.php"
-code = "non-documented-property"
-message = 'Ambiguous property access: $title on class `Illuminate\Database\Eloquent\Model`.'
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$item`."
 count = 1
 
 [[issues]]
@@ -1298,56 +1172,38 @@ count = 1
 
 [[issues]]
 file = "app/Services/InspectionService.php"
-code = "non-existent-method"
-message = "Method `isdraft` does not exist on type `stdClass`."
-count = 2
-
-[[issues]]
-file = "app/Services/InspectionService.php"
 code = "property-type-coercion"
-message = 'A value of a less specific type `Carbon\CarbonInterface` is being assigned to property `$$saved_at` (Illuminate\Support\Carbon|null).'
+message = 'A value of a less specific type `Carbon\CarbonInterface` is being assigned to property `$saved_at` (Illuminate\Support\Carbon|null).'
 count = 1
 
 [[issues]]
 file = "app/Services/InspectionService.php"
 code = "property-type-coercion"
-message = 'A value of a less specific type `Carbon\CarbonInterface` is being assigned to property `$$submitted_at` (Illuminate\Support\Carbon|null).'
+message = 'A value of a less specific type `Carbon\CarbonInterface` is being assigned to property `$submitted_at` (Illuminate\Support\Carbon|null).'
 count = 1
 
 [[issues]]
 file = "app/Services/LeaseLayoutService.php"
 code = "invalid-argument"
-message = '''Invalid argument type for argument #1 of `Illuminate\Database\Eloquent\Collection::map`: expected `(callable(Illuminate\Database\Eloquent\Collection<array-key, mixed>&static, array-key): array{'level': int|null, 'rooms': array<int, array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string}>})`, but found `(closure(mixed, string): array{'level': int|null, 'rooms': array<int, array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string}>})`.'''
+message = '''Invalid argument type for argument #1 of `Illuminate\Database\Eloquent\Collection::map`: expected `(callable(Illuminate\Database\Eloquent\Collection<int, mixed>&static, array-key): array{'level': int|null, 'rooms': array<int, array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string}>})`, but found `(closure(mixed, string): array{'level': int|null, 'rooms': array<int, array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string}>})`.'''
 count = 1
 
 [[issues]]
 file = "app/Services/LeaseLayoutService.php"
 code = "invalid-argument"
-message = '''Invalid argument type for argument #1 of `Illuminate\Database\Eloquent\Collection::map`: expected `(callable(Illuminate\Database\Eloquent\Model, array-key): array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string})`, but found `(closure(App\Models\AreaRoom): array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string})`.'''
-count = 1
-
-[[issues]]
-file = "app/Services/LeaseLayoutService.php"
-code = "invalid-argument"
-message = '''Invalid argument type for argument #1 of `Illuminate\Database\Eloquent\Collection::map`: expected `(callable(Illuminate\Database\Eloquent\Model, array-key): array{'from': int, 'to': int})`, but found `(closure(App\Models\AreaRoom): array{'from': int, 'to': int})`.'''
-count = 1
-
-[[issues]]
-file = "app/Services/LeaseLayoutService.php"
-code = "invalid-argument"
-message = 'Invalid argument type for argument #1 of `Illuminate\Support\Collection::filter`: expected `(callable(Illuminate\Database\Eloquent\Model, array-key): bool)|null`, but found `(closure(App\Models\AreaRoom): bool)`.'
+message = '''Invalid argument type for argument #1 of `Illuminate\Database\Eloquent\Collection::map`: expected `(callable(Illuminate\Database\Eloquent\Model, int): array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string})`, but found `(closure(App\Models\AreaRoom): array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string})`.'''
 count = 1
 
 [[issues]]
 file = "app/Services/LeaseLayoutService.php"
 code = "invalid-return-statement"
-message = '''Invalid return type for function `App\Services\LeaseLayoutService::sketch`: expected `array{'approximate': bool, 'floors': list<array<string, mixed>>, 'joins': list<array{'from': int, 'to': int}>}`, but found `array{'approximate': true, 'floors': array<int, mixed>, 'joins': array<int, array{'from': int, 'to': int}>}`.'''
+message = '''Invalid return type for function `App\Services\LeaseLayoutService::sketch`: expected `array{'approximate': bool, 'floors': list<array<string, mixed>>, 'joins': list<array{'from': int, 'to': int}>}`, but found `array{'approximate': true, 'floors': array<int, array{'level': int|null, 'rooms': array<int, array{'adjoins_area_room_id': int|null, 'facing': array<int, array{'heading': int|null, 'tilt': int|null}>, 'id': int, 'name': string}>}>, 'joins': array<int, array{'from': int, 'to': int}>}`.'''
 count = 1
 
 [[issues]]
-file = "app/Services/LeaseLayoutService.php"
-code = "possibly-invalid-argument"
-message = '''Possible argument type mismatch for argument #1 of `Illuminate\Support\Collection::groupBy`: expected `(callable(Illuminate\Database\Eloquent\Model, array-key): numeric-string|string('unknown'))|array<array-key, mixed>|string`, but possibly received `(closure(App\Models\AreaRoom): numeric-string|string('unknown'))`.'''
+file = "app/Services/RegisterLeaseSync.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$tenant`."
 count = 1
 
 [[issues]]
@@ -1412,26 +1268,8 @@ count = 1
 
 [[issues]]
 file = "app/Services/ReportService.php"
-code = "invalid-argument"
-message = 'Invalid argument type for argument #1 of `App\Services\ReportService::audit`: expected `App\Models\Inspection`, but found `stdClass`.'
-count = 2
-
-[[issues]]
-file = "app/Services/ReportService.php"
-code = "invalid-argument"
-message = 'Invalid argument type for argument #1 of `App\Services\ReportService::findFor`: expected `App\Models\Inspection`, but found `stdClass`.'
-count = 1
-
-[[issues]]
-file = "app/Services/ReportService.php"
 code = "invalid-iterator"
 message = "The expression provided to `foreach` is not iterable. It resolved to type `mixed`, which is not iterable."
-count = 1
-
-[[issues]]
-file = "app/Services/ReportService.php"
-code = "invalid-return-statement"
-message = 'Invalid return type for function `App\Services\ReportService::findFor`: expected `App\Models\InspectionReport|null`, but found `null|stdClass`.'
 count = 1
 
 [[issues]]
@@ -1493,6 +1331,12 @@ file = "app/Services/ReportService.php"
 code = "non-documented-property"
 message = 'Ambiguous property access: $storage_path on class `Illuminate\Database\Eloquent\Collection`.'
 count = 1
+
+[[issues]]
+file = "app/Services/SharedConditionPhotoService.php"
+code = "redundant-docblock-type"
+message = "Redundant docblock type for variable `$photo`."
+count = 2
 
 [[issues]]
 file = "app/Services/SigningService.php"
@@ -1558,6 +1402,12 @@ count = 1
 file = "app/Services/SigningService.php"
 code = "non-documented-method"
 message = 'Ambiguous method call to `allorganisations` on class `Illuminate\Database\Eloquent\Builder`.'
+count = 1
+
+[[issues]]
+file = "app/Support/AegisAnswer.php"
+code = "mixed-assignment"
+message = "Assigning `mixed` type to a variable may lead to unexpected behavior."
 count = 1
 
 [[issues]]
