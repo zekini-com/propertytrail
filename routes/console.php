@@ -32,6 +32,7 @@ Schedule::command('db:verify-restore')
     ->onOneServer()
     ->withoutOverlapping();
 
-Schedule::command('capture:send-reminders')->hourly()->withoutOverlapping();
+// Off the hour on purpose: every app on the shared server starts its hourly jobs at :00 (ZST-1701).
+Schedule::command('capture:send-reminders')->hourlyAt(12)->withoutOverlapping();
 
-Schedule::command('register:import')->hourly()->withoutOverlapping();
+Schedule::command('register:import')->hourlyAt(23)->withoutOverlapping();
