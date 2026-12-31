@@ -15,6 +15,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use RuntimeException;
 use Throwable;
+use Zekini\AppChrome\Outbound\OutboundBlocked;
 
 /**
  * Sends a capture link by email or WhatsApp. The message carries the token, so
@@ -59,6 +60,11 @@ final class SendCaptureLinkJob implements ShouldQueue, ShouldBeEncrypted
                 ]),
                 default => $whatsApp->sendMessage($key, $this->recipient, $this->message),
             };
+        } catch (OutboundBlocked $exception) {
+            // Outside production a recipient who is not a tester stays refused, so there is no second try.
+            $this->fail($exception);
+
+            return;
         } catch (Throwable $exception) {
             throw new RuntimeException(
                 'Capture link '

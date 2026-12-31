@@ -10,6 +10,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Zekini\ApiContract\OutboundHeaders;
+use Zekini\AppChrome\Outbound\Outbound;
 
 /**
  * Fleet Push (standards docs/push-opt-in.md, Push docs/api.md). Push authenticates a caller with a
@@ -66,6 +67,8 @@ final class FleetPushAdapter implements PushAdapterInterface
         string $body,
         string $url,
     ): array {
+        Outbound::check($participantReference);
+
         return $this->request()->post($this->url('/api/v1/instructions'), [
             'idempotency_key' => $idempotencyKey,
             'caller_reference' => self::CALLER_REFERENCE,

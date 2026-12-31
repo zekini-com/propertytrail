@@ -308,12 +308,6 @@ count = 1
 
 [[issues]]
 file = "app/Http/Controllers/Api/PublicCaptureController.php"
-code = "mixed-argument"
-message = 'Invalid argument type for argument #1 of `Illuminate\Support\Collection::get`: expected `array-key|null`, but found `mixed`.'
-count = 1
-
-[[issues]]
-file = "app/Http/Controllers/Api/PublicCaptureController.php"
 code = "non-documented-property"
 message = 'Ambiguous property access: $name on class `App\Models\Property`.'
 count = 1

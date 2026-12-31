@@ -207,3 +207,18 @@ it('fails a delivery whose job was lost from the queue and leaves recent and sen
         ->toBe('sent');
     expect(AuditLog::query()->where('event', 'delivery_failed')->count())->toBe(1);
 });
+
+it('fails a delivery to somebody who is not a tester at once, outside production', function (): void {
+    config(['app-chrome.environment' => 'staging']);
+    ($this->contact)('tenant', ['email' => 'tom@example.com']);
+
+    ($this->asOwner)()->postJson("/api/v1/inspections/{$this->inspection->id}/signing-links/send", [
+        'party' => 'tenant',
+    ])->assertCreated();
+
+    expect(Delivery::query()->allOrganisations()->sole())
+        ->status->toBe('failed')
+        ->attempts->toBe(1)
+        ->last_error->toContain('not an allowlisted tester');
+    Http::assertNotSent(static fn($request): bool => str_contains($request->url(), '/api/v1/instructions'));
+});

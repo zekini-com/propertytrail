@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mime\Email;
+use Zekini\AppChrome\Outbound\Recipient;
+use Zekini\AppChrome\Outbound\Tester;
 
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\get;
@@ -22,6 +24,13 @@ uses(\Illuminate\Foundation\Testing\RefreshDatabase::class);
 function onStaging(): void
 {
     config(['app-chrome.environment' => 'staging', 'app-chrome.data' => 'anonymised']);
+}
+
+function listTesters(string ...$addresses): void
+{
+    foreach ($addresses as $address) {
+        Tester::query()->create(['address' => Recipient::normalise($address), 'added_by' => 'a test']);
+    }
 }
 
 function fakeFleet(): void
@@ -163,6 +172,7 @@ it('labels a Fleet Mail send, its body and its attachment', function (): void {
         ->header->toBe([]);
 
     onStaging();
+    listTesters('a@example.test');
     sendFleetMail();
 
     expect(sentTo('http://mail.test/api/v1/instructions'))
@@ -178,6 +188,7 @@ it('labels a Fleet Mail send, its body and its attachment', function (): void {
 it('labels framework mail once, whichever mailer carries it', function (): void {
     fakeFleet();
     onStaging();
+    listTesters('a@example.test');
 
     foreach (['array', 'fleet_mail'] as $mailer) {
         Mail::mailer($mailer)->raw('hello', static function ($message): void {
@@ -197,6 +208,7 @@ it('labels framework mail once, whichever mailer carries it', function (): void 
 it('labels WhatsApp, push and Pulse events', function (): void {
     fakeFleet();
     onStaging();
+    listTesters('+27000000000', 'p1');
 
     app(WhatsAppAdapterInterface::class)->sendMessage('k', '+27000000000', 'Please sign');
     app(PushAdapterInterface::class)->notifyParticipant('k', 'p1', 'Reminder', 'Body', 'http://x.test');

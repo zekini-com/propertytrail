@@ -91,7 +91,7 @@ final class PublicCaptureController extends Controller
                 'name' => $area->name,
                 // Optional prompts beyond the four corners, by room type; never required.
                 'extra_prompts' => CaptureExtraPrompts::for($area->room_type),
-                'photos' => $photos->get($area->getKey())?->map($this->photoPayload(...))->values()->all() ?? [],
+                'photos' => $photos->get((int) $area->getKey())?->map($this->photoPayload(...))->values()->all() ?? [],
             ];
         }
 

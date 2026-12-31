@@ -209,9 +209,7 @@ final class PublicCaptureSignOffController extends Controller
                 ]],
             ]);
         } catch (Throwable $exception) {
-            report($exception);
-
-            return $this->refuse('We could not send the email. Check the address and try again.');
+            return $this->refuseSend($exception, 'We could not send the email. Check the address and try again.');
         }
 
         return $this->private(['data' => [

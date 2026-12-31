@@ -10,6 +10,8 @@ use App\Services\CapturePasskeyService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+use Zekini\AppChrome\Outbound\OutboundBlocked;
 
 /**
  * Shared by the account-less capture endpoints. The token travels in a header,
@@ -56,6 +58,18 @@ trait AnswersCaptureRequests
             $link,
             (string) $request->headers->get(CapturePasskeyService::UNLOCK_HEADER, ''),
         );
+    }
+
+    /** A send that failed. Outside production a recipient who is not a tester is told so, and it is no error. */
+    private function refuseSend(Throwable $exception, string $message): JsonResponse
+    {
+        if ($exception instanceof OutboundBlocked) {
+            return $this->refuse($exception->getMessage());
+        }
+
+        report($exception);
+
+        return $this->refuse($message);
     }
 
     private function refuse(string $message): JsonResponse
