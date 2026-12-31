@@ -90,6 +90,7 @@ final class WallTables implements Tables
             'job_batches' => 'queue bookkeeping, written by the worker',
             'jobs' => 'the queue, written and read by the worker',
             'migrations' => 'framework bookkeeping',
+            'outbound_testers' => 'who a non-production copy may send to, the same for every organisation',
             'password_reset_tokens' => 'read before anybody is signed in',
             'personal_access_tokens' => 'read to sign a machine in, before anybody is known',
             'sessions' => 'read to sign a person in, before anybody is known',

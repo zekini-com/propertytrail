@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "36d5383f5f239618902bf9330995b951",
+    "content-hash": "5631c7f3c1a5c16569c7f9b87fa7cff2",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -6101,16 +6101,16 @@
         },
         {
             "name": "spomky-labs/cbor-php",
-            "version": "3.5.1",
+            "version": "3.5.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Spomky-Labs/cbor-php.git",
-                "reference": "0fe47ba58ebba10c7748cdcca0ec69650dc669db"
+                "reference": "803cc0592deae69340e0f1834fc60a5b1252ddc0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Spomky-Labs/cbor-php/zipball/0fe47ba58ebba10c7748cdcca0ec69650dc669db",
-                "reference": "0fe47ba58ebba10c7748cdcca0ec69650dc669db",
+                "url": "https://api.github.com/repos/Spomky-Labs/cbor-php/zipball/803cc0592deae69340e0f1834fc60a5b1252ddc0",
+                "reference": "803cc0592deae69340e0f1834fc60a5b1252ddc0",
                 "shasum": ""
             },
             "require": {
@@ -6156,7 +6156,7 @@
             ],
             "support": {
                 "issues": "https://github.com/Spomky-Labs/cbor-php/issues",
-                "source": "https://github.com/Spomky-Labs/cbor-php/tree/3.5.1"
+                "source": "https://github.com/Spomky-Labs/cbor-php/tree/3.5.2"
             },
             "funding": [
                 {
@@ -6168,7 +6168,7 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-12-23T15:14:15+00:00"
+            "time": "2026-12-31T16:23:27+00:00"
         },
         {
             "name": "spomky-labs/pki-framework",
@@ -10022,15 +10022,18 @@
         },
         {
             "name": "zekini/app-chrome",
-            "version": "v0.1.0",
+            "version": "v0.2.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:zekini-com/app-chrome.git",
-                "reference": "e808b33b1dd374fcc8cf92be85d1660649f0d857"
+                "reference": "a6848b9f32c0c465ac43bac48f8c9d0445f15624"
             },
             "require": {
                 "illuminate/contracts": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/database": "^11.0 || ^12.0 || ^13.0",
                 "illuminate/http": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/mail": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/notifications": "^11.0 || ^12.0 || ^13.0",
                 "illuminate/routing": "^11.0 || ^12.0 || ^13.0",
                 "illuminate/support": "^11.0 || ^12.0 || ^13.0",
                 "illuminate/view": "^11.0 || ^12.0 || ^13.0",
@@ -10077,14 +10080,14 @@
             "license": [
                 "proprietary"
             ],
-            "description": "Page furniture every Zekini app shows: the non-prod environment label (bar, tag helper, JSON route) and the shared footer.",
+            "description": "Page furniture every Zekini app shows: the non-prod environment label (bar, tag helper, JSON route), the non-prod outbound gate and the shared footer.",
             "keywords": [
                 "banner",
                 "environment",
                 "footer",
                 "laravel"
             ],
-            "time": "2026-12-25T04:28:27+00:00"
+            "time": "2026-12-27T20:33:24+00:00"
         },
         {
             "name": "zekini/auth",

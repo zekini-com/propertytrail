@@ -296,3 +296,24 @@ it('does not repeat the message when the provider fails', function (): void {
         expect($exception->getMessage())->not->toContain($token)->and($exception->getPrevious())->toBeNull();
     }
 });
+
+it('records a link to somebody who is not a tester as not sent, outside production', function (): void {
+    ($this->issue)();
+    config(['app-chrome.environment' => 'staging']);
+
+    try {
+        SendCaptureLinkJob::dispatchSync(
+            CaptureLink::query()->allOrganisations()->sole()->id,
+            'mail',
+            'tenant@example.test',
+            'link',
+        );
+    } catch (Zekini\AppChrome\Outbound\OutboundBlocked) {
+        // The sync queue hands the failure back; a worker only records it.
+    }
+
+    expect(AuditLog::query()->where('event', 'capture_link_send_failed')->count())
+        ->toBe(1)
+        ->and(AuditLog::query()->where('event', 'capture_link_sent')->count())
+        ->toBe(0);
+});

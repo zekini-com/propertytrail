@@ -9,6 +9,7 @@ use App\Support\EnvironmentStamp;
 use App\Support\FleetServiceToken;
 use Illuminate\Support\Facades\Http;
 use Zekini\ApiContract\OutboundHeaders;
+use Zekini\AppChrome\Outbound\Outbound;
 
 /**
  * Fleet Mail: POST /api/v1/instructions (a self-contained send instruction),
@@ -23,6 +24,8 @@ final class ZekiniMailAdapter implements MailAdapterInterface
      */
     public function send(array $payload): array
     {
+        Outbound::check($payload['to']);
+
         $html = $payload['html'] ?? null;
         $instruction = [
             'idempotency_key' => $payload['idempotency_key'],

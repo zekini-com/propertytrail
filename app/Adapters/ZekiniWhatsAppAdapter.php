@@ -9,6 +9,7 @@ use App\Support\EnvironmentStamp;
 use App\Support\FleetServiceToken;
 use Illuminate\Support\Facades\Http;
 use Zekini\ApiContract\OutboundHeaders;
+use Zekini\AppChrome\Outbound\Outbound;
 
 /**
  * Fleet WhatsApp: POST /api/v1/instructions on the template path (a
@@ -20,6 +21,8 @@ final class ZekiniWhatsAppAdapter implements WhatsAppAdapterInterface
 {
     public function sendMessage(string $idempotencyKey, string $recipient, string $message): array
     {
+        Outbound::check($recipient);
+
         $response = Http::withHeaders(app(OutboundHeaders::class)->make())
             ->withToken(FleetServiceToken::for('whatsapp'))
             ->timeout(15)

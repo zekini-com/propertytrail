@@ -73,6 +73,15 @@ return [
         'measurement_id' => env('GA4_MEASUREMENT_ID'),
     ],
 
+    // Outside production, sends reach allowlisted testers only (standards docs/environment-label.md rule 7). These
+    // people, by email address and comma separated, may edit that list on /app-chrome/testers.
+    'outbound_testers' => [
+        'managers' => array_values(array_filter(array_map(
+            static fn(string $email): string => strtolower(trim($email)),
+            explode(',', (string) env('OUTBOUND_TESTER_MANAGERS', '')),
+        ))),
+    ],
+
     // Where an operational alarm is emailed. Unset, it is only logged; the daily log sweep files a card either way
     // (standards docs/paging.md).
     'ops_alert' => [

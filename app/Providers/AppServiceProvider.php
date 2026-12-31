@@ -31,6 +31,7 @@ use App\Factories\PropertyWriteFactory;
 use App\Factories\UserWriteFactory;
 use App\Mail\FleetMailTransport;
 use App\Mail\LabelOutgoingMail;
+use App\Models\User;
 use App\Repositories\AreaRoomRepository;
 use App\Repositories\AuditLogRepository;
 use App\Repositories\EvidenceRepository;
@@ -54,6 +55,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Mail\Events\MessageSending;
 use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Socialite\Facades\Socialite;
@@ -127,6 +129,14 @@ class AppServiceProvider extends ServiceProvider
 
         Event::subscribe(AuthEventSubscriber::class);
         Event::listen(MessageSending::class, LabelOutgoingMail::class);
+
+        // Who may edit the list of people a non-production copy can send to. The list is the whole instance's, and
+        // anybody can sign up and be an organisation's admin, so it is named people and not a role.
+        Gate::define(
+            'manage-outbound-testers',
+            static fn(User $user): bool => $user->hasVerifiedEmail()
+            && in_array(strtolower($user->email), config()->array('services.outbound_testers.managers'), true),
+        );
 
         // Outside production every call this app makes names its environment; on production it adds nothing.
         Http::globalRequestMiddleware(static function (RequestInterface $request): RequestInterface {

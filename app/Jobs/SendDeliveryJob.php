@@ -16,6 +16,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use RuntimeException;
 use Throwable;
+use Zekini\AppChrome\Outbound\OutboundBlocked;
 
 /**
  * One delivery attempt. Retry policy lives here, in one place: up to
@@ -97,7 +98,8 @@ final class SendDeliveryJob implements ShouldQueue, ShouldBeEncrypted
         $delivery->refresh();
         $error = mb_substr($exception->getMessage(), 0, 500);
 
-        if ($delivery->attempts < Delivery::MAX_ATTEMPTS) {
+        // Outside production a recipient who is not a tester stays refused, so trying again changes nothing.
+        if ($delivery->attempts < Delivery::MAX_ATTEMPTS && !$exception instanceof OutboundBlocked) {
             $delivery->forceFill(['last_error' => $error])->save();
             self::dispatch($this->deliveryId, $this->subject, $this->message, $this->reportId)
                 ->delay(now()->addSeconds(self::BACKOFF[$delivery->attempts - 1] ?? 120));

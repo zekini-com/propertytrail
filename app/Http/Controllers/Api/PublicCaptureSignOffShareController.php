@@ -60,9 +60,7 @@ final class PublicCaptureSignOffShareController extends Controller
                 . $url,
             );
         } catch (Throwable $exception) {
-            report($exception);
-
-            return $this->refuse('We could not send the WhatsApp message. Try email instead.');
+            return $this->refuseSend($exception, 'We could not send the WhatsApp message. Try email instead.');
         }
 
         return $this->private(['data' => ['sent' => true]]);

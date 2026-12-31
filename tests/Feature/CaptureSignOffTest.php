@@ -767,3 +767,13 @@ it('keeps both positions when the tenant disputes a finding and staff answer it'
         ->and(fn() => $entry->delete())
         ->toThrow(LogicException::class);
 });
+
+it('tells the tenant their copy was not sent when they are not a tester', function (): void {
+    ($this->sign)()->assertCreated();
+    $this->mail->shouldReceive('send')->andThrow(new Zekini\AppChrome\Outbound\OutboundBlocked(['t***@example.com']));
+
+    ($this->tenant)()
+        ->postJson('/api/v1/capture/sign-off/email', ['email' => 'thandi@example.com'])
+        ->assertUnprocessable()
+        ->assertJsonPath('message', 'Not sent: recipient is not an allowlisted tester.');
+});
