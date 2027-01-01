@@ -94,6 +94,7 @@ final class WallTables implements Tables
             'password_reset_tokens' => 'read before anybody is signed in',
             'personal_access_tokens' => 'read to sign a machine in, before anybody is known',
             'sessions' => 'read to sign a person in, before anybody is known',
+            'step_counts' => 'totals for each step and day, nobody and no organisation in them',
             'terms_acceptances' => 'a person\'s own acceptance, whichever organisations they are in',
             'trusted_devices' => 'read to sign a person in, before anybody is known',
             'users' => 'read to sign a person in; one person may be in several organisations, or in none yet',

@@ -183,6 +183,7 @@ return [
         'property_inventory_items' => $none('Expected fittings per room, such as two keys.'),
         'capture_room_ratings' => $none('A condition rating per room.'),
         'evidence_links' => $none('Which photo belongs to which room and step, by id.'),
+        'step_counts' => $none('Totals for each step and day, nobody in them.'),
         'wallboard_panes' => $none('Which figure a dashboard pane shows and how it is drawn.'),
         'wallboard_dashboard_entries' => $none('Where each pane sits on a dashboard, by id.'),
     ],

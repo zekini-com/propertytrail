@@ -6,8 +6,12 @@ namespace App\Support;
 
 final class PublicPage
 {
-    /** @return array<string, string> */
-    public static function headers(): array
+    /**
+     * @param string|null $nonce allows the page's own inline script that carries it
+     *
+     * @return array<string, string>
+     */
+    public static function headers(?string $nonce = null): array
     {
         return [
             'Content-Type' => 'text/html; charset=utf-8',
@@ -19,6 +23,7 @@ final class PublicPage
             'Content-Security-Policy' => ErrorReporterTag::contentSecurityPolicy(PulseBrowser::contentSecurityPolicy(Ga4Tag::contentSecurityPolicy(
                 "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; script-src "
                 . ThemeBoot::hashSource()
+                . ($nonce === null ? '' : " 'nonce-{$nonce}'")
                 . "; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'",
             ))),
         ];
