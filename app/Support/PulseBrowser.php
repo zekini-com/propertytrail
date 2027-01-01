@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use Zekini\StepCounts\PulseVisitor;
+
 /**
  * The Pulse browser SDK tag and the Content-Security-Policy entries it needs (standards docs/pulse-telemetry.md).
- * Nothing is rendered or allowed without a write key.
+ * Nothing is rendered or allowed without a write key, on a page opened with a private link, or for a visitor Pulse may
+ * not count (section 3a there): the privacy notice promises exactly this. It is our own tag, not `step-counts::pulse`,
+ * because it also masks paths and is allowed by its hash.
  */
 final class PulseBrowser
 {
@@ -19,6 +23,9 @@ final class PulseBrowser
         '/api/v2/sign/*',
         '/api/v2/invitations/*',
     ];
+
+    /** Pages opened with a private token, in the path or after the `#`. They never carry the tag. */
+    private const array LEFT_OUT = ['capture', 'sign/*', 'wall'];
 
     public static function tags(): string
     {
@@ -87,7 +94,7 @@ final class PulseBrowser
 
     private static function enabled(): bool
     {
-        return filled(config('services.pulse.write_key'));
+        return PulseVisitor::counts(request()) && !request()->is(self::LEFT_OUT);
     }
 
     private static function base(): string

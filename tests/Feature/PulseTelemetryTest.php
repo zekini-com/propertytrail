@@ -32,6 +32,18 @@ function switchPulseOn(): void
     Http::fake(['pulse.test/*' => Http::response([], 202)]);
 }
 
+/**
+ * A page in production, opened from a country Cloudflare names; null is one it cannot tell.
+ *
+ * @param array<string, string> $headers
+ */
+function visitProductionFrom(?string $country = 'ZA', array $headers = []): void
+{
+    app()->detectEnvironment(static fn(): string => 'production');
+
+    test()->withHeaders([...($country === null ? [] : ['CF-IPCountry' => $country]), ...$headers]);
+}
+
 /** @return list<array<string, mixed>> */
 function sentToPulse(string $path): array
 {
@@ -55,6 +67,7 @@ it('serves no tag and widens no policy without a write key', function (string $p
 
 it('serves the tag with the masking settings and lets the policy run it', function (string $path): void {
     switchPulseOn();
+    visitProductionFrom();
 
     $response = get($path)
         ->assertOk()
@@ -74,14 +87,55 @@ it('serves the tag with the masking settings and lets the policy run it', functi
     )->toBeTrue();
 })->with(['/app', '/', '/privacy', '/terms']);
 
+it('serves no tag to a visitor Pulse may not count', function (?string $country, array $headers): void {
+    switchPulseOn();
+    visitProductionFrom($country, $headers);
+
+    foreach (['/app', '/', '/privacy'] as $path) {
+        $response = get($path)->assertOk()->assertDontSee('pulse.js', false);
+
+        expect((string) $response->headers->get('Content-Security-Policy'))->not->toContain('pulse.test');
+    }
+})->with([
+    'Germany' => ['DE', []],
+    'the United Kingdom' => ['GB', []],
+    'an unknown country' => [null, []],
+    'Global Privacy Control' => ['ZA', ['Sec-GPC' => '1']],
+]);
+
+it('serves no tag on a page opened with a private link', function (string $path): void {
+    switchPulseOn();
+    visitProductionFrom();
+
+    get($path)->assertOk()->assertDontSee('pulse.js', false)->assertDontSee('pulseConfig', false);
+})->with(['/capture', '/sign/Sup3rSecretTokenValue1234567890', '/wall']);
+
+it('says in the privacy notice what Pulse keeps, and offers a way to say no that the page lets run', function (): void {
+    $response = get('/privacy')
+        ->assertOk()
+        ->assertSee('pulse_visitor_id')
+        ->assertSee('one year after your last visit')
+        ->assertSee('Steps we count')
+        ->assertSee('pulse_opt_out=1', false);
+
+    preg_match('/<script\s+nonce="([^"]+)"/', (string) $response->getContent(), $nonce);
+
+    expect($nonce)
+        ->toHaveCount(2)
+        ->and((string) $response->headers->get('Content-Security-Policy'))
+        ->toContain("'nonce-{$nonce[1]}'");
+});
+
 it('gives the browser the public key, never the server key', function (string $path): void {
     switchPulseOn();
+    visitProductionFrom();
 
     get($path)->assertOk()->assertSee('test-write-key', false)->assertDontSee('test-server-key', false);
 })->with(['/app', '/']);
 
 it('keeps inline script allowed on the app page, which a hash would cancel', function (): void {
     switchPulseOn();
+    visitProductionFrom();
 
     expect((string) get('/app')->headers->get('Content-Security-Policy'))
         ->toContain("script-src 'self' 'unsafe-inline' https://pulse.test;")

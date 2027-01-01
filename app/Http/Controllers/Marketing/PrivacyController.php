@@ -9,6 +9,7 @@ use App\Support\Ga4Tag;
 use App\Support\Legal;
 use App\Support\PublicPage;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -27,13 +28,16 @@ final class PrivacyController extends Controller
 
     public function __invoke(): Response
     {
+        // For the "Do not count my visits" button, whose script the page's policy would refuse.
+        $nonce = Vite::useCspNonce();
+
         return response()
             ->view('marketing.privacy', [
                 'title' => self::TITLE,
                 'description' => self::DESCRIPTION,
                 'body' => Str::markdown(self::markdown(), ['html_input' => 'strip', 'allow_unsafe_links' => false]),
             ])
-            ->withHeaders(PublicPage::headers());
+            ->withHeaders(PublicPage::headers($nonce));
     }
 
     public static function markdown(): string

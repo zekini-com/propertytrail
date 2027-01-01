@@ -1,6 +1,6 @@
 # PropertyTrail Privacy Notice
 
-Effective 27 Nov 2026
+Version 1.1 · Effective 1 January 2027
 
 ## 1. What this notice covers
 
@@ -22,7 +22,15 @@ We never expose private owner notes, tenant contact details, other customers' re
 
 ## 5. Usage, error and security records
 
-To keep the service working and secure we use Pulse, which Zekini also operates. Our web pages load its script, which records page visits, clicks (not the text on what you click), form submissions (not what you typed), errors and basic device and browser details, using a cookie that recognises a returning browser. Secret link tokens are removed from page addresses before they are recorded. The service also sends Pulse error reports, application events and a record of each call to our API.
+To see how the service is used, and to keep it working and secure, we use Pulse, which Zekini also operates. On our public pages and in the signed-in app its script records the pages you open, how long and how far you read, which button or link you click (not the text on it), form submissions (not what you typed), the site you came from, errors, your browser and device, your IP address, and the country, region, city and network it points to. We use this to find what does not work and to improve the pages. Visits are kept until one year after your last visit and then deleted. The sign-in page, and the pages opened with a private link (tenant photo capture, signing, a shared report and a shared dashboard), do not load Pulse's script.
+
+**Cookies.** We set the cookies that signing in and security need. Pulse also sets one named `pulse_visitor_id`, a random number that lasts a year, to tell a returning visitor from a new one, and keeps the number of the visit in your browser until you close the tab.
+
+**You can say no to Pulse's script.** Press "Do not count my visits" at the end of this page, and it stops in that browser for a year. It does not count you at all when your browser sends the Global Privacy Control signal, or when you visit from the European Economic Area, the United Kingdom or Switzerland, or from a country we cannot tell.
+
+**Steps we count.** On our server we count how many browsers get through each step of signing in and getting started (opening the sign-in page, signing in, accepting the terms, creating an organisation and accepting an invitation), and how many are refused or meet an error, to find the step that does not work. This is done for every visitor, wherever they are, and sets no new cookie: your session remembers which steps it was counted for, and ends as sessions do. What we keep is a number for each step and day, with no name, address, organisation or browser in it, and we send those numbers to Pulse.
+
+Our server also sends Pulse error reports, application events and a record of each call to our API. Secret link tokens are removed from addresses before they are recorded.
 
 For security we record sign-ins, failed sign-in attempts, sign-outs and similar account events with your account number, IP address and browser details, and the IP address of each API call. These security records are kept for 90 days.
 

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5631c7f3c1a5c16569c7f9b87fa7cff2",
+    "content-hash": "2f63500f756d59a5d4519f271d42ee85",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -10501,6 +10501,72 @@
             "time": "2026-12-30T06:48:52+00:00"
         },
         {
+            "name": "zekini/step-counts",
+            "version": "v1.0.1",
+            "source": {
+                "type": "git",
+                "url": "git@github.com:zekini-com/step-counts.git",
+                "reference": "383f1c9a79b045b2bf3884705a08bc3ac572a873"
+            },
+            "require": {
+                "illuminate/console": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/database": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/http": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/mail": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/support": "^11.0 || ^12.0 || ^13.0",
+                "illuminate/view": "^11.0 || ^12.0 || ^13.0",
+                "php": "^8.4"
+            },
+            "require-dev": {
+                "carthage-software/mago": "1.46.0",
+                "orchestra/testbench": "^9.0 || ^10.0 || ^11.0",
+                "pestphp/pest": "^4.7",
+                "pestphp/pest-plugin-laravel": "^4.1"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "Zekini\\StepCounts\\StepCountsServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Zekini\\StepCounts\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "Zekini\\StepCounts\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "pest"
+                ],
+                "format": [
+                    "mago format"
+                ],
+                "lint": [
+                    "mago lint"
+                ],
+                "analyse": [
+                    "mago analyse"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "How many browsers get through each step of signing up, connecting and paying, as totals with nobody in them, and which visitors Pulse may count (standards docs/step-counts.md).",
+            "keywords": [
+                "laravel",
+                "pulse",
+                "step-counts"
+            ],
+            "time": "2027-01-01T04:38:13+00:00"
+        },
+        {
             "name": "zekini/wallboard",
             "version": "v0.18.0",
             "source": {
@@ -15908,5 +15974,5 @@
         "php": "^8.5"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }
