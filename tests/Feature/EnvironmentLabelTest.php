@@ -102,6 +102,9 @@ it('labels the maintenance page', function (): void {
 
     try {
         get('/')->assertStatus(503)->assertSee('data-zekini-env-label', false);
+
+        // The file driver would take every other parallel test down with this one.
+        expect(storage_path('framework/down'))->not->toBeFile();
     } finally {
         artisan('up');
     }
