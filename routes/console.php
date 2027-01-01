@@ -36,3 +36,12 @@ Schedule::command('db:verify-restore')
 Schedule::command('capture:send-reminders')->hourlyAt(12)->withoutOverlapping();
 
 Schedule::command('register:import')->hourlyAt(23)->withoutOverlapping();
+
+// Where people stop (standards docs/step-counts.md). The totals are for UTC days, so they are sent at 01:10 UTC, written
+// as 03:10 here. The report is mailed on Mondays, and on the day after one with errors.
+Schedule::command('steps:send')
+    ->dailyAt('03:10')
+    ->timezone((string) config('app.business_timezone'));
+Schedule::command('steps:report --mail')
+    ->dailyAt('07:30')
+    ->timezone((string) config('app.business_timezone'));
