@@ -20,6 +20,7 @@ use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use Zekini\StepCounts\Http\CountSteps;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -72,6 +73,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ], prepend: [
             OpenWallForUnheldRoutes::class,
         ]);
+
+        // Where people stop while they sign in and get started, as totals (App\Support\PropertyTrailSteps). Right
+        // after the session starts, so a refusal is counted too.
+        $middleware->appendToGroup('web', CountSteps::class);
+        $middleware->appendToGroup('api', CountSteps::class);
+        $middleware->appendToPriorityList(StartSession::class, CountSteps::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(fn(Request $request) => $request->is('api/*') || $request->expectsJson());
