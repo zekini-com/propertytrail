@@ -96,6 +96,15 @@ export default function App() {
         }
     }
 
+    function handleLogoutEverywhere(): void {
+        if (bootstrap === undefined) {
+            return;
+        }
+
+        setSigningOut(true);
+        signOutOfSso(bootstrap.csrfToken, true);
+    }
+
     if (bootstrap === undefined || leaving) {
         return <main className="min-h-screen bg-slate-50 p-8 text-slate-900">Loading…</main>;
     }
@@ -116,6 +125,16 @@ export default function App() {
                                 onUserUpdated={setUser}
                                 onSignedOut={() => void handleLogout()}
                             />
+                        )}
+                        {bootstrap.authenticated && bootstrap.ssoSession === true && (
+                            <Button
+                                variant="secondary"
+                                type="button"
+                                disabled={signingOut}
+                                onClick={handleLogoutEverywhere}
+                            >
+                                Sign out everywhere
+                            </Button>
                         )}
                         {bootstrap.authenticated && user === null && (
                             <span className="text-sm text-slate-500">Loading account…</span>

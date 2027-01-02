@@ -56,7 +56,7 @@ describe('SSO on the sign-in page', () => {
         expect(screen.queryByRole('link', { name: 'Sign in with SSO' })).toBeNull();
     });
 
-    it('signs out with a form the browser follows to Fleet SSO', () => {
+    it('signs out of this product with a form the browser follows', () => {
         const submit = vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => undefined);
 
         signOutOfSso('csrf-1');
@@ -65,5 +65,16 @@ describe('SSO on the sign-in page', () => {
         expect(submit).toHaveBeenCalledOnce();
         expect(form?.getAttribute('action')).toBe('/auth/sso/logout');
         expect(form?.querySelector<HTMLInputElement>('input[name="_token"]')?.value).toBe('csrf-1');
+        expect(form?.querySelector('input[name="everywhere"]')).toBeNull();
+    });
+
+    it('asks to end every product when signing out everywhere', () => {
+        vi.spyOn(HTMLFormElement.prototype, 'submit').mockImplementation(() => undefined);
+
+        signOutOfSso('csrf-1', true);
+
+        const form = document.querySelector('form');
+        expect(form?.getAttribute('action')).toBe('/auth/sso/logout');
+        expect(form?.querySelector<HTMLInputElement>('input[name="everywhere"]')?.value).toBe('1');
     });
 });
