@@ -14,7 +14,7 @@ export type Bootstrap = AuthBootstrap & {
     ssoEnabled?: boolean;
     /** /login is the shared zekini SSO page: somebody signed out is sent there. */
     ssoLoginPage?: boolean;
-    /** This session began at Fleet SSO, so signing out has to end it there too. */
+    /** This session began at Fleet SSO, so signing out goes through the SSO form, here only or everywhere. */
     ssoSession?: boolean;
     /** Where the websocket is (App\Support\RealtimeConfig); null while live updates are off. */
     realtime?: RealtimeConfig | null;

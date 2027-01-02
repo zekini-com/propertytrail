@@ -69,7 +69,7 @@
         "zekini/database-wall": "^0.2.1",
         "zekini/pulse-laravel-sdk": "^0.5.2",
         "zekini/restore-from-prod": "^0.5",
-        "zekini/sign-in": "^2.0",
+        "zekini/sign-in": "^2.2",
         "zekini/step-counts": "^1.0.1",
         "zekini/wallboard": "^0.18"
     },

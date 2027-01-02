@@ -153,13 +153,27 @@ it('asks no second code after SSO, because the company has', function (): void {
     $this->assertAuthenticatedAs($user);
 });
 
-it('signs out at Fleet SSO too', function (): void {
+it('signs out of this product only', function (string $path): void {
     ['user' => $user] = tenantUser('sso-sign-out');
     $user->forceFill(['email_verified_at' => now()])->save();
     signInWithSso($user->email);
 
+    $this->post($path)->assertRedirect('/auth/sso/signed-out');
+
+    $this->assertGuest();
+    get('/auth/sso/signed-out')->assertOk();
+})->with(['/auth/sso/logout', '/auth/logout']);
+
+it('signs out at Fleet SSO too when asked to sign out everywhere', function (): void {
+    ['user' => $user] = tenantUser('sso-sign-out-everywhere');
+    $user->forceFill(['email_verified_at' => now()])->save();
+    signInWithSso($user->email);
+
     get('/app')->assertSee('"ssoSession":true', false);
-    $location = (string) $this->post('/auth/sso/logout')->assertRedirect()->headers->get('Location');
+    $location = (string) $this
+        ->post('/auth/sso/logout', ['everywhere' => '1'])
+        ->assertRedirect()
+        ->headers->get('Location');
 
     expect($location)->toStartWith('https://sso.test/oidc/logout?');
     $this->assertGuest();

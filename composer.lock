@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2f63500f756d59a5d4519f271d42ee85",
+    "content-hash": "34c8f21e7f4ddeffc2b51eae6e5bbed1",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -10429,11 +10429,11 @@
         },
         {
             "name": "zekini/sign-in",
-            "version": "v2.1.3",
+            "version": "v2.2.0",
             "source": {
                 "type": "git",
                 "url": "git@github.com:zekini-com/sign-in.git",
-                "reference": "ce5778495826d4f11c789eaf5048ce7968cbbcba"
+                "reference": "d3ebf4b67acdd6dfad08ba99e823850bb84f6c25"
             },
             "require": {
                 "firebase/php-jwt": "^6.4 || ^7.0",
@@ -10498,7 +10498,7 @@
                 "socialite",
                 "sso"
             ],
-            "time": "2026-12-30T06:48:52+00:00"
+            "time": "2027-01-02T05:03:59+00:00"
         },
         {
             "name": "zekini/step-counts",
@@ -15974,5 +15974,5 @@
         "php": "^8.5"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }
